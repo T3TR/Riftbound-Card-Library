@@ -10,7 +10,7 @@ import GlyphIcon from '../GlyphIcon.vue';
 
 const props = defineProps({
   modelValue: { type: Array, required: true },
-  options: { type: Array, default: () => [] }, // [{ value, label, count?, glyphCode? }]
+  options: { type: Array, default: () => [] }, // [{ value, label, short?, count?, glyphCode? }]
   label: { type: String, required: true }, // accessible name, e.g. "Type"
   searchable: { type: Boolean, default: false },
   placeholder: { type: String, default: 'Any' },
@@ -27,7 +27,11 @@ const query = ref('');
 const activeIndex = ref(0);
 
 const selected = computed(() => new Set(props.modelValue));
-const labelOf = (v) => props.options.find((o) => o.value === v)?.label ?? String(v);
+// The closed button uses an option's `short` label when it has one.
+const labelOf = (v) => {
+  const o = props.options.find((x) => x.value === v);
+  return o ? (o.short ?? o.label) : String(v);
+};
 
 const summary = computed(() => {
   const labels = props.modelValue.map(labelOf);

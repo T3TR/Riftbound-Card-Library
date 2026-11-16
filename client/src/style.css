@@ -355,36 +355,86 @@ input {
   gap: 8px;
 }
 
-/* Energy / Might / Power side by side */
-.range-group {
+/* Energy / Might / Power: label | operator | counter | clear */
+.stat-group {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 6px;
 }
-.range-control {
-  display: flex;
+.stat-row {
+  display: grid;
+  grid-template-columns: 4.2em 3.4em minmax(0, 1fr) 1.6em;
   align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 0.8rem;
+  gap: 6px;
 }
-.range-control label {
-  flex: 1;
-  min-width: 0;
+.stat-label {
+  font-size: 0.9rem;
 }
-.range-control input {
-  width: 100%;
-  padding: 6px 4px;
+.stat-op {
+  height: 32px;
+  padding: 0 4px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface-2);
+  color: var(--text);
+  font-size: 1rem;
   text-align: center;
-  -moz-appearance: textfield;
+  cursor: pointer;
 }
-.range-control input::-webkit-inner-spin-button,
-.range-control input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.counter {
+  display: flex;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.counter:focus-within {
+  border-color: var(--accent);
+}
+.counter-btn {
+  width: 32px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.counter-btn:hover:not(:disabled) {
+  background: var(--border);
+}
+.counter-btn:disabled {
+  color: var(--muted);
+  opacity: 0.4;
+  cursor: default;
+}
+.counter-value {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-inline: 1px solid var(--border);
+  background: transparent;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.counter-value:focus {
+  outline: none;
+}
+.counter-value::placeholder {
+  color: var(--muted);
+}
+.stat-clear {
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.stat-clear:hover {
+  color: var(--text);
 }
 
 /* Checkbox rows (printings) */
