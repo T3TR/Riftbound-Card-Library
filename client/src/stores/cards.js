@@ -1,13 +1,19 @@
-// Simple reactive store for the card database (no Pinia yet).
-import { reactive, readonly } from 'vue';
+// Card store (no Pinia yet). Cards are normalized once on load (see filters/normalize.js)
+// and marked raw: Vue doesn't need to track 1451 deeply nested objects.
+import { markRaw, reactive, readonly, shallowRef } from 'vue';
+import { buildPrintingGroups, buildSetOrder, normalizeCard } from '../filters/normalize.js';
 
 const state = reactive({
-  cards: [],
   meta: null,
   loading: false,
   syncing: false,
   error: null,
 });
+
+// Large, immutable data lives in shallow refs.
+const cards = shallowRef([]);
+const ctx = shallowRef({ cards: [], indexes: {}, sets: [], setOrder: new Map() });
+const printingGroups = shallowRef(new Map());
 
 async function getJson(url, options) {
   const res = await fetch(url, options);
@@ -22,8 +28,17 @@ async function loadCards() {
   state.loading = true;
   state.error = null;
   try {
-    const [cards, meta] = await Promise.all([getJson('/api/cards'), getJson('/api/meta')]);
-    state.cards = cards;
+    const [rawCards, meta, indexes, sets] = await Promise.all([
+      getJson('/api/cards'),
+      getJson('/api/meta'),
+      getJson('/api/indexes').catch(() => ({})),
+      getJson('/api/sets').catch(() => []),
+    ]);
+    const setOrder = buildSetOrder(sets);
+    const normalized = rawCards.map((c) => markRaw(normalizeCard(c, { setOrder })));
+    printingGroups.value = buildPrintingGroups(normalized);
+    cards.value = markRaw(normalized);
+    ctx.value = markRaw({ cards: normalized, indexes, sets, setOrder });
     state.meta = meta;
   } catch (err) {
     state.error = `Could not load cards: ${err.message}`;
@@ -45,8 +60,16 @@ async function syncNow() {
   }
 }
 
+/** Every printing of the given card, best first. */
+function printingsOf(card) {
+  return printingGroups.value.get(card._n.printingKey) ?? [card];
+}
+
 export const cardStore = {
   state: readonly(state),
+  cards,
+  ctx,
   loadCards,
   syncNow,
+  printingsOf,
 };
