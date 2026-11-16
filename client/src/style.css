@@ -208,11 +208,42 @@ input {
 .detail-fields dd {
   margin: 0;
 }
-.rules-text {
+.card-text {
   white-space: pre-line;
   padding: 12px;
   border-radius: 8px;
   background: var(--surface-2);
+}
+.keyword {
+  font-weight: 600;
+  color: var(--accent);
+}
+.field-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+}
+
+/* Glyphs: sized to the surrounding text */
+.glyph {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+.glyph-mono {
+  background-color: currentColor;
+  -webkit-mask: var(--glyph-url) center / contain no-repeat;
+  mask: var(--glyph-url) center / contain no-repeat;
+}
+
+/* Footer */
+.app-footer {
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 .flavour {
   color: var(--muted);

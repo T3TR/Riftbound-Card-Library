@@ -1,0 +1,2 @@
+# Keep Riot glyph SVGs byte-identical so their sha256 matches the CDN
+client/public/glyphs/*.svg -text
