@@ -80,9 +80,9 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, c
 }
 
 export const STAT_OPS = [
-  { value: 'eq', label: '=', name: 'equal to', test: (v, n) => v === n },
-  { value: 'gte', label: '≥', name: 'greater than or equal to', test: (v, n) => v >= n },
-  { value: 'lte', label: '≤', name: 'less than or equal to', test: (v, n) => v <= n },
+  { value: 'eq', label: '=', name: 'Equal to', test: (v, n) => v === n },
+  { value: 'gte', label: '≥', name: 'At least', test: (v, n) => v >= n },
+  { value: 'lte', label: '≤', name: 'At most', test: (v, n) => v <= n },
 ];
 
 /**
