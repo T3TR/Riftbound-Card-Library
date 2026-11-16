@@ -20,3 +20,6 @@ pnpm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local card cache (created by npm run sync)
+data/

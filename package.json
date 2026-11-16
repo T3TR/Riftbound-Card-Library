@@ -1,0 +1,23 @@
+{
+  "name": "riftbound-card-library",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal web app for searching and filtering the Riftbound card database.",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "sync": "npm run sync -w server",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
