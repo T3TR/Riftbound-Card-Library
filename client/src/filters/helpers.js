@@ -79,41 +79,47 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, c
   };
 }
 
+export const STAT_OPS = [
+  { value: 'eq', label: '=', name: 'equal to', test: (v, n) => v === n },
+  { value: 'gte', label: '≥', name: 'greater than or equal to', test: (v, n) => v >= n },
+  { value: 'lte', label: '≤', name: 'less than or equal to', test: (v, n) => v <= n },
+];
+
 /**
- * Min/max range over a numeric field. Value: { min: number|null, max: number|null }.
- * Cards with no value (e.g. Legends have no energy) only drop out while the range is set.
+ * Compare a numeric stat with a number. Value: { op: 'eq' | 'gte' | 'lte', n: number | null }.
+ * The filter is off while n is null. Cards with no value for the stat (e.g. Legends
+ * have no energy) only drop out while it is on.
  */
-export function makeRangeFilter({ id, label, param, field }) {
-  const toNum = (s) => (s === '' || s === null || s === undefined || Number.isNaN(Number(s)) ? null : Number(s));
-  const describe = ({ min, max }) =>
-    min !== null && max !== null ? (min === max ? `${min}` : `${min}–${max}`) : min !== null ? `≥ ${min}` : `≤ ${max}`;
+export function makeStatFilter({ id, label, param, field }) {
+  const opOf = (op) => STAT_OPS.find((o) => o.value === op) ?? STAT_OPS[0];
+  const toNum = (s) => (s === null || s === '' || !/^\d+$/.test(s) ? null : Number(s));
 
   return {
     id,
     label,
-    control: 'range',
-    defaultValue: () => ({ min: null, max: null }),
-    isActive: (value) => value?.min !== null || value?.max !== null,
+    control: 'stat',
+    ops: STAT_OPS.map(({ value, label, name }) => ({ value, label, name })),
+    defaultValue: () => ({ op: 'eq', n: null }),
+    isActive: (value) => value?.n !== null && value?.n !== undefined,
     options(ctx) {
       const values = (ctx.cards ?? []).map((c) => c._n[field]).filter((v) => v !== null);
-      return values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 0 };
+      return values.length ? { min: Math.min(0, ...values), max: Math.max(...values) } : { min: 0, max: 0 };
     },
-    test(card, { min, max }) {
+    test(card, { op, n }) {
       const v = card._n[field];
       if (v === null || v === undefined) return false;
-      return (min === null || v >= min) && (max === null || v <= max);
+      return opOf(op).test(v, n);
     },
     chips(value) {
-      return [{ key: id, label: `${label}: ${describe(value)}`, value: { min: null, max: null } }];
+      return [{ key: id, label: `${label} ${opOf(value.op).label} ${value.n}`, value: { ...value, n: null } }];
     },
-    toQuery({ min, max }, params) {
-      params.set(param, `${min ?? ''}-${max ?? ''}`);
+    toQuery({ op, n }, params) {
+      params.set(param, String(n));
+      if (op !== 'eq') params.set(`${param}Op`, op);
     },
     fromQuery(params) {
-      const raw = params.get(param);
-      if (!raw) return { min: null, max: null };
-      const [min, max] = raw.split('-');
-      return { min: toNum(min), max: toNum(max) };
+      const op = params.get(`${param}Op`);
+      return { op: STAT_OPS.some((o) => o.value === op) ? op : 'eq', n: toNum(params.get(param)) };
     },
   };
 }

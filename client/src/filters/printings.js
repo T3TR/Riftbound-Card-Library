@@ -4,10 +4,10 @@
 import { comparePrintings } from './normalize.js';
 
 const TOGGLES = [
-  { key: 'showAlt', param: 'alt', label: 'Show alternate art', chip: 'Alternate art', test: (n) => n.isAlt },
-  { key: 'showOver', param: 'over', label: 'Show overnumbered', chip: 'Overnumbered', test: (n) => n.isOver },
-  { key: 'showSig', param: 'sig', label: 'Show signature', chip: 'Signature printings', test: (n) => n.isSig },
-  { key: 'showPromo', param: 'promo', label: 'Show promo sets (PR, OPP, JDG)', chip: 'Promo sets', test: (n) => n.isPromo },
+  { key: 'showAlt', param: 'alt', label: 'Show alternate art', short: 'Alt art', chip: 'Alternate art', test: (n) => n.isAlt },
+  { key: 'showOver', param: 'over', label: 'Show overnumbered', short: 'Overnumbered', chip: 'Overnumbered', test: (n) => n.isOver },
+  { key: 'showSig', param: 'sig', label: 'Show signature', short: 'Signature', chip: 'Signature printings', test: (n) => n.isSig },
+  { key: 'showPromo', param: 'promo', label: 'Show promo sets', short: 'Promos', chip: 'Promo sets', test: (n) => n.isPromo },
 ];
 
 /** One card per printing key, keeping the best printing among those given. Keeps input order. */
@@ -26,7 +26,11 @@ export default {
   id: 'printings',
   label: 'Printings',
   control: 'printings',
-  toggles: TOGGLES.map(({ key, label }) => ({ key, label })),
+  // Dropdown options: each value is a key of this filter's value object.
+  toggles: [
+    ...TOGGLES.map(({ key, label, short }) => ({ value: key, label, short })),
+    { value: 'group', label: 'Group printings', short: 'Grouped' },
+  ],
   // Applies even in its default state: by default the variant printings are excluded.
   alwaysApply: true,
   defaultValue: () => ({ showAlt: false, showOver: false, showSig: false, showPromo: false, group: false }),
