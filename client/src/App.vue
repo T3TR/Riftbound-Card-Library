@@ -39,15 +39,6 @@ const visibleCards = computed(() => sortCards(applyFilters(cards.value, filterVa
 const chips = computed(() => activeChips(filterValues, optionsById.value));
 const grouped = computed(() => filterValues.printings.group);
 
-// --- layout --------------------------------------------------------------------------
-const narrow = window.matchMedia('(max-width: 900px)');
-const sidebarOpen = ref(!narrow.matches);
-
-function showResults() {
-  sidebarOpen.value = false;
-  document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
 const selected = ref(null);
 
 onMounted(() => {
@@ -64,30 +55,19 @@ onMounted(() => {
     @sync="cardStore.syncNow"
   />
 
-  <div :class="['container', 'layout', { 'sidebar-collapsed': !sidebarOpen }]">
-    <aside v-show="sidebarOpen" id="filter-sidebar" class="sidebar">
+  <div class="container layout">
+    <aside class="sidebar" aria-label="Filters">
       <FilterSidebar
         :values="filterValues"
         :options-by-id="optionsById"
         :active-count="chips.length"
-        :result-count="visibleCards.length"
         @update="updateFilter"
         @clear="clearAll"
-        @done="showResults"
       />
     </aside>
 
     <main class="results">
       <div class="toolbar">
-        <button
-          type="button"
-          class="filter-toggle"
-          aria-controls="filter-sidebar"
-          :aria-expanded="sidebarOpen"
-          @click="sidebarOpen = !sidebarOpen"
-        >
-          {{ sidebarOpen ? 'Hide filters' : 'Filters' }}<span v-if="chips.length" class="badge">{{ chips.length }}</span>
-        </button>
         <input
           v-model="filterValues.text.query"
           class="search"
