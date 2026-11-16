@@ -49,8 +49,8 @@ const firstStatId = statFilters[0]?.id;
         />
       </section>
 
-      <section v-else-if="f.id === firstStatId" class="filter-section stat-group" aria-label="Stats">
-        <h3 class="filter-label">Stats</h3>
+      <section v-else-if="f.id === firstStatId" class="filter-section stat-group" aria-label="Cost and Might">
+        <h3 class="filter-label">Cost and Might</h3>
         <StatControl
           v-for="r in statFilters"
           :key="r.id"

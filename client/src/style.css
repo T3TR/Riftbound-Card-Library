@@ -349,40 +349,74 @@ input {
   border-radius: 50%;
   background: var(--accent);
 }
-.dropdown-control,
-.icon-toggle-control {
+.dropdown-control {
   display: grid;
   gap: 8px;
 }
-
-/* Energy / Might / Power: label | operator | counter | clear */
-.stat-group {
+/* Domain: stacked Includes / Exactly to the left of the rune icons */
+.icon-toggle-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.icon-toggle-control .icon-toggles {
   display: grid;
+  grid-template-columns: repeat(4, 36px); /* 7 runes: a tidy 4 + 3 beside the modes */
   gap: 6px;
 }
-.stat-row {
+
+/* Cost and Might rows: label | stacked = ≥ ≤ | counter | clear */
+.stat-group {
   display: grid;
-  grid-template-columns: 4.2em 3.4em minmax(0, 1fr) 1.6em;
+  gap: 8px;
+}
+.stat-row {
+  --stat-h: 54px; /* counter height; each operator button is a third of it */
+  display: grid;
+  grid-template-columns: 4.2em 2.2em minmax(0, 1fr) 1.6em;
   align-items: center;
   gap: 6px;
 }
 .stat-label {
   font-size: 0.9rem;
 }
-.stat-op {
-  height: 32px;
-  padding: 0 4px;
+.stat-ops {
+  display: flex;
+  flex-direction: column;
+  height: var(--stat-h);
   border: 1px solid var(--border);
   border-radius: 6px;
+  overflow: hidden;
+}
+.stat-op {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
   background: var(--surface-2);
-  color: var(--text);
-  font-size: 1rem;
-  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1;
   cursor: pointer;
+}
+.stat-op + .stat-op {
+  border-top: 1px solid var(--border);
+}
+.stat-op:hover {
+  color: var(--text);
+}
+.stat-op.active {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+.stat-op:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
 }
 .counter {
   display: flex;
-  height: 32px;
+  height: var(--stat-h);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
@@ -392,12 +426,12 @@ input {
   border-color: var(--accent);
 }
 .counter-btn {
-  width: 32px;
+  width: 36px;
   flex: none;
   border: 0;
   background: transparent;
   color: var(--text);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -415,6 +449,7 @@ input {
   border: 0;
   border-inline: 1px solid var(--border);
   background: transparent;
+  font-size: 1.1rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -423,6 +458,7 @@ input {
 }
 .counter-value::placeholder {
   color: var(--muted);
+  font-size: 0.9rem;
 }
 .stat-clear {
   height: 28px;
@@ -481,6 +517,17 @@ input {
   background: var(--accent);
   color: var(--bg);
   font-weight: 600;
+}
+.mode-switch.vertical {
+  flex: none;
+  flex-direction: column;
+}
+.mode-switch.vertical button {
+  padding: 5px 10px;
+}
+.mode-switch.vertical button + button {
+  border-left: 0;
+  border-top: 1px solid var(--border);
 }
 
 /* Domain icon toggles */

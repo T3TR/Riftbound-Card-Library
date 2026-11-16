@@ -1,7 +1,7 @@
 <script setup>
-// One stat row: label, operator (=, ≥, ≤) and a number counter.
+// One stat row: label, three stacked operator buttons (=, ≥, ≤) and a number counter.
 // The counter starts empty (filter off). − / + step by 1 within the data's range;
-// the box is also typeable. × clears it.
+// the box is also typeable (↑/↓ step too). × clears it.
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -45,14 +45,20 @@ function onKey(e) {
 <template>
   <div class="stat-row">
     <label class="stat-label" :for="inputId">{{ filter.label }}</label>
-    <select
-      class="stat-op"
-      :value="value.op"
-      :aria-label="`${filter.label} comparison`"
-      @change="emit('update', { ...value, op: $event.target.value })"
-    >
-      <option v-for="o in filter.ops" :key="o.value" :value="o.value" :title="o.name">{{ o.label }}</option>
-    </select>
+    <div class="stat-ops" role="group" :aria-label="`${filter.label} comparison`">
+      <button
+        v-for="o in filter.ops"
+        :key="o.value"
+        type="button"
+        :class="['stat-op', { active: value.op === o.value }]"
+        :aria-pressed="value.op === o.value"
+        :aria-label="`${filter.label} ${o.name.toLowerCase()}`"
+        :title="o.name"
+        @click="emit('update', { ...value, op: o.value })"
+      >
+        {{ o.label }}
+      </button>
+    </div>
     <div class="counter">
       <button
         type="button"
