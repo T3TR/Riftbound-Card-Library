@@ -80,14 +80,14 @@ The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/gl
 ## Filters
 
 The filter panel is always visible: beside the grid on desktop, above it on phones. It filters by:
-- **Domain:** rune icons you toggle on and off. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
+- **Domain:** rune icons you toggle on and off, with Includes / Exactly stacked to their left. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
 - **Type, Supertype, Rarity, Set, Keyword and Tag:** multi-select dropdowns. Keyword and Tag have a search box, and Keyword has Any of / All of.
-- **Energy, Might and Power:** one row each, with an operator (=, ≥ or ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
-- **Printings:** a dropdown. Alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings are hidden unless you select them. Group printings shows one tile per card.
+- **Cost and Might (Energy, Might, Power):** one row each, with three stacked operator buttons (=, ≥, ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
+- **Printings:** printings are always grouped, so the grid shows one tile per card with a ×N badge and the detail panel lists every printing. The Printings dropdown makes alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings eligible; they're excluded by default.
 
 The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.
 
-Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domainMode=exact&energy=3&energyOp=gte&show=promo&group=1`. Default values are left out of the URL.
+Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domainMode=exact&energy=3&energyOp=gte&show=promo`. Default values are left out of the URL.
 
 ### Adding a filter
 
