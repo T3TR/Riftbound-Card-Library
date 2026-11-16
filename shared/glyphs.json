@@ -1,0 +1,216 @@
+{
+  "sourceBase": "https://assetcdn.rgpub.io/public/live/riot-shared/player-experiences/riot-glyphs/rb/latest/",
+  "checkedAt": "2026-11-16T09:09:38.048Z",
+  "glyphs": {
+    "rb_artist": {
+      "file": "artist.svg",
+      "label": "Artist",
+      "kind": "misc",
+      "color": null,
+      "sha256": "a75890ca3abd47164149a5395ee04b6d199cba5f390267619d701a8cfdd9b88e"
+    },
+    "rb_card_type_battlefield": {
+      "file": "card_type_battlefield.svg",
+      "label": "Battlefield",
+      "kind": "card_type",
+      "color": null,
+      "sha256": "20c600358cd01edd43948d40d7ddd735ec7fe17c9ecd6c9de3bea79edac18439"
+    },
+    "rb_card_type_gear": {
+      "file": "card_type_gear.svg",
+      "label": "Gear",
+      "kind": "card_type",
+      "color": null,
+      "sha256": "6c6aa633cf60a1d5ac5b00fe09d90d1e1c47ea65850931c8f55bbdf1d031571a"
+    },
+    "rb_card_type_legend": {
+      "file": "card_type_legend.svg",
+      "label": "Legend",
+      "kind": "card_type",
+      "color": null,
+      "sha256": "ccbfe1dd2999815def77dccfb6673fc9972cb0eebe1b7f910d937d88d6c6e03d"
+    },
+    "rb_card_type_rune": {
+      "file": "card_type_rune.svg",
+      "label": "Rune",
+      "kind": "card_type",
+      "color": null,
+      "sha256": "e80e3be1a2ecdb4f78999013b2edfc989b6c3b306bfba43b19a6c6381b8f28cb"
+    },
+    "rb_card_type_spell": {
+      "file": "card_type_spell.svg",
+      "label": "Spell",
+      "kind": "card_type",
+      "color": null,
+      "sha256": "f4e3bf3df8e57949ca80d894cc0b41699778e0288824d45019116258fc749b23"
+    },
+    "rb_card_type_unit": {
+      "file": "card_type_unit.svg",
+      "label": "Unit",
+      "kind": "card_type",
+      "color": null,
+      "sha256": "c14c653741de9ec5f528a547315d17c49ff670be2da572f507116061d229d00c"
+    },
+    "rb_colorless": {
+      "file": "colorless.svg",
+      "label": "Colorless",
+      "kind": "rune",
+      "color": null,
+      "sha256": "68744d6484c1b4751ed1436ff2d506cbfe8d16dbc33a7d50ddf0bb465f7e1f6e"
+    },
+    "rb_energy_0": {
+      "file": "energy_0.svg",
+      "label": "0 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "bd02ed3c9369efd3d89e547f331ee42ff7e02d9dd49278b1ee57dcb8613ba237"
+    },
+    "rb_energy_1": {
+      "file": "energy_1.svg",
+      "label": "1 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "1e8951bc440842044f0ecd07e5f4f58e547b14c8ee42600c522c44518d11ec27"
+    },
+    "rb_energy_10": {
+      "file": "energy_10.svg",
+      "label": "10 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "1ff899f2d154ae2a44a2609355be8966fb0903826f9ee3146e22f976236281f0"
+    },
+    "rb_energy_11": {
+      "file": "energy_11.svg",
+      "label": "11 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "43e02d2b2f5d6032063c0820d8e846d52f5eddaa5aa226be37e1f0231b2c00c4"
+    },
+    "rb_energy_12": {
+      "file": "energy_12.svg",
+      "label": "12 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "5d6eb27fd9c889b33c4db4947ed3dcaf143f3c9aa14b9e8e4d6d018a5cf888c1"
+    },
+    "rb_energy_2": {
+      "file": "energy_2.svg",
+      "label": "2 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "314acf10c1f62797f91e706c217e33607cc682f948319ff0320c5d6de5a068de"
+    },
+    "rb_energy_3": {
+      "file": "energy_3.svg",
+      "label": "3 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "be45c3955b095f7952579ae5a0eda6491c3da8eed6ec93c8dcfa569fd43aed14"
+    },
+    "rb_energy_4": {
+      "file": "energy_4.svg",
+      "label": "4 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "421ad4b088dcbd5c084f3e448d4cf61ca737ea20ff840c58dfab231e153f92ad"
+    },
+    "rb_energy_5": {
+      "file": "energy_5.svg",
+      "label": "5 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "ff1c83b64c718feada84f3970f29b3eee9aa3ed9887129ed980f7a158356b5a5"
+    },
+    "rb_energy_6": {
+      "file": "energy_6.svg",
+      "label": "6 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "b0d541a930986e21a6c0096a3a073c5952817fb7e0d8963b24ae91c0314cc1d5"
+    },
+    "rb_energy_7": {
+      "file": "energy_7.svg",
+      "label": "7 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "007100e422e69074836f86ce1b4e19c58ac44e22b9573129a618a3847397f27d"
+    },
+    "rb_energy_8": {
+      "file": "energy_8.svg",
+      "label": "8 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "ddda760199d0a14a10e85ee2b1cafe3b5d583eb69449ae1c24db63ebffbe25c1"
+    },
+    "rb_energy_9": {
+      "file": "energy_9.svg",
+      "label": "9 energy",
+      "kind": "energy",
+      "color": null,
+      "sha256": "f0bcc34c16cf13fcf6c85cb6c5ba6cbbff34144be93d2d6eef02c6024cad5dda"
+    },
+    "rb_exhaust": {
+      "file": "exhaust.svg",
+      "label": "Exhaust",
+      "kind": "action",
+      "color": null,
+      "sha256": "c56654ec201efac8f36f54cfebb836ce194c7d34a03601d9342182832c1824a2"
+    },
+    "rb_might": {
+      "file": "might.svg",
+      "label": "Might",
+      "kind": "stat",
+      "color": null,
+      "sha256": "914fe195f7e8f5573347fd071e8230d888a7000adb4feba552918501b0e12e7c"
+    },
+    "rb_rune_body": {
+      "file": "rune_body.svg",
+      "label": "Body rune",
+      "kind": "rune",
+      "color": "#E87600",
+      "sha256": "bee43afc350d18353aaaa9c13a57f14d823f60a22d14d6fb290dbe2425ba4473"
+    },
+    "rb_rune_calm": {
+      "file": "rune_calm.svg",
+      "label": "Calm rune",
+      "kind": "rune",
+      "color": "#488C38",
+      "sha256": "36ca6f0ea4cdb83cab004b184b2dea9945d837c59143901a73c33027de8a6685"
+    },
+    "rb_rune_chaos": {
+      "file": "rune_chaos.svg",
+      "label": "Chaos rune",
+      "kind": "rune",
+      "color": "#6A4094",
+      "sha256": "6c41d4a35fcdbbe5f49277cfcc7908f6224075807bd9bf539079444f6d1dc2ff"
+    },
+    "rb_rune_fury": {
+      "file": "rune_fury.svg",
+      "label": "Fury rune",
+      "kind": "rune",
+      "color": "#DF1620",
+      "sha256": "787470f80f15108695da8320e0b05f4145111f6c48275152fedf16949b8b5148"
+    },
+    "rb_rune_mind": {
+      "file": "rune_mind.svg",
+      "label": "Mind rune",
+      "kind": "rune",
+      "color": "#0F6FA6",
+      "sha256": "ef4f1aaf194d98eafd454f6837db134f9c02600ef4f5a376c9f08702e7c8a977"
+    },
+    "rb_rune_order": {
+      "file": "rune_order.svg",
+      "label": "Order rune",
+      "kind": "rune",
+      "color": "#D2B400",
+      "sha256": "2e88b7485154ef567b36b6b16a4572efe2de499b7393ef3331df11e4d92f814d"
+    },
+    "rb_rune_rainbow": {
+      "file": "rune_rainbow.svg",
+      "label": "Any rune",
+      "kind": "rune",
+      "color": null,
+      "sha256": "594a32b0af94cda58ad9f672449c955244b0fb85fb27c96d581b8ebd76ff3df7"
+    }
+  }
+}
