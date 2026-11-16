@@ -81,13 +81,13 @@ The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/gl
 
 The filter panel is always visible: beside the grid on desktop, above it on phones. It filters by:
 - **Domain:** rune icons you toggle on and off. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
-- **Type, Supertype, Rarity, Set, Keyword, Tag and Artist:** multi-select dropdowns. Keyword, Tag and Artist have a search box, and Keyword has Any of / All of.
-- **Energy, Might and Power:** min/max ranges.
-- **Printings:** alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings are hidden unless you turn on their Show toggle. Group printings shows one tile per card.
+- **Type, Supertype, Rarity, Set, Keyword and Tag:** multi-select dropdowns. Keyword and Tag have a search box, and Keyword has Any of / All of.
+- **Energy, Might and Power:** one row each, with an operator (=, ≥ or ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
+- **Printings:** a dropdown. Alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings are hidden unless you select them. Group printings shows one tile per card.
 
 The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.
 
-Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domainMode=exact&show=promo&group=1`. Default values are left out of the URL.
+Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domainMode=exact&energy=3&energyOp=gte&show=promo&group=1`. Default values are left out of the URL.
 
 ### Adding a filter
 
@@ -97,7 +97,7 @@ Each filter is one file in `client/src/filters/`, added to the `filters` array i
 - `chips`, `toQuery` and `fromQuery`
 - optionally `options` and `transform`
 
-Most filters are one call to `makeMultiFilter` or `makeRangeFilter` in `helpers.js`:
+Most filters are one call to `makeMultiFilter` or `makeStatFilter` in `helpers.js`:
 
 ```js
 // client/src/filters/rarity.js
