@@ -1,37 +1,42 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { glyphStore } from '../stores/glyphs.js';
+import CardText from './CardText.vue';
+import GlyphIcon from './GlyphIcon.vue';
 
 const props = defineProps({
   card: { type: Object, required: true },
 });
 const emit = defineEmits(['close']);
 
-// The API's rich text is HTML from a third party. Rather than injecting it
-// with v-html, keep its line breaks and render it as plain text.
-const rulesText = computed(() => {
-  const rich = props.card.text?.rich;
-  if (!rich) return props.card.text?.plain ?? '';
-  const withBreaks = rich.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n');
-  const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
-  return (doc.body.textContent ?? '').trim();
-});
+const present = (v) => v !== null && v !== undefined && v !== '';
 
+// Each field: { label, value } or { label, items: [{ glyph, text }] }
 const fields = computed(() => {
   const c = props.card;
   const cls = c.classification ?? {};
   const attr = c.attributes ?? {};
+  const typeText = [cls.supertype, cls.type].filter(Boolean).join(' ');
+  const energyGlyph = present(attr.energy) ? glyphStore.getGlyph(`rb_energy_${attr.energy}`) : null;
+
   return [
-    ['Type', [cls.supertype, cls.type].filter(Boolean).join(' ')],
-    ['Domain', (cls.domain ?? []).join(', ')],
-    ['Rarity', cls.rarity],
-    ['Energy', attr.energy],
-    ['Might', attr.might],
-    ['Power', attr.power],
-    ['Set', c.set ? `${c.set.label} (${c.set.set_id})` : null],
-    ['Number', c.riftbound_id],
-    ['Artist', c.media?.artist],
-    ['Tags', (c.tags ?? []).join(', ')],
-  ].filter(([, value]) => value !== null && value !== undefined && value !== '');
+    typeText && { label: 'Type', items: [{ glyph: glyphStore.cardTypeGlyph(cls.type), text: typeText }] },
+    cls.domain?.length && {
+      label: 'Domain',
+      items: cls.domain.map((d) => ({ glyph: glyphStore.domainGlyph(d), text: d })),
+    },
+    present(cls.rarity) && { label: 'Rarity', value: cls.rarity },
+    present(attr.energy) && {
+      label: 'Energy',
+      items: [energyGlyph ? { glyph: energyGlyph } : { text: String(attr.energy) }],
+    },
+    present(attr.might) && { label: 'Might', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: String(attr.might) }] },
+    present(attr.power) && { label: 'Power', value: attr.power },
+    c.set && { label: 'Set', value: `${c.set.label} (${c.set.set_id})` },
+    present(c.riftbound_id) && { label: 'Number', value: c.riftbound_id },
+    present(c.media?.artist) && { label: 'Artist', items: [{ glyph: glyphStore.getGlyph('rb_artist'), text: c.media.artist }] },
+    c.tags?.length && { label: 'Tags', value: c.tags.join(', ') },
+  ].filter(Boolean);
 });
 
 function onKey(e) {
@@ -49,12 +54,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <div class="detail-body">
         <h2>{{ card.name }}</h2>
         <dl class="detail-fields">
-          <template v-for="[label, value] in fields" :key="label">
-            <dt>{{ label }}</dt>
-            <dd>{{ value }}</dd>
+          <template v-for="field in fields" :key="field.label">
+            <dt>{{ field.label }}</dt>
+            <dd v-if="field.items">
+              <span v-for="(item, i) in field.items" :key="i" class="field-item">
+                <GlyphIcon v-if="item.glyph" :glyph="item.glyph" />
+                <span v-if="item.text">{{ item.text }}</span>
+              </span>
+            </dd>
+            <dd v-else>{{ field.value }}</dd>
           </template>
         </dl>
-        <p v-if="rulesText" class="rules-text">{{ rulesText }}</p>
+        <CardText v-if="card.text?.rich || card.text?.plain" :rich="card.text.rich" :plain="card.text.plain" />
         <p v-if="card.text?.flavour" class="flavour">{{ card.text.flavour }}</p>
       </div>
     </aside>

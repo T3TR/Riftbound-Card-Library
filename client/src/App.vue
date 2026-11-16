@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { cardStore } from './stores/cards.js';
+import { glyphStore } from './stores/glyphs.js';
 import { applyFilters } from './filters/index.js';
 import AppHeader from './components/AppHeader.vue';
 import CardGrid from './components/CardGrid.vue';
@@ -13,7 +14,10 @@ const selected = ref(null);
 
 const visibleCards = computed(() => applyFilters(state.cards, filterValues));
 
-onMounted(cardStore.loadCards);
+onMounted(() => {
+  cardStore.loadCards();
+  glyphStore.loadGlyphs();
+});
 </script>
 
 <template>
@@ -42,6 +46,13 @@ onMounted(cardStore.loadCards);
 
     <CardGrid :cards="visibleCards" @select="selected = $event" />
   </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by
+      Riot Games. Riot Games does not endorse or sponsor this project.
+    </div>
+  </footer>
 
   <CardDetail v-if="selected" :card="selected" @close="selected = null" />
 </template>
