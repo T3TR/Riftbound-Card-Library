@@ -81,11 +81,18 @@ describe('domain', () => {
   const cards = prep([legend, demolitionist, rebel]); // Fury+Chaos, Fury, Chaos
   const run = (values, mode) => names(cards.filter((c) => domain.test(c, { values, mode })));
 
-  it('any of', () => expect(run(['Fury'], 'any')).toEqual(['Jinx - Loose Cannon', 'Jinx - Demolitionist']));
-  it('all of', () => expect(run(['Fury', 'Chaos'], 'all')).toEqual(['Jinx - Loose Cannon']));
-  it('exactly', () => {
+  it('includes: every selected domain, others allowed', () => {
+    expect(run(['Fury'], 'includes')).toEqual(['Jinx - Loose Cannon', 'Jinx - Demolitionist']);
+    expect(run(['Fury', 'Chaos'], 'includes')).toEqual(['Jinx - Loose Cannon']);
+  });
+  it('exactly: only the selected domains', () => {
     expect(run(['Fury'], 'exact')).toEqual(['Jinx - Demolitionist']);
     expect(run(['Chaos', 'Fury'], 'exact')).toEqual(['Jinx - Loose Cannon']);
+  });
+  it('defaults to includes, with only includes and exactly offered', () => {
+    expect(domain.defaultValue().mode).toBe('includes');
+    expect(domain.modes.map((m) => m.label)).toEqual(['Includes', 'Exactly']);
+    expect(domain.control).toBe('icons');
   });
 });
 
@@ -136,9 +143,23 @@ describe('tags and set', () => {
 describe('printings', () => {
   const cards = prep(jinxPrintings); // 10 printings of 3 Jinx cards
 
-  it('hides variants and promos', () => {
-    const v = { ...printings.defaultValue(), hideAlt: true, hideOver: true, hideSig: true, hidePromo: true };
-    expect(names(cards.filter((c) => printings.test(c, v))).sort()).toEqual(['Jinx - Demolitionist', 'Jinx - Loose Cannon', 'Jinx - Rebel']);
+  it('excludes variants and promos by default, even through applyFilters', () => {
+    expect(names(cards.filter((c) => printings.test(c, printings.defaultValue()))).sort()).toEqual([
+      'Jinx - Demolitionist',
+      'Jinx - Loose Cannon',
+      'Jinx - Rebel',
+    ]);
+    expect(applyFilters(cards, values())).toHaveLength(3);
+    expect(printings.isActive(printings.defaultValue())).toBe(false); // no chip, no URL param
+  });
+
+  it('shows each kind of printing when its toggle is on', () => {
+    const show = (extra) => names(applyFilters(cards, values({ printings: { ...printings.defaultValue(), ...extra } })));
+    expect(show({ showAlt: true })).toContain('Jinx - Rebel (Alternate Art)');
+    expect(show({ showOver: true })).toContain('Jinx - Loose Cannon (Overnumbered)');
+    expect(show({ showSig: true })).toContain('Jinx - Loose Cannon (Signature)');
+    expect(show({ showPromo: true }).filter((n) => n === 'Jinx - Rebel')).toHaveLength(3); // OGN + PR + OPP
+    expect(show({ showAlt: true, showOver: true, showSig: true, showPromo: true })).toHaveLength(10);
   });
 
   it('groups to one tile per card, preferring the base printing', () => {
@@ -152,6 +173,8 @@ describe('printings', () => {
 
   it('groups through applyFilters', () => {
     expect(applyFilters(cards, values({ printings: { ...printings.defaultValue(), group: true } }))).toHaveLength(3);
+    const all = { showAlt: true, showOver: true, showSig: true, showPromo: true, group: true };
+    expect(applyFilters(cards, values({ printings: all }))).toHaveLength(3);
   });
 });
 
@@ -173,20 +196,26 @@ describe('combined filters', () => {
   it('round-trips through the URL query', () => {
     const v = values({
       text: { query: 'jinx', nameOnly: true },
-      domain: { values: ['Fury', 'Chaos'], mode: 'all' },
+      domain: { values: ['Fury', 'Chaos'], mode: 'exact' },
       energy: { min: 3, max: null },
-      printings: { ...printings.defaultValue(), hidePromo: true, group: true },
+      printings: { ...printings.defaultValue(), showPromo: true, group: true },
     });
     const params = valuesToQuery(v);
-    expect(params.toString()).toBe('q=jinx&qn=1&domain=Fury&domain=Chaos&domainMode=all&energy=3-&hide=promo&group=1');
+    expect(params.toString()).toBe('q=jinx&qn=1&domain=Fury&domain=Chaos&domainMode=exact&energy=3-&show=promo&group=1');
     expect(valuesFromQuery(new URLSearchParams(params.toString()))).toEqual(v);
   });
 
+  it('leaves default values out of the URL', () => {
+    expect(valuesToQuery(values({ domain: { values: ['Fury'], mode: 'includes' } })).toString()).toBe('domain=Fury');
+    expect(valuesToQuery(values()).toString()).toBe('');
+  });
+
   it('makes one chip per selected value', () => {
-    const chips = activeChips(values({ domain: { values: ['Fury', 'Chaos'], mode: 'all' } }));
-    expect(chips.map((c) => c.label)).toEqual(['Domain (All of): Fury', 'Domain (All of): Chaos']);
-    expect(chips[0].value).toEqual({ values: ['Chaos'], mode: 'all' });
+    const chips = activeChips(values({ domain: { values: ['Fury', 'Chaos'], mode: 'includes' } }));
+    expect(chips.map((c) => c.label)).toEqual(['Domain: Fury', 'Domain: Chaos']);
+    expect(chips[0].value).toEqual({ values: ['Chaos'], mode: 'includes' });
     expect(activeChips(values({ domain: { values: ['Fury'], mode: 'exact' } }))[0].label).toBe('Domain (Exactly): Fury');
+    expect(activeChips(values({ printings: { ...printings.defaultValue(), showAlt: true } }))[0].label).toBe('Showing: Alternate art');
   });
 });
 

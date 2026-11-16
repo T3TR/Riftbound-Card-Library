@@ -3,9 +3,10 @@
 import { countValues } from './normalize.js';
 
 export const MATCH_MODES = [
+  { value: 'includes', label: 'Includes' }, // the card has every selected value (and may have others)
   { value: 'any', label: 'Any of' },
   { value: 'all', label: 'All of' },
-  { value: 'exact', label: 'Exactly' },
+  { value: 'exact', label: 'Exactly' }, // the card's values are exactly the selected set
 ];
 
 /**
@@ -26,36 +27,38 @@ export function buildOptions(ctx, getValues, { known, order, label = (v) => Stri
 }
 
 /**
- * Multi-select filter. Value: { values: [], mode: 'any' | 'all' | 'exact' }.
+ * Multi-select filter. Value: { values: [], mode }.
  * @param {object} cfg
- * @param {(n) => any[]|any} cfg.getValues  card._n -> the card's values for this filter
- * @param {string[]} [cfg.modes]            subset of 'any', 'all', 'exact' (omit for "any" only)
- * @param {(v) => string} [cfg.normalize]   compare values through this (e.g. lower-case)
+ * @param {(n) => any[]|any} cfg.getValues   card._n -> the card's values for this filter
+ * @param {string[]} [cfg.modes]             MATCH_MODES values; the first is the default (omit for "any" only)
+ * @param {'dropdown'|'icons'} [cfg.control] how the sidebar renders it
+ * @param {(v) => string} [cfg.normalize]    compare values through this (e.g. lower-case)
  */
-export function makeMultiFilter({ id, label, param, getValues, options, modes, searchable = false, normalize }) {
+export function makeMultiFilter({ id, label, param, getValues, options, modes, control = 'dropdown', searchable = false, normalize }) {
   const norm = normalize ?? ((v) => v);
-  const allowedModes = modes ? MATCH_MODES.filter((m) => modes.includes(m.value)) : null;
+  const allowedModes = modes ? modes.map((m) => MATCH_MODES.find((x) => x.value === m)) : null;
+  const defaultMode = allowedModes ? allowedModes[0].value : 'any';
   const modeLabel = (mode) => MATCH_MODES.find((m) => m.value === mode)?.label ?? mode;
 
   return {
     id,
     label,
-    control: 'multi',
+    control,
     searchable,
     modes: allowedModes,
-    defaultValue: () => ({ values: [], mode: 'any' }),
+    defaultValue: () => ({ values: [], mode: defaultMode }),
     isActive: (value) => value?.values?.length > 0,
     options,
     test(card, value) {
       const selected = value.values.map(norm);
       const have = [].concat(getValues(card._n) ?? []).map(norm);
       const mode = allowedModes ? value.mode : 'any';
-      if (mode === 'all') return selected.every((v) => have.includes(v));
+      if (mode === 'all' || mode === 'includes') return selected.every((v) => have.includes(v));
       if (mode === 'exact') return have.length === selected.length && selected.every((v) => have.includes(v));
       return selected.some((v) => have.includes(v));
     },
     chips(value, optionList = []) {
-      const prefix = allowedModes && value.mode !== 'any' ? `${label} (${modeLabel(value.mode)})` : label;
+      const prefix = allowedModes && value.mode !== defaultMode ? `${label} (${modeLabel(value.mode)})` : label;
       return value.values.map((v) => ({
         key: `${id}:${v}`,
         label: `${prefix}: ${optionList.find((o) => o.value === v)?.label ?? v}`,
@@ -64,13 +67,13 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, s
     },
     toQuery(value, params) {
       for (const v of value.values) params.append(param, v);
-      if (allowedModes && value.mode !== 'any') params.set(`${param}Mode`, value.mode);
+      if (allowedModes && value.mode !== defaultMode) params.set(`${param}Mode`, value.mode);
     },
     fromQuery(params) {
       const mode = params.get(`${param}Mode`);
       return {
         values: params.getAll(param).filter(Boolean),
-        mode: allowedModes?.some((m) => m.value === mode) ? mode : 'any',
+        mode: allowedModes?.some((m) => m.value === mode) ? mode : defaultMode,
       };
     },
   };

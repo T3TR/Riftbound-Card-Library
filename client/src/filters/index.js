@@ -5,10 +5,11 @@
 //
 //   id            unique key, also used for its state
 //   label         heading in the sidebar
-//   control       'text' | 'multi' | 'range' | 'printings'  (which UI renders it)
+//   control       'text' | 'dropdown' | 'icons' | 'range' | 'printings'  (which UI renders it)
 //   placement     optional: 'toolbar' to show it above the grid instead of in the sidebar
 //   defaultValue  () => the "off" value
-//   isActive      (value) => boolean; inactive filters are skipped
+//   isActive      (value) => boolean: changed from its default. Inactive filters are skipped,
+//   alwaysApply   optional: ...unless this is set, because the default value itself filters
 //   test          (card, value) => boolean; pure. `card._n` holds precomputed fields (normalize.js)
 //   transform     optional (cards, value) => cards; runs after all tests (e.g. grouping)
 //   options       optional (ctx) => option list (multi) or { min, max } (range)
@@ -50,11 +51,15 @@ export function defaultValues() {
   return Object.fromEntries(filters.map((f) => [f.id, f.defaultValue()]));
 }
 
-/** Apply every active filter, then any transforms. */
+/**
+ * Apply every active filter, then any transforms. A filter with `alwaysApply`
+ * (printings, which excludes variants by default) runs even at its default value.
+ */
 export function applyFilters(cards, values) {
-  const active = filters.filter((f) => values[f.id] !== undefined && f.isActive(values[f.id]));
-  let result = active.length ? cards.filter((card) => active.every((f) => f.test(card, values[f.id]))) : cards;
-  for (const f of active) if (f.transform) result = f.transform(result, values[f.id]);
+  const valueOf = (f) => values[f.id] ?? f.defaultValue();
+  const active = filters.filter((f) => f.alwaysApply || (values[f.id] !== undefined && f.isActive(values[f.id])));
+  let result = active.length ? cards.filter((card) => active.every((f) => f.test(card, valueOf(f)))) : cards;
+  for (const f of active) if (f.transform) result = f.transform(result, valueOf(f));
   return result;
 }
 
