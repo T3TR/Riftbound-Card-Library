@@ -16,6 +16,7 @@
     "sync": "npm run sync -w server",
     "glyphs:refresh": "npm run glyphs:refresh -w server",
     "build": "npm run build -w client",
+    "test": "npm test -w client",
     "start": "npm run start -w server"
   },
   "devDependencies": {

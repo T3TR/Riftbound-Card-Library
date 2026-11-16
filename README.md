@@ -28,6 +28,7 @@ If `data/` is missing when the server starts, it syncs automatically.
 | `npm run sync`  | Re-downloads cards, sets and index lists from Riftcodex into `data/` |
 | `npm run glyphs:refresh` | Re-downloads every icon from Riot's CDN and updates `shared/glyphs.json` |
 | `npm run build` | Builds the Vue client into `client/dist`                            |
+| `npm test`      | Runs the filter unit tests (Vitest)                                 |
 | `npm start`     | Runs the API only; also serves `client/dist` if it has been built   |
 
 ## Project layout
@@ -35,7 +36,9 @@ If `data/` is missing when the server starts, it syncs automatically.
 ```
 client/                Vue 3 + Vite frontend
   src/stores/cards.js  Reactive card store (loads /api/cards once)
-  src/filters/         One file per filter, registered in filters/index.js
+  src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
+  src/sorting.js       Sort options
+  src/urlState.js      Filter/sort state <-> URL query string
   src/components/      Header, card grid, detail panel
 server/                Express API
   src/riftcodex.js     Riftcodex API client
@@ -74,9 +77,40 @@ Each time the server starts, it checks the icons against Riot's CDN in the backg
 
 The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/glyphs`.
 
-## Adding a filter
+## Filters
 
-Create `client/src/filters/myFilter.js` exporting `{ id, label, test(card, value) }`, then add it to the `filters` array in `client/src/filters/index.js`.
+The filter panel is always visible: beside the grid on desktop, above it on phones. It filters by:
+- **Domain:** rune icons you toggle on and off. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
+- **Type, Supertype, Rarity, Set, Keyword, Tag and Artist:** multi-select dropdowns. Keyword, Tag and Artist have a search box, and Keyword has Any of / All of.
+- **Energy, Might and Power:** min/max ranges.
+- **Printings:** alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings are hidden unless you turn on their Show toggle. Group printings shows one tile per card.
+
+The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.
+
+Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domainMode=exact&show=promo&group=1`. Default values are left out of the URL.
+
+### Adding a filter
+
+Each filter is one file in `client/src/filters/`, added to the `filters` array in `client/src/filters/index.js`. That file documents the filter interface:
+- `id`, `label` and `control`
+- `defaultValue`, `isActive` and `test(card, value)`
+- `chips`, `toQuery` and `fromQuery`
+- optionally `options` and `transform`
+
+Most filters are one call to `makeMultiFilter` or `makeRangeFilter` in `helpers.js`:
+
+```js
+// client/src/filters/rarity.js
+export default makeMultiFilter({
+  id: 'rarity',
+  label: 'Rarity',
+  param: 'rarity',
+  getValues: (n) => n.rarity,
+  options: (ctx) => buildOptions(ctx, (n) => n.rarity, { known: ctx.indexes?.rarities, order: RARITY_ORDER }),
+});
+```
+
+`card._n` holds fields precomputed once when cards load (`normalize.js`), so filtering stays fast. The sidebar picks the right control from `control` automatically. Add tests to `filters.test.js`.
 
 ## Legal
 

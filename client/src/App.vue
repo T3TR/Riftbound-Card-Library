@@ -1,18 +1,45 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { cardStore } from './stores/cards.js';
 import { glyphStore } from './stores/glyphs.js';
-import { applyFilters } from './filters/index.js';
+import { activeChips, applyFilters, defaultValues, filters } from './filters/index.js';
+import { SORTS, sortCards } from './sorting.js';
+import { readUrlState, writeUrlState } from './urlState.js';
 import AppHeader from './components/AppHeader.vue';
 import CardGrid from './components/CardGrid.vue';
 import CardDetail from './components/CardDetail.vue';
+import FilterSidebar from './components/FilterSidebar.vue';
+import ActiveFilters from './components/ActiveFilters.vue';
 
-const { state } = cardStore;
+const { state, cards, ctx } = cardStore;
 
-const filterValues = reactive({ text: '' });
+// --- filter + sort state (initialised from the URL) -----------------------------
+const initial = readUrlState();
+const filterValues = reactive(initial.values);
+const sort = ref(initial.sort);
+const dir = ref(initial.dir);
+
+watch([filterValues, sort, dir], () => writeUrlState(filterValues, sort.value, dir.value), { deep: true });
+
+function updateFilter(id, value) {
+  filterValues[id] = value;
+}
+function clearAll() {
+  const nameOnly = filterValues.text.nameOnly; // a preference, not a filter
+  Object.assign(filterValues, defaultValues());
+  filterValues.text.nameOnly = nameOnly;
+}
+
+// --- derived data ------------------------------------------------------------------
+// Options depend only on the loaded data, not on the current filters.
+const optionsById = computed(() =>
+  Object.fromEntries(filters.filter((f) => f.options).map((f) => [f.id, f.options(ctx.value)])),
+);
+const visibleCards = computed(() => sortCards(applyFilters(cards.value, filterValues), sort.value, dir.value));
+const chips = computed(() => activeChips(filterValues, optionsById.value));
+const grouped = computed(() => filterValues.printings.group);
+
 const selected = ref(null);
-
-const visibleCards = computed(() => applyFilters(state.cards, filterValues));
 
 onMounted(() => {
   cardStore.loadCards();
@@ -22,30 +49,67 @@ onMounted(() => {
 
 <template>
   <AppHeader
-    :card-count="state.cards.length"
+    :card-count="cards.length"
     :synced-at="state.meta?.syncedAt"
     :syncing="state.syncing"
     @sync="cardStore.syncNow"
   />
 
-  <main class="container">
-    <div class="toolbar">
-      <input
-        v-model="filterValues.text"
-        class="search"
-        type="search"
-        placeholder="Search card names and text…"
-        aria-label="Search cards"
+  <div class="container layout">
+    <aside class="sidebar" aria-label="Filters">
+      <FilterSidebar
+        :values="filterValues"
+        :options-by-id="optionsById"
+        :active-count="chips.length"
+        @update="updateFilter"
+        @clear="clearAll"
       />
-      <span class="result-count">{{ visibleCards.length }} shown</span>
-    </div>
+    </aside>
 
-    <p v-if="state.error" class="error">{{ state.error }}</p>
-    <p v-else-if="state.loading && !state.cards.length" class="status">Loading cards…</p>
-    <p v-else-if="!visibleCards.length" class="status">No cards match.</p>
+    <main class="results">
+      <div class="toolbar">
+        <input
+          v-model="filterValues.text.query"
+          class="search"
+          type="search"
+          :placeholder="filterValues.text.nameOnly ? 'Search card names…' : 'Search card names and text…'"
+          aria-label="Search cards"
+        />
+        <label class="inline-check">
+          <input v-model="filterValues.text.nameOnly" type="checkbox" />
+          Names only
+        </label>
+      </div>
 
-    <CardGrid :cards="visibleCards" @select="selected = $event" />
-  </main>
+      <div class="toolbar toolbar-secondary">
+        <span class="result-count" aria-live="polite">
+          {{ visibleCards.length.toLocaleString() }} {{ grouped ? 'cards' : 'printings' }}
+        </span>
+        <div class="sort">
+          <label for="sort-select">Sort</label>
+          <select id="sort-select" v-model="sort">
+            <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
+          </select>
+          <button
+            type="button"
+            class="dir-button"
+            :aria-label="dir === 'asc' ? 'Ascending; switch to descending' : 'Descending; switch to ascending'"
+            @click="dir = dir === 'asc' ? 'desc' : 'asc'"
+          >
+            {{ dir === 'asc' ? '↑' : '↓' }}
+          </button>
+        </div>
+      </div>
+
+      <ActiveFilters :chips="chips" @remove="updateFilter($event.filterId, $event.value)" @clear="clearAll" />
+
+      <p v-if="state.error" class="error">{{ state.error }}</p>
+      <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
+      <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
+
+      <CardGrid :cards="visibleCards" :show-printing-count="grouped" @select="selected = $event" />
+    </main>
+  </div>
 
   <footer class="app-footer">
     <div class="container">
@@ -54,5 +118,11 @@ onMounted(() => {
     </div>
   </footer>
 
-  <CardDetail v-if="selected" :card="selected" @close="selected = null" />
+  <CardDetail
+    v-if="selected"
+    :card="selected"
+    :printings="cardStore.printingsOf(selected)"
+    @select="selected = $event"
+    @close="selected = null"
+  />
 </template>

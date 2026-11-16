@@ -1,0 +1,131 @@
+// Pure helpers that precompute the fields filters and sorting need, once per card.
+// Everything here is plain JS (no Vue, no DOM) so it can be unit-tested.
+
+export const PROMO_SETS = new Set(['PR', 'OPP', 'JDG']);
+export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'];
+export const DOMAIN_ORDER = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
+export const TYPE_ORDER = ['Unit', 'Spell', 'Gear', 'Legend', 'Battlefield', 'Rune'];
+
+const KEYWORD_PATTERN = /\[([A-Za-z][A-Za-z' -]*?)(?:\s+\d+)?\]/g;
+const NOT_KEYWORDS = new Set(['no text']);
+
+/** Keywords in rules text, lower-cased, numbers stripped: "[Assault 2]" -> "assault". */
+export function parseKeywords(text = '') {
+  const found = new Set();
+  for (const [, word] of text.matchAll(KEYWORD_PATTERN)) {
+    const key = word.trim().toLowerCase();
+    if (key && !NOT_KEYWORDS.has(key)) found.add(key);
+  }
+  return [...found];
+}
+
+/** Original-case keyword names, for building option labels. */
+export function parseKeywordLabels(text = '') {
+  return [...text.matchAll(KEYWORD_PATTERN)].map(([, w]) => w.trim()).filter((w) => !NOT_KEYWORDS.has(w.toLowerCase()));
+}
+
+/**
+ * Key shared by every printing of the same card:
+ * "Jinx - Rebel (Alternate Art)" and "Jinx, Rebel" -> "jinx rebel".
+ */
+export function printingKey(name = '') {
+  return name
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .toLowerCase()
+    .replace(/[,\-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Lower score = better candidate to represent a group of printings. */
+export function printingScore(n) {
+  return (n.isAlt || n.isOver || n.isSig ? 4 : 0) + (n.isPromo ? 2 : 0) + (n.hasSuffix ? 1 : 0);
+}
+
+/**
+ * Attach `card._n`, the precomputed fields used by filters and sorting.
+ * @param {object} card   raw Riftcodex card (mutated: gains `_n`)
+ * @param {object} [ctx]  { setOrder: Map(set_id -> index) }
+ */
+export function normalizeCard(card, ctx = {}) {
+  const cls = card.classification ?? {};
+  const attr = card.attributes ?? {};
+  const meta = card.metadata ?? {};
+  const name = card.name ?? '';
+  const plain = card.text?.plain ?? '';
+  const setId = card.set?.set_id ?? '';
+  const n = {
+    name: name.toLowerCase(),
+    search: `${name} ${plain}`.toLowerCase(),
+    type: cls.type ?? null,
+    supertype: cls.supertype ?? null,
+    rarity: cls.rarity ?? null,
+    domains: cls.domain ?? [],
+    setId,
+    energy: attr.energy ?? null,
+    might: attr.might ?? null,
+    power: attr.power ?? null,
+    keywords: parseKeywords(plain),
+    tags: card.tags ?? [],
+    artist: card.media?.artist ?? null,
+    isAlt: Boolean(meta.alternate_art),
+    isOver: Boolean(meta.overnumbered),
+    isSig: Boolean(meta.signature),
+    isPromo: PROMO_SETS.has(setId),
+    hasSuffix: /\([^)]*\)\s*$/.test(name),
+    printingKey: printingKey(name),
+    collectorNumber: card.collector_number ?? Number.MAX_SAFE_INTEGER,
+    setOrder: ctx.setOrder?.get(setId) ?? Number.MAX_SAFE_INTEGER,
+    rarityOrder: RARITY_ORDER.indexOf(cls.rarity) === -1 ? RARITY_ORDER.length : RARITY_ORDER.indexOf(cls.rarity),
+  };
+  n.printingScore = printingScore(n);
+  card._n = n;
+  return card;
+}
+
+/** Map(set_id -> sort index): release date, main sets before promo sets, then id. */
+export function buildSetOrder(sets = []) {
+  const sorted = [...sets].sort(
+    (a, b) =>
+      (a.published_on ?? '').localeCompare(b.published_on ?? '') ||
+      Number(PROMO_SETS.has(a.set_id)) - Number(PROMO_SETS.has(b.set_id)) ||
+      a.set_id.localeCompare(b.set_id),
+  );
+  return new Map(sorted.map((s, i) => [s.set_id, i]));
+}
+
+/** Compare two normalized cards to pick the best printing (base, non-promo, earliest set). */
+export function comparePrintings(a, b) {
+  return (
+    a._n.printingScore - b._n.printingScore ||
+    a._n.setOrder - b._n.setOrder ||
+    a._n.collectorNumber - b._n.collectorNumber
+  );
+}
+
+/** Map(printingKey -> printings sorted best-first). */
+export function buildPrintingGroups(cards) {
+  const groups = new Map();
+  for (const card of cards) {
+    const key = card._n.printingKey;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(card);
+  }
+  for (const list of groups.values()) {
+    list.sort(comparePrintings);
+    for (const card of list) card._n.printingCount = list.length;
+  }
+  return groups;
+}
+
+/** Count how often each value appears: getValues(card._n) returns an array or a single value. */
+export function countValues(cards, getValues) {
+  const counts = new Map();
+  for (const card of cards) {
+    for (const v of [].concat(getValues(card._n) ?? [])) {
+      if (v === null || v === undefined || v === '') continue;
+      counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+  }
+  return counts;
+}

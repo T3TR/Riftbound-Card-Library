@@ -1,0 +1,200 @@
+<script setup>
+// Compact multi-select dropdown.
+// Closed: one button summarising the selection. Open: a listbox of options with
+// check marks, plus an optional search box. Keyboard: Enter/Space/ArrowDown opens,
+// arrows move, Enter/Space toggles, Home/End jump, Escape or Tab closes.
+// Clicking outside closes it.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { glyphStore } from '../../stores/glyphs.js';
+import GlyphIcon from '../GlyphIcon.vue';
+
+const props = defineProps({
+  modelValue: { type: Array, required: true },
+  options: { type: Array, default: () => [] }, // [{ value, label, count?, glyphCode? }]
+  label: { type: String, required: true }, // accessible name, e.g. "Type"
+  searchable: { type: Boolean, default: false },
+  placeholder: { type: String, default: 'Any' },
+});
+const emit = defineEmits(['update:modelValue']);
+
+const uid = `msd-${Math.random().toString(36).slice(2, 9)}`;
+const root = ref(null);
+const button = ref(null);
+const list = ref(null);
+const search = ref(null);
+const open = ref(false);
+const query = ref('');
+const activeIndex = ref(0);
+
+const selected = computed(() => new Set(props.modelValue));
+const labelOf = (v) => props.options.find((o) => o.value === v)?.label ?? String(v);
+
+const summary = computed(() => {
+  const labels = props.modelValue.map(labelOf);
+  if (!labels.length) return props.placeholder;
+  return labels.length <= 2 ? labels.join(', ') : `${labels.slice(0, 2).join(', ')} +${labels.length - 2}`;
+});
+
+const visibleOptions = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  return q ? props.options.filter((o) => o.label.toLowerCase().includes(q)) : props.options;
+});
+watch(visibleOptions, () => (activeIndex.value = 0));
+
+const optionId = (i) => `${uid}-opt-${i}`;
+const glyphFor = (o) => (o.glyphCode ? glyphStore.getGlyph(o.glyphCode) : null);
+
+function toggle(value) {
+  const next = selected.value.has(value) ? props.modelValue.filter((v) => v !== value) : [...props.modelValue, value];
+  emit('update:modelValue', next);
+}
+
+async function openPanel() {
+  if (open.value) return;
+  open.value = true;
+  query.value = '';
+  const firstSelected = props.options.findIndex((o) => selected.value.has(o.value));
+  activeIndex.value = Math.max(0, firstSelected);
+  document.addEventListener('pointerdown', onOutside, true);
+  await nextTick();
+  (search.value ?? list.value)?.focus();
+  scrollActiveIntoView();
+}
+
+function closePanel({ focusButton = false } = {}) {
+  if (!open.value) return;
+  open.value = false;
+  document.removeEventListener('pointerdown', onOutside, true);
+  if (focusButton) button.value?.focus();
+}
+
+function onOutside(e) {
+  if (!root.value?.contains(e.target)) closePanel();
+}
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, true));
+
+function scrollActiveIntoView() {
+  nextTick(() => document.getElementById(optionId(activeIndex.value))?.scrollIntoView({ block: 'nearest' }));
+}
+
+function move(delta) {
+  const n = visibleOptions.value.length;
+  if (!n) return;
+  activeIndex.value = (activeIndex.value + delta + n) % n;
+  scrollActiveIntoView();
+}
+
+function onButtonKey(e) {
+  if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+    e.preventDefault();
+    openPanel();
+  }
+}
+
+function onPanelKey(e) {
+  const inSearch = e.target === search.value;
+  switch (e.key) {
+    case 'Escape':
+      e.preventDefault();
+      closePanel({ focusButton: true });
+      break;
+    case 'Tab':
+      closePanel();
+      break;
+    case 'ArrowDown':
+      e.preventDefault();
+      move(1);
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      move(-1);
+      break;
+    case 'Home':
+      if (!inSearch) {
+        e.preventDefault();
+        activeIndex.value = 0;
+        scrollActiveIntoView();
+      }
+      break;
+    case 'End':
+      if (!inSearch) {
+        e.preventDefault();
+        activeIndex.value = visibleOptions.value.length - 1;
+        scrollActiveIntoView();
+      }
+      break;
+    case 'Enter':
+    case ' ':
+      if (e.key === ' ' && inSearch) break; // let the space be typed
+      e.preventDefault();
+      if (visibleOptions.value[activeIndex.value]) toggle(visibleOptions.value[activeIndex.value].value);
+      break;
+  }
+}
+</script>
+
+<template>
+  <div ref="root" :class="['msd', { open }]">
+    <button
+      ref="button"
+      type="button"
+      class="msd-button"
+      aria-haspopup="listbox"
+      :aria-expanded="open"
+      :aria-controls="`${uid}-list`"
+      :aria-label="`${label}: ${modelValue.length ? summary : placeholder}`"
+      @click="open ? closePanel() : openPanel()"
+      @keydown="onButtonKey"
+    >
+      <span :class="['msd-summary', { placeholder: !modelValue.length }]">{{ summary }}</span>
+      <span class="msd-caret" aria-hidden="true">▾</span>
+    </button>
+
+    <div v-if="open" class="msd-panel" @keydown="onPanelKey">
+      <input
+        v-if="searchable"
+        ref="search"
+        v-model="query"
+        type="search"
+        class="msd-search"
+        :placeholder="`Find ${label.toLowerCase()}…`"
+        :aria-label="`Find ${label.toLowerCase()}`"
+        role="combobox"
+        aria-autocomplete="list"
+        :aria-controls="`${uid}-list`"
+        :aria-expanded="true"
+        :aria-activedescendant="visibleOptions.length ? optionId(activeIndex) : undefined"
+      />
+      <ul
+        :id="`${uid}-list`"
+        ref="list"
+        class="msd-list"
+        role="listbox"
+        aria-multiselectable="true"
+        :aria-label="label"
+        :tabindex="searchable ? -1 : 0"
+        :aria-activedescendant="!searchable && visibleOptions.length ? optionId(activeIndex) : undefined"
+      >
+        <li
+          v-for="(o, i) in visibleOptions"
+          :id="optionId(i)"
+          :key="o.value"
+          role="option"
+          :aria-selected="selected.has(o.value)"
+          :class="['msd-option', { active: i === activeIndex, selected: selected.has(o.value) }]"
+          @pointerenter="activeIndex = i"
+          @click="toggle(o.value)"
+        >
+          <span class="msd-check" aria-hidden="true">{{ selected.has(o.value) ? '✓' : '' }}</span>
+          <GlyphIcon v-if="glyphFor(o)" :glyph="glyphFor(o)" aria-hidden="true" />
+          <span class="msd-label">{{ o.label }}</span>
+          <span v-if="o.count !== undefined" class="msd-count">{{ o.count }}</span>
+        </li>
+        <li v-if="!visibleOptions.length" class="msd-empty" role="presentation">No matches</li>
+      </ul>
+      <div v-if="modelValue.length" class="msd-footer">
+        <button type="button" class="link-button" @click="emit('update:modelValue', [])">Clear selection</button>
+      </div>
+    </div>
+  </div>
+</template>

@@ -6,8 +6,14 @@ import GlyphIcon from './GlyphIcon.vue';
 
 const props = defineProps({
   card: { type: Object, required: true },
+  printings: { type: Array, default: () => [] }, // every printing of this card, best first
 });
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'select']);
+
+const printingLabel = (p) => {
+  const suffix = p.name.match(/\(([^)]*)\)\s*$/)?.[1];
+  return [p.set?.label, p.riftbound_id, suffix].filter(Boolean).join(' · ');
+};
 
 const present = (v) => v !== null && v !== undefined && v !== '';
 
@@ -67,6 +73,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </dl>
         <CardText v-if="card.text?.rich || card.text?.plain" :rich="card.text.rich" :plain="card.text.plain" />
         <p v-if="card.text?.flavour" class="flavour">{{ card.text.flavour }}</p>
+
+        <section v-if="printings.length > 1" class="printings">
+          <h3>Printings ({{ printings.length }})</h3>
+          <ul>
+            <li v-for="p in printings" :key="p.id">
+              <button
+                type="button"
+                :class="['printing', { current: p.id === card.id }]"
+                :aria-current="p.id === card.id ? 'true' : undefined"
+                @click="emit('select', p)"
+              >
+                <img :src="p.media?.image_url" alt="" loading="lazy" :class="['printing-thumb', p.orientation]" />
+                <span>
+                  <span class="printing-rarity">{{ p.classification?.rarity }}</span>
+                  {{ printingLabel(p) }}
+                </span>
+              </button>
+            </li>
+          </ul>
+        </section>
       </div>
     </aside>
   </div>
