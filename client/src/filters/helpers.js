@@ -1,0 +1,116 @@
+// Factories for the common filter shapes. Each filter file calls one of these
+// (or writes the object by hand) and is added to the registry in index.js.
+import { countValues } from './normalize.js';
+
+export const MATCH_MODES = [
+  { value: 'any', label: 'Any of' },
+  { value: 'all', label: 'All of' },
+  { value: 'exact', label: 'Exactly' },
+];
+
+/**
+ * Build option lists: known values (from /api/indexes or /api/sets) in the given
+ * order, or values found on the cards when the index is unavailable. Options no
+ * card uses are dropped. Each option: { value, label, count, glyphCode? }.
+ */
+export function buildOptions(ctx, getValues, { known, order, label = (v) => String(v), glyphCode, sort = 'order' } = {}) {
+  const counts = countValues(ctx.cards ?? [], getValues);
+  let values = known?.length ? known.filter((v) => counts.has(v)) : [...counts.keys()];
+  if (order) {
+    const rank = (v) => (order.indexOf(v) === -1 ? order.length : order.indexOf(v));
+    values = [...values].sort((a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b)));
+  } else if (sort === 'alpha') {
+    values = [...values].sort((a, b) => String(label(a)).localeCompare(String(label(b))));
+  }
+  return values.map((v) => ({ value: v, label: label(v), count: counts.get(v) ?? 0, glyphCode: glyphCode?.(v) ?? null }));
+}
+
+/**
+ * Multi-select filter. Value: { values: [], mode: 'any' | 'all' | 'exact' }.
+ * @param {object} cfg
+ * @param {(n) => any[]|any} cfg.getValues  card._n -> the card's values for this filter
+ * @param {string[]} [cfg.modes]            subset of 'any', 'all', 'exact' (omit for "any" only)
+ * @param {(v) => string} [cfg.normalize]   compare values through this (e.g. lower-case)
+ */
+export function makeMultiFilter({ id, label, param, getValues, options, modes, searchable = false, normalize }) {
+  const norm = normalize ?? ((v) => v);
+  const allowedModes = modes ? MATCH_MODES.filter((m) => modes.includes(m.value)) : null;
+  const modeLabel = (mode) => MATCH_MODES.find((m) => m.value === mode)?.label ?? mode;
+
+  return {
+    id,
+    label,
+    control: 'multi',
+    searchable,
+    modes: allowedModes,
+    defaultValue: () => ({ values: [], mode: 'any' }),
+    isActive: (value) => value?.values?.length > 0,
+    options,
+    test(card, value) {
+      const selected = value.values.map(norm);
+      const have = [].concat(getValues(card._n) ?? []).map(norm);
+      const mode = allowedModes ? value.mode : 'any';
+      if (mode === 'all') return selected.every((v) => have.includes(v));
+      if (mode === 'exact') return have.length === selected.length && selected.every((v) => have.includes(v));
+      return selected.some((v) => have.includes(v));
+    },
+    chips(value, optionList = []) {
+      const prefix = allowedModes && value.mode !== 'any' ? `${label} (${modeLabel(value.mode)})` : label;
+      return value.values.map((v) => ({
+        key: `${id}:${v}`,
+        label: `${prefix}: ${optionList.find((o) => o.value === v)?.label ?? v}`,
+        value: { ...value, values: value.values.filter((x) => x !== v) },
+      }));
+    },
+    toQuery(value, params) {
+      for (const v of value.values) params.append(param, v);
+      if (allowedModes && value.mode !== 'any') params.set(`${param}Mode`, value.mode);
+    },
+    fromQuery(params) {
+      const mode = params.get(`${param}Mode`);
+      return {
+        values: params.getAll(param).filter(Boolean),
+        mode: allowedModes?.some((m) => m.value === mode) ? mode : 'any',
+      };
+    },
+  };
+}
+
+/**
+ * Min/max range over a numeric field. Value: { min: number|null, max: number|null }.
+ * Cards with no value (e.g. Legends have no energy) only drop out while the range is set.
+ */
+export function makeRangeFilter({ id, label, param, field }) {
+  const toNum = (s) => (s === '' || s === null || s === undefined || Number.isNaN(Number(s)) ? null : Number(s));
+  const describe = ({ min, max }) =>
+    min !== null && max !== null ? (min === max ? `${min}` : `${min}–${max}`) : min !== null ? `≥ ${min}` : `≤ ${max}`;
+
+  return {
+    id,
+    label,
+    control: 'range',
+    defaultValue: () => ({ min: null, max: null }),
+    isActive: (value) => value?.min !== null || value?.max !== null,
+    options(ctx) {
+      const values = (ctx.cards ?? []).map((c) => c._n[field]).filter((v) => v !== null);
+      return values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 0 };
+    },
+    test(card, { min, max }) {
+      const v = card._n[field];
+      if (v === null || v === undefined) return false;
+      return (min === null || v >= min) && (max === null || v <= max);
+    },
+    chips(value) {
+      return [{ key: id, label: `${label}: ${describe(value)}`, value: { min: null, max: null } }];
+    },
+    toQuery({ min, max }, params) {
+      params.set(param, `${min ?? ''}-${max ?? ''}`);
+    },
+    fromQuery(params) {
+      const raw = params.get(param);
+      if (!raw) return { min: null, max: null };
+      const [min, max] = raw.split('-');
+      return { min: toNum(min), max: toNum(max) };
+    },
+  };
+}
