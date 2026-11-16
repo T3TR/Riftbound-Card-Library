@@ -79,18 +79,15 @@ The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/gl
 
 ## Filters
 
-The sidebar filters by:
-- domain (Any of / All of / Exactly)
-- type and supertype
-- rarity and set
-- energy, might and power ranges
-- keywords (Any of / All of)
-- tags and artist
-- printings: hide alternate art, overnumbered, signature or promo sets, or group printings to one tile per card
+The filter panel is always visible: beside the grid on desktop, above it on phones. It filters by:
+- **Domain:** rune icons you toggle on and off. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
+- **Type, Supertype, Rarity, Set, Keyword, Tag and Artist:** multi-select dropdowns. Keyword, Tag and Artist have a search box, and Keyword has Any of / All of.
+- **Energy, Might and Power:** min/max ranges.
+- **Printings:** alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings are hidden unless you turn on their Show toggle. Group printings shows one tile per card.
 
 The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.
 
-Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domain=Chaos&domainMode=all&group=1`.
+Filter and sort state is kept in the URL query string, so a view can be bookmarked, e.g. `/?domain=Fury&domainMode=exact&show=promo&group=1`. Default values are left out of the URL.
 
 ### Adding a filter
 
