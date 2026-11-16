@@ -1,0 +1,47 @@
+{
+  "id": "69bc5bc8d308c64675ca86d5",
+  "name": "Jinx - Demolitionist",
+  "riftbound_id": "ogn-030-298",
+  "tcgplayer_id": "652802",
+  "collector_number": 30,
+  "attributes": {
+    "energy": 3,
+    "might": 4,
+    "power": 1
+  },
+  "classification": {
+    "type": "Unit",
+    "supertype": "Champion",
+    "rarity": "Rare",
+    "domain": [
+      "Fury"
+    ]
+  },
+  "text": {
+    "rich": "<p>[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)<br />[Assault 2] (+2 :rb_might: while I'm an attacker.)<br />When you play me, discard 2.</p>",
+    "plain": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)[Assault 2] (+2 :rb_might: while I'm an attacker.)When you play me, discard 2.",
+    "flavour": "I really need a new gun. But don't tell my other guns."
+  },
+  "set": {
+    "set_id": "OGN",
+    "label": "Origins"
+  },
+  "media": {
+    "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/d6cac988aa7798945e550eba6841d3993868c4a4-744x1039.png?accountingTag=RB",
+    "artist": "Kudos Productions",
+    "accessibility_text": "Riftbound Unit: Jinx, Demolitionist. [Accelerate] (You may pay [1][C] as an additional cost to have me enter ready.)\n[Assault 2] (+2 [S] while I'm an attacker.)\nWhen you play me, discard 2."
+  },
+  "tags": [
+    "Jinx",
+    "Zaun"
+  ],
+  "orientation": "portrait",
+  "metadata": {
+    "clean_name": "Jinx Demolitionist",
+    "updated_on": "2026-07-10T22:44:24.869700+00:00",
+    "alternate_art": false,
+    "overnumbered": false,
+    "signature": false
+  },
+  "new": false
+}
