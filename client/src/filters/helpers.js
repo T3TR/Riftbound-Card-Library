@@ -2,10 +2,10 @@
 // (or writes the object by hand) and is added to the registry in index.js.
 import { countValues } from './normalize.js';
 
-export const MATCH_MODES = [
+// Match rules a multi-select filter can use. 'includes' and 'exact' can be offered as
+// user-selectable modes (Domain); 'any' is the default fixed rule (Type, Set, ...).
+const MATCH_MODES = [
   { value: 'includes', label: 'Includes' }, // the card has every selected value (and may have others)
-  { value: 'any', label: 'Any of' },
-  { value: 'all', label: 'All of' },
   { value: 'exact', label: 'Exactly' }, // the card's values are exactly the selected set
 ];
 
@@ -54,7 +54,7 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, m
       const selected = value.values.map(norm);
       const have = [].concat(getValues(card._n) ?? []).map(norm);
       const mode = allowedModes ? value.mode : match;
-      if (mode === 'all' || mode === 'includes') return selected.every((v) => have.includes(v));
+      if (mode === 'includes') return selected.every((v) => have.includes(v));
       if (mode === 'exact') return have.length === selected.length && selected.every((v) => have.includes(v));
       return selected.some((v) => have.includes(v));
     },
@@ -80,7 +80,7 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, m
   };
 }
 
-export const STAT_OPS = [
+const STAT_OPS = [
   { value: 'eq', label: '=', name: 'Equal to', test: (v, n) => v === n },
   { value: 'gte', label: '≥', name: 'At least', test: (v, n) => v >= n },
   { value: 'lte', label: '≤', name: 'At most', test: (v, n) => v <= n },

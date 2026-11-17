@@ -2,7 +2,7 @@
 // Everything here is plain JS (no Vue, no DOM) so it can be unit-tested.
 import { legalityOf } from '../legality.js';
 
-export const PROMO_SETS = new Set(['PR', 'OPP', 'JDG']);
+const PROMO_SETS = new Set(['PR', 'OPP', 'JDG']);
 export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'];
 export const DOMAIN_ORDER = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
 export const TYPE_ORDER = ['Unit', 'Spell', 'Gear', 'Legend', 'Battlefield', 'Rune'];
@@ -42,7 +42,7 @@ export function printingKey(name = '') {
  * Lower score = better candidate for a card's base printing: standard printings first,
  * then promos, then special/suffixed codes. Ties: earliest set, lowest collector number.
  */
-export function printingScore(n) {
+function printingScore(n) {
   return (n.isAlt || n.isOver || n.isSig ? 4 : 0) + (n.isPromo ? 2 : 0) + (n.hasSuffix || n.isSpecial ? 1 : 0);
 }
 

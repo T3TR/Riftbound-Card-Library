@@ -33,7 +33,8 @@ const props = defineProps({
 });
 const emit = defineEmits(['update', 'clear', 'remove', 'update:sort', 'update:dir']);
 
-const CONTROLS = { dropdown: DropdownControl, icons: IconToggleControl, stat: StatControl, printings: PrintingsControl };
+// Controls for the panel's filters (Domain's icon toggles sit in the bar row).
+const CONTROLS = { dropdown: DropdownControl, stat: StatControl, printings: PrintingsControl };
 const domain = filters.find((f) => f.id === 'domain');
 const panelFilters = filters.filter((f) => f.placement !== 'toolbar' && f.id !== 'domain' && CONTROLS[f.control]);
 const panelActiveCount = computed(() => panelFilters.filter((f) => f.isActive(props.values[f.id])).length);
@@ -196,7 +197,6 @@ function onKey(e) {
             :filter="f"
             :value="values[f.id]"
             :options="optionsById[f.id]"
-            :hide-label="f.control === 'stat' || undefined"
             @update="emit('update', f.id, $event)"
           />
         </section>

@@ -49,6 +49,7 @@ server/                Express API
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
   src/sources/riftcodex.js     Old Riftcodex API client (CARD_SOURCE=riftcodex)
   src/catalog.js       Builds the index lists (domains, types, ...) from the cards
+  src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
   src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync
@@ -81,6 +82,17 @@ Notes on the data:
 - To use the old Riftcodex API instead, set `CARD_SOURCE=riftcodex` before `npm run sync` or `npm start`.
 
 Example output is in `samples/riot-scraper/`.
+
+## Performance notes
+
+- The server serialises and compresses each API response once (at start-up and after a sync), sends Brotli or
+  gzip with an ETag, and answers repeat requests with 304. `/api/cards` sends only the fields the client uses
+  (about 105 KB over the wire instead of 1.7 MB).
+- In production (`npm start`) the built client is served compressed; hashed files under `/assets/` are cached for a year.
+- Card images in the grid come from Riot's image CDN at tile size as WebP (`client/src/images.js`), about 30 KB
+  each instead of about 950 KB; the detail panel shows the full-size image.
+- The grid renders the first tiles at once and the rest over the next few frames, and search applies after a
+  120 ms pause in typing. The detail panel's code loads the first time a card is opened.
 
 ## Legality (bans)
 

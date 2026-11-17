@@ -9,7 +9,7 @@ export function readUrlState(search = window.location.search) {
   return { values: valuesFromQuery(params), sort, dir };
 }
 
-export function buildQuery(values, sort, dir) {
+function buildQuery(values, sort, dir) {
   const params = valuesToQuery(values);
   if (sort !== DEFAULT_SORT.sort) params.set('sort', sort);
   if (dir !== DEFAULT_SORT.dir) params.set('dir', dir);
