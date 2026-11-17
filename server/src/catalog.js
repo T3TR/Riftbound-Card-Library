@@ -5,11 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const LEGALITY_PATH = path.resolve(__dirname, '../../shared/legality.json');
+const LEGALITY_PATH = path.resolve(__dirname, '../../shared/legality.json');
 
 export const DOMAIN_ORDER = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
 export const TYPE_ORDER = ['Unit', 'Spell', 'Gear', 'Legend', 'Battlefield', 'Rune'];
-export const SUPERTYPE_ORDER = ['Champion', 'Signature', 'Basic', 'Token'];
+const SUPERTYPE_ORDER = ['Champion', 'Signature', 'Basic', 'Token'];
 export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'];
 
 function distinct(cards, getValues, order) {

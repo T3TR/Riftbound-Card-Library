@@ -21,8 +21,8 @@ import { buildIndexes } from '../catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../../..');
-export const VENDOR_DIR = path.join(ROOT, 'vendor/riftbound-card-data');
-export const RAW_DIR = path.join(ROOT, 'data/raw');
+const VENDOR_DIR = path.join(ROOT, 'vendor/riftbound-card-data');
+const RAW_DIR = path.join(ROOT, 'data/raw');
 const RAW_CATALOG = path.join(RAW_DIR, 'riot-cards.json');
 const RAW_EXTRAS = path.join(RAW_DIR, 'riot-extras.json');
 const SUBMODULE = 'vendor/riftbound-card-data';

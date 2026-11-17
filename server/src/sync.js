@@ -13,11 +13,11 @@ import * as riot from './sources/riot-scraper.js';
 import * as riftcodex from './sources/riftcodex.js';
 import { applyLegality, loadLegality } from './catalog.js';
 
-export const SOURCES = { riot, riftcodex };
+const SOURCES = { riot, riftcodex };
 export const CARD_SOURCE = process.env.CARD_SOURCE?.trim().toLowerCase() || 'riot';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const DATA_DIR = path.resolve(__dirname, '../../data');
+const DATA_DIR = path.resolve(__dirname, '../../data');
 
 const FILES = {
   cards: 'cards.json',
