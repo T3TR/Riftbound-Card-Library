@@ -8,12 +8,28 @@
 // Value: { showAlt, showOver, showSig, showPromo } (booleans, all off by default).
 import { comparePrintings } from './normalize.js';
 
+// `code` is the short tag shown on variant tiles and in the printings list.
 const TOGGLES = [
-  { key: 'showAlt', param: 'alt', label: 'Show alternate art', short: 'Alt art', chip: 'Alternate art', test: (n) => n.isAlt },
-  { key: 'showOver', param: 'over', label: 'Show overnumbered', short: 'Overnumbered', chip: 'Overnumbered', test: (n) => n.isOver },
-  { key: 'showSig', param: 'sig', label: 'Show signature', short: 'Signature', chip: 'Signature printings', test: (n) => n.isSig },
-  { key: 'showPromo', param: 'promo', label: 'Show promo sets', short: 'Promos', chip: 'Promo sets', test: (n) => n.isPromo },
+  { key: 'showAlt', param: 'alt', code: 'ALT', label: 'Show alt art (ALT)', test: (n) => n.isAlt },
+  { key: 'showOver', param: 'over', code: 'OVN', label: 'Show overnumbered (OVN)', test: (n) => n.isOver },
+  { key: 'showSig', param: 'sig', code: 'SIG', label: 'Show signature (SIG)', test: (n) => n.isSig },
+  { key: 'showPromo', param: 'promo', code: 'PRM', label: 'Show promo sets', test: (n) => n.isPromo },
 ];
+
+/**
+ * Short codes for a printing's variant kinds, e.g. ['SIG', 'OVN'] for a signature
+ * that is also overnumbered. Special (SP) printings count as ALT. Order: ALT, SIG, OVN, PRM.
+ * @param {object} meta  card.metadata ({ alternate_art, signature, overnumbered, special }) or card._n
+ */
+export function printingCodes(card) {
+  const n = card._n ?? {};
+  const m = card.metadata ?? {};
+  const alt = n.isAlt ?? (m.alternate_art || m.special);
+  const sig = n.isSig ?? m.signature;
+  const over = n.isOver ?? m.overnumbered;
+  const promo = n.isPromo ?? false;
+  return [alt && 'ALT', sig && 'SIG', over && 'OVN', promo && 'PRM'].filter(Boolean);
+}
 
 /** Variant printings get their own tile; standard printings group by card. */
 const tileKey = (n, id) => (n.isVariant && !n.isBase ? `printing:${id}` : `card:${n.printingKey}`);
@@ -44,11 +60,12 @@ export default {
   label: 'Printings',
   control: 'printings',
   // Dropdown options: each value is a key of this filter's value object.
-  toggles: TOGGLES.map(({ key, label, short }) => ({ value: key, label, short })),
+  // The closed dropdown summarises the selection with the codes ("ALT, SIG").
+  toggles: TOGGLES.map(({ key, label, code }) => ({ value: key, label, short: code })),
   // Only the options some printing needs (e.g. no "Show promo sets" without promo printings).
   options(ctx) {
     const cards = ctx.cards ?? [];
-    return TOGGLES.map((t) => ({ value: t.key, label: t.label, short: t.short, count: cards.filter((c) => t.test(c._n)).length }))
+    return TOGGLES.map((t) => ({ value: t.key, label: t.label, short: t.code, count: cards.filter((c) => t.test(c._n)).length }))
       .filter((o) => o.count > 0);
   },
   // Applies even in its default state: variants are hidden and standard printings grouped.
@@ -68,7 +85,7 @@ export default {
   chips(value) {
     return TOGGLES.filter((t) => value[t.key]).map((t) => ({
       key: `printings:${t.key}`,
-      label: `Showing: ${t.chip}`,
+      label: `Showing: ${t.code}`,
       value: { ...value, [t.key]: false },
     }));
   },

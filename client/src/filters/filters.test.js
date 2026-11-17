@@ -10,7 +10,7 @@ import energy from './energy.js';
 import keywords from './keywords.js';
 import tags from './tags.js';
 import set from './set.js';
-import printings, { groupPrintings } from './printings.js';
+import printings, { groupPrintings, printingCodes } from './printings.js';
 import { sortCards } from '../sorting.js';
 
 // --- fixtures -----------------------------------------------------------------
@@ -210,6 +210,21 @@ describe('printings', () => {
     expect(applyFilters(only, values())).toHaveLength(1);
   });
 
+  it('labels options with short codes, which tiles and the printings list reuse', () => {
+    expect(printings.toggles.map((t) => `${t.label} -> ${t.short}`).slice(0, 3)).toEqual([
+      'Show alt art (ALT) -> ALT',
+      'Show overnumbered (OVN) -> OVN',
+      'Show signature (SIG) -> SIG',
+    ]);
+    const code = (name) => printingCodes(cards.find((c) => c.name === name));
+    expect(code('Jinx - Rebel (Alternate Art)')).toEqual(['ALT']);
+    expect(code('Jinx - Loose Cannon (Overnumbered)')).toEqual(['OVN']);
+    expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'OGN'))).toEqual([]);
+    expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'PR'))).toEqual(['PRM']);
+    expect(printingCodes({ metadata: { signature: true, overnumbered: true } })).toEqual(['SIG', 'OVN']);
+    expect(printingCodes({ metadata: { alternate_art: true, special: true } })).toEqual(['ALT']); // SP printings count as ALT
+  });
+
   it('offers only the Show options in its dropdown', () => {
     expect(printings.toggles.map((t) => t.value)).toEqual(['showAlt', 'showOver', 'showSig', 'showPromo']);
     expect(valuesFromQuery(new URLSearchParams('group=1')).printings).toEqual(printings.defaultValue());
@@ -261,7 +276,7 @@ describe('combined filters', () => {
     expect(chips.map((c) => c.label)).toEqual(['Domain: Fury', 'Domain: Chaos']);
     expect(chips[0].value).toEqual({ values: ['Chaos'], mode: 'includes' });
     expect(activeChips(values({ domain: { values: ['Fury'], mode: 'exact' } }))[0].label).toBe('Domain (Exactly): Fury');
-    expect(activeChips(values({ printings: { ...printings.defaultValue(), showAlt: true } }))[0].label).toBe('Showing: Alternate art');
+    expect(activeChips(values({ printings: { ...printings.defaultValue(), showAlt: true } }))[0].label).toBe('Showing: ALT');
   });
 });
 

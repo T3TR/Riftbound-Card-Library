@@ -749,11 +749,16 @@ input {
   font-weight: 600;
 }
 
-.variant-label {
+.variant-labels {
   position: absolute;
   left: 6px;
   top: 6px;
-  padding: 1px 8px;
+  display: flex;
+  gap: 4px;
+}
+.variant-label {
+  padding: 1px 7px;
+  letter-spacing: 0.04em;
   border-radius: 999px;
   background: var(--accent);
   color: var(--bg);

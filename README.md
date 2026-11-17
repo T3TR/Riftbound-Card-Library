@@ -115,7 +115,7 @@ The filter panel is always visible: beside the grid on desktop, above it on phon
 - **Domain:** rune icons you toggle on and off, with Includes / Exactly stacked to their left. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
 - **Type, Supertype, Rarity, Set, Keyword and Tag:** multi-select dropdowns. Keyword and Tag have a search box, and Keyword has Any of / All of.
 - **Cost and Might (Energy, Might, Power):** one row each, with three stacked operator buttons (=, ≥, ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
-- **Printings:** printings are always grouped, so the grid shows one tile per card with a ×N badge and the detail panel lists every printing. The Printings dropdown makes alternate art, overnumbered, signature and promo-set (PR, OPP, JDG) printings eligible; they're excluded by default.
+- **Printings:** printings are always grouped, so the grid shows one tile per card with a ×N badge and the detail panel lists every printing. The Printings dropdown (Show alt art (ALT), Show overnumbered (OVN), Show signature (SIG)) adds those variant printings as their own tiles, each tagged with its code; they're hidden by default.
 
 The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.
 

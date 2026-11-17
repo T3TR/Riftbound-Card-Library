@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
+import { printingCodes } from '../filters/printings.js';
 import CardText from './CardText.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -10,17 +11,10 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'select']);
 
-// "Origins · OGN-301*/298 · Signature, Overnumbered"
+// "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown)
 const printingLabel = (p) => {
-  const m = p.metadata ?? {};
-  const kinds = [
-    m.special ? 'Special (SP)' : m.alternate_art && 'Alternate art',
-    m.signature && 'Signature',
-    m.overnumbered && 'Overnumbered',
-  ]
-    .filter(Boolean)
-    .join(', ');
-  const suffix = kinds || p.name.match(/\(([^)]*)\)\s*$/)?.[1];
+  const codes = printingCodes(p);
+  const suffix = codes.length ? codes.join(' · ') : p.name.match(/\(([^)]*)\)\s*$/)?.[1];
   return [p.set?.label, p.public_code ?? p.riftbound_id, suffix].filter(Boolean).join(' · ');
 };
 

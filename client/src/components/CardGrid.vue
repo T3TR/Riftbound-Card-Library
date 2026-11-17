@@ -1,23 +1,15 @@
 <script setup>
 // Each card's base printing is one tile, with a ×N badge when N standard printings
 // (reprints) are behind it (card._n.groupSize, set by the printings filter).
-// Variant printings shown through the Printings options get their own tile and a label.
+// Variant printings shown through the Printings options get their own tile and one
+// small badge per kind (ALT, SIG, OVN), matching the codes in the Printings dropdown.
+import { printingCodes } from '../filters/printings.js';
+
 defineProps({
   cards: { type: Array, required: true },
 });
 
-function variantLabel(card) {
-  const n = card._n;
-  if (!n.isVariant || n.isBase) return null;
-  return [
-    n.isSpecial ? 'Special' : n.isAlt && 'Alt art',
-    n.isSig && 'Signature',
-    n.isOver && 'Overnumbered',
-    n.isPromo && 'Promo',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
+const variantCodes = (card) => (card._n.isVariant && !card._n.isBase ? printingCodes(card) : []);
 defineEmits(['select']);
 </script>
 
@@ -38,7 +30,9 @@ defineEmits(['select']);
           <span v-if="card._n.groupSize > 1" class="printing-badge" :title="`${card._n.groupSize} printings`">
             ×{{ card._n.groupSize }}
           </span>
-          <span v-if="variantLabel(card)" class="variant-label">{{ variantLabel(card) }}</span>
+          <span v-if="variantCodes(card).length" class="variant-labels">
+            <span v-for="code in variantCodes(card)" :key="code" class="variant-label">{{ code }}</span>
+          </span>
         </span>
         <span class="card-name">{{ card.name }}</span>
       </button>
