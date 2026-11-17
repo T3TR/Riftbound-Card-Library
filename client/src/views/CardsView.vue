@@ -3,12 +3,11 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { activeChips, applyFilters, defaultValues, filters } from '../filters/index.js';
-import { SORTS, sortCards } from '../sorting.js';
+import { sortCards } from '../sorting.js';
 import { readUrlState, writeUrlState } from '../urlState.js';
 import CardGrid from '../components/CardGrid.vue';
 import CardDetail from '../components/CardDetail.vue';
-import FilterSidebar from '../components/FilterSidebar.vue';
-import ActiveFilters from '../components/ActiveFilters.vue';
+import FilterBar from '../components/FilterBar.vue';
 
 const { state, cards, ctx } = cardStore;
 
@@ -42,61 +41,25 @@ const selected = ref(null);
 </script>
 
 <template>
-  <div class="container layout">
-    <aside class="sidebar" aria-label="Filters">
-      <FilterSidebar
-        :values="filterValues"
-        :options-by-id="optionsById"
-        :active-count="chips.length"
-        @update="updateFilter"
-        @clear="clearAll"
-      />
-    </aside>
+  <FilterBar
+    v-model:sort="sort"
+    v-model:dir="dir"
+    :values="filterValues"
+    :options-by-id="optionsById"
+    :chips="chips"
+    :result-count="visibleCards.length"
+    @update="updateFilter"
+    @remove="updateFilter($event.filterId, $event.value)"
+    @clear="clearAll"
+  />
 
-    <main class="results">
-      <div class="toolbar">
-        <input
-          v-model="filterValues.text.query"
-          class="search"
-          type="search"
-          :placeholder="filterValues.text.nameOnly ? 'Search card names…' : 'Search card names and text…'"
-          aria-label="Search cards"
-        />
-        <label class="inline-check">
-          <input v-model="filterValues.text.nameOnly" type="checkbox" />
-          Names only
-        </label>
-      </div>
+  <main class="container results">
+    <p v-if="state.error" class="error">{{ state.error }}</p>
+    <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
+    <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
 
-      <div class="toolbar toolbar-secondary">
-        <span class="result-count" aria-live="polite">
-          {{ visibleCards.length.toLocaleString() }} {{ visibleCards.length === 1 ? 'card' : 'cards' }}
-        </span>
-        <div class="sort">
-          <label for="sort-select">Sort</label>
-          <select id="sort-select" v-model="sort">
-            <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
-          </select>
-          <button
-            type="button"
-            class="dir-button"
-            :aria-label="dir === 'asc' ? 'Ascending; switch to descending' : 'Descending; switch to ascending'"
-            @click="dir = dir === 'asc' ? 'desc' : 'asc'"
-          >
-            {{ dir === 'asc' ? '↑' : '↓' }}
-          </button>
-        </div>
-      </div>
-
-      <ActiveFilters :chips="chips" @remove="updateFilter($event.filterId, $event.value)" @clear="clearAll" />
-
-      <p v-if="state.error" class="error">{{ state.error }}</p>
-      <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
-      <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
-
-      <CardGrid :cards="visibleCards" @select="selected = $event" />
-    </main>
-  </div>
+    <CardGrid :cards="visibleCards" @select="selected = $event" />
+  </main>
 
   <CardDetail
     v-if="selected"

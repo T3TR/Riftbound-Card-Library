@@ -27,11 +27,11 @@ defineEmits(['select']);
             width="744"
             height="1039"
           />
-          <span v-if="card._n.groupSize > 1" class="printing-badge" :title="`${card._n.groupSize} printings`">
-            ×{{ card._n.groupSize }}
-          </span>
-          <span v-if="variantCodes(card).length" class="variant-labels">
+          <span v-if="variantCodes(card).length || card._n.groupSize > 1" class="variant-labels">
             <span v-for="code in variantCodes(card)" :key="code" class="variant-label">{{ code }}</span>
+            <span v-if="card._n.groupSize > 1" class="variant-label printing-badge" :title="`${card._n.groupSize} printings`">
+              ×{{ card._n.groupSize }}
+            </span>
           </span>
         </span>
         <span class="card-name">{{ card.name }}</span>
