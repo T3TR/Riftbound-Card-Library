@@ -1,5 +1,7 @@
 :root {
   --header-h: 52px;
+  --banned-bg: #e0101c; /* BANNED badge background (white text 4.85:1) */
+  --banned-text: #ff4d57; /* "Banned" text on dark panels (5.3:1 on the surface colour) */
   --bg: #0f1218;
   --surface: #181d26;
   --surface-2: #222937;
@@ -217,13 +219,13 @@ input {
 }
 .banned-line {
   margin: -6px 0 12px;
-  color: var(--danger);
+  color: var(--banned-text);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .banned-text {
-  color: var(--danger);
+  color: var(--banned-text);
   font-weight: 600;
 }
 .detail-body h2 {
@@ -400,16 +402,25 @@ input {
   font-weight: 700;
   text-align: center;
 }
-/* Bottom row of the bar: card count on the left, sort on the right */
+/* Bottom row of the bar: active filters on the left, count + sort on the right.
+   flex-wrap moves the results group onto its own line when there isn't room. */
 .filter-bar-row.bar-end {
-  justify-content: space-between;
   padding-block: 0 8px;
+  row-gap: 8px;
 }
-.filter-bar-chips {
-  padding-bottom: 8px;
+.bar-chips {
+  flex: 1 1 480px; /* below about 830px wide the count + sort group wraps under the chips */
+  min-width: 0;
 }
-.filter-bar-chips .active-filters {
+.filter-bar-row .bar-chips.active-filters {
   margin: 0;
+}
+.bar-results {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 /* The panel overlays the grid: absolutely positioned under the bar, so opening it
@@ -737,6 +748,7 @@ input {
 }
 /* Tooltip with the domain name, on hover and keyboard focus */
 .icon-toggle::after {
+  display: none; /* laid out only while shown: a hidden tooltip near the right edge would widen the page */
   content: attr(data-tooltip);
   position: absolute;
   bottom: calc(100% + 6px);
@@ -756,6 +768,7 @@ input {
 }
 .icon-toggle:hover::after,
 .icon-toggle:focus-visible::after {
+  display: block;
   opacity: 1;
 }
 
@@ -894,9 +907,10 @@ input {
   display: block;
 }
 .variant-label.banned-label {
-  background: var(--danger);
+  background: var(--banned-bg); /* saturated red; white text is 4.85:1 */
   color: #fff;
   letter-spacing: 0.06em;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 5px rgb(224 16 28 / 0.6);
 }
 .variant-label.printing-badge {
   background: rgb(0 0 0 / 0.78);
@@ -986,7 +1000,7 @@ input {
 .scroll-buttons {
   position: fixed;
   right: max(12px, calc((100vw - 1400px) / 2 - 56px));
-  top: calc(var(--header-h) + 76px);
+  top: calc(var(--header-h) + 76px); /* replaced inline by the measured filter bar bottom */
   bottom: 20px;
   z-index: 20;
   display: flex;

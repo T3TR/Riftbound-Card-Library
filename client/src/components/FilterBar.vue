@@ -12,7 +12,8 @@
 // focus is inside. There is no click toggle: keyboard users open it by focusing the
 // label (Tab), touch users by tapping it. Escape or a click outside closes it. The
 // panel overlays the grid, so opening it never moves the cards.
-// Rows: search + domains + Filters, then the active chips, then count + sort.
+// Rows: search + domains + Filters; then the active chips on the left with the card
+// count and sort on the right (count + sort wrap below the chips on narrow screens).
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { filters } from '../filters/index.js';
 import { SORTS } from '../sorting.js';
@@ -202,29 +203,35 @@ function onKey(e) {
       </div>
     </div>
 
-    <div v-if="chips.length" class="container filter-bar-chips">
-      <ActiveFilters :chips="chips" @remove="emit('remove', $event)" @clear="emit('clear')" />
-    </div>
-
+    <!-- Active filters on the left; count + sort grouped on the right. When the row is
+         too narrow for both, the group wraps onto its own line below the filters. -->
     <div class="container filter-bar-row bar-end">
-      <span class="result-count" aria-live="polite">
-        {{ resultCount.toLocaleString() }} {{ resultCount === 1 ? 'card' : 'cards' }}
-      </span>
-      <div class="sort">
-        <label for="sort-select">Sort</label>
-        <select id="sort-select" :value="sort" @change="emit('update:sort', $event.target.value)">
-          <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
-        </select>
-        <button
-          type="button"
-          class="dir-button"
-          :aria-label="dir === 'asc' ? 'Ascending; switch to descending' : 'Descending; switch to ascending'"
-          @click="emit('update:dir', dir === 'asc' ? 'desc' : 'asc')"
-        >
-          {{ dir === 'asc' ? '↑' : '↓' }}
-        </button>
+      <ActiveFilters
+        v-if="chips.length"
+        class="bar-chips"
+        :chips="chips"
+        @remove="emit('remove', $event)"
+        @clear="emit('clear')"
+      />
+      <div class="bar-results">
+        <span class="result-count" aria-live="polite">
+          {{ resultCount.toLocaleString() }} {{ resultCount === 1 ? 'card' : 'cards' }}
+        </span>
+        <div class="sort">
+          <label for="sort-select">Sort</label>
+          <select id="sort-select" :value="sort" @change="emit('update:sort', $event.target.value)">
+            <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
+          </select>
+          <button
+            type="button"
+            class="dir-button"
+            :aria-label="dir === 'asc' ? 'Ascending; switch to descending' : 'Descending; switch to ascending'"
+            @click="emit('update:dir', dir === 'asc' ? 'desc' : 'asc')"
+          >
+            {{ dir === 'asc' ? '↑' : '↓' }}
+          </button>
+        </div>
       </div>
     </div>
-
   </div>
 </template>
