@@ -1,7 +1,10 @@
 <script setup>
 import { computed } from 'vue';
+import { tabHref } from '../tabs/router.js';
 
 const props = defineProps({
+  tabs: { type: Array, default: () => [] }, // entries from src/tabs/index.js
+  activeTabId: { type: String, default: null },
   cardCount: { type: Number, default: 0 },
   syncedAt: { type: String, default: null },
   syncing: { type: Boolean, default: false },
@@ -34,5 +37,17 @@ const offlineNote = computed(() => {
         </button>
       </div>
     </div>
+    <nav v-if="tabs.length" class="container header-tabs" aria-label="Sections">
+      <a
+        v-for="tab in tabs"
+        :key="tab.id"
+        class="header-tab"
+        :class="{ active: tab.id === activeTabId }"
+        :href="tabHref(tab.id)"
+        :aria-current="tab.id === activeTabId ? 'page' : undefined"
+      >
+        {{ tab.label }}
+      </a>
+    </nav>
   </header>
 </template>
