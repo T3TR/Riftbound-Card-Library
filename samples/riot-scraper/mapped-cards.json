@@ -44,6 +44,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": null
     }
   },
@@ -95,6 +96,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Demolitionist"
     }
   },
@@ -146,6 +148,7 @@
       "alternate_art": true,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Demolitionist"
     }
   },
@@ -197,6 +200,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Rebel"
     }
   },
@@ -248,6 +252,7 @@
       "alternate_art": true,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Rebel"
     }
   },
@@ -299,6 +304,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Kai'Sa"
     }
   },
@@ -350,6 +356,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": null
     }
   },
@@ -401,6 +408,7 @@
       "alternate_art": false,
       "overnumbered": true,
       "signature": true,
+      "special": false,
       "subtitle": null
     }
   },
@@ -452,6 +460,7 @@
       "alternate_art": false,
       "overnumbered": true,
       "signature": false,
+      "special": false,
       "subtitle": null
     }
   },
@@ -503,6 +512,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Fiery"
     }
   },
@@ -554,6 +564,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Starter"
     }
   },
@@ -605,6 +616,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Starter"
     }
   },
@@ -656,6 +668,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Starter"
     }
   },
@@ -707,7 +720,164 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": "Starter"
+    }
+  },
+  {
+    "id": "rad-038-167",
+    "name": "Ahri - Confident",
+    "riftbound_id": "rad-038-167",
+    "public_code": "RAD-038/167",
+    "collector_number": 38,
+    "attributes": {
+      "energy": 4,
+      "might": 4,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Calm"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)<br />When you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.</p>",
+      "plain": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/cf3c6a5963ad27976960977b0a51ea185f551696-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Naifan Zhang",
+      "artists": [
+        "Naifan Zhang"
+      ],
+      "accessibility_text": "Riftbound Unit: Ahri, Confident. [Disarm] (When I attack, give an enemy unit here -1 [S] this turn.)\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 [S] this turn."
+    },
+    "tags": [
+      "Ahri",
+      "Ionia"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": "Confident"
+    }
+  },
+  {
+    "id": "rad-sp1-005",
+    "name": "Ahri - Confident",
+    "riftbound_id": "rad-sp1-005",
+    "public_code": "RAD-SP1/005",
+    "collector_number": 1,
+    "attributes": {
+      "energy": 4,
+      "might": 4,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Showcase",
+      "domain": [
+        "Calm"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Disarm]<br />When you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.</p>",
+      "plain": "[Disarm]\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/e4be56cd7dc8075298567c5b28ecc3e46b87bc57-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "HCuu",
+      "artists": [
+        "HCuu"
+      ],
+      "accessibility_text": "Riftbound Unit: Ahri, Confident. [Disarm]\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 [S] this turn."
+    },
+    "tags": [
+      "Ahri",
+      "Ionia"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": true,
+      "overnumbered": false,
+      "signature": false,
+      "special": true,
+      "subtitle": "Confident"
+    }
+  },
+  {
+    "id": "sfd-054-221",
+    "name": "Jax - Unmatched",
+    "riftbound_id": "sfd-054-221",
+    "public_code": "SFD-054/221",
+    "collector_number": 54,
+    "attributes": {
+      "energy": 5,
+      "might": 5,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Calm"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)<br />Each Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)</p>",
+      "plain": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nEach Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "SFD",
+      "label": "Spiritforged"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/3d425589c74dbff818fa09db134fdd8bb7136420-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Envar Studio",
+      "artists": [
+        "Envar Studio"
+      ],
+      "accessibility_text": "Riftbound Unit: Jax, Unmatched. [Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\nEach Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)"
+    },
+    "tags": [
+      "Jax",
+      "Icathia"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": "Unmatched"
     }
   },
   {
@@ -757,6 +927,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": null
     }
   },
@@ -807,6 +978,7 @@
       "alternate_art": false,
       "overnumbered": false,
       "signature": false,
+      "special": false,
       "subtitle": null
     }
   },
@@ -857,6 +1029,7 @@
       "alternate_art": false,
       "overnumbered": true,
       "signature": false,
+      "special": false,
       "subtitle": "Demolitionist"
     }
   }

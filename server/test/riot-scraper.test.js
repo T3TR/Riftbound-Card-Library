@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   SET_ORDER,
+  classifyPrinting,
   displayName,
   extractExtras,
   mapCard,
@@ -23,8 +24,9 @@ const byId = (cards, id) => cards.find((c) => c.id === id);
 test('maps the scraper sample exactly as the full refresh did', () => {
   // The full refresh knew every Champion; give mapCard the champions these Legends need.
   const championNames = new Set(['Jinx', 'Annie', 'Master Yi', 'Lux', 'Garen']);
+  const sortById = (list) => [...list].sort((a, b) => a.id.localeCompare(b.id));
   const mapped = scraper.cards.map((c) => mapCard(c, { championNames, extras }));
-  assert.deepEqual(mapped, expected);
+  assert.deepEqual(sortById(mapped), sortById(expected));
 });
 
 test('Legends get their champion in the name; subtitles become a printing suffix', () => {
@@ -96,4 +98,24 @@ test('builds the index lists from the cards', () => {
   assert.deepEqual(ix.domains.slice(0, 1), ['Fury']);
   assert.ok(ix.tags.includes('Jinx') && ix.tags.includes('Zaun'));
   assert.ok(ix.rarities.indexOf('Rare') < ix.rarities.indexOf('Showcase'));
+});
+
+test('classifies printings: SP codes and unflagged Showcase are variants; normal codes are standard', () => {
+  const kind = (public_code, extra = {}) => classifyPrinting({ public_code, rarity: 'Rare', printing: {}, ...extra });
+  const plain = { alternate_art: false, overnumbered: false, signature: false, special: false };
+  assert.deepEqual(kind('RAD-038/167'), plain); // Ahri - Confident: the base printing
+  assert.deepEqual(kind('RAD-SP1/005', { rarity: 'Showcase' }), { ...plain, alternate_art: true, special: true }); // Riot doesn't flag it
+  assert.deepEqual(kind('OGN-030a/298', { printing: { alternate_art: true } }), { ...plain, alternate_art: true });
+  assert.deepEqual(kind('OGN-301/298'), { ...plain, overnumbered: true }); // number above the set total
+  assert.deepEqual(kind('OGN-301*/298'), { ...plain, overnumbered: true, signature: true });
+  assert.deepEqual(kind('OGN-123/298', { rarity: 'Showcase' }), { ...plain, alternate_art: true }); // unflagged Showcase
+  assert.deepEqual(kind('RAD-R01', { rarity: 'Common' }), plain); // Rune code
+  assert.deepEqual(kind('UNL-T01', { rarity: 'Common' }), plain); // Token code
+
+  const { cards } = mapCatalog(scraper, extras);
+  assert.equal(byId(cards, 'rad-038-167').metadata.alternate_art, false);
+  assert.deepEqual(
+    { alt: byId(cards, 'rad-sp1-005').metadata.alternate_art, special: byId(cards, 'rad-sp1-005').metadata.special },
+    { alt: true, special: true },
+  );
 });

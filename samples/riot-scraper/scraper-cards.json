@@ -8,7 +8,7 @@
     "cards": "https://content.publishing.riotgames.com/publishing-content/v2.0/public/channel/riftbound_website/list/riftbound_gallery_cards",
     "sets": "https://content.publishing.riotgames.com/publishing-content/v2.0/public/channel/riftbound_website/list/riftbound_gallery_sets"
   },
-  "total": 17,
+  "total": 20,
   "sets": [
     {
       "id": "OGN",
@@ -26,13 +26,13 @@
       "id": "RAD",
       "name": "Radiance",
       "collector_number_max": 167,
-      "known_printings": 0
+      "known_printings": 2
     },
     {
       "id": "SFD",
       "name": "Spiritforged",
       "collector_number_max": 221,
-      "known_printings": 2
+      "known_printings": 3
     },
     {
       "id": "UNL",
@@ -837,6 +837,147 @@
         "alt": "Riftbound Unit: Jinx, Demolitionist. [Accelerate]\n[Assault 2]\nWhen you play me, discard 2.",
         "artists": [
           "Grafit Studio"
+        ]
+      },
+      "orientation": "portrait"
+    },
+    {
+      "id": "rad-038-167",
+      "gallery_id": "rad-038-167",
+      "public_code": "RAD-038/167",
+      "collector_number": 38,
+      "name": "Ahri",
+      "subtitle": "Confident",
+      "display_name": "Ahri - Confident",
+      "set": {
+        "id": "RAD",
+        "name": "Radiance"
+      },
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domains": [
+        "Calm"
+      ],
+      "attributes": {
+        "energy": 4,
+        "power": 1,
+        "might": 4
+      },
+      "text": {
+        "plain": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.",
+        "rich": "<p>[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)<br />When you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.</p>"
+      },
+      "tags": [
+        "Ahri",
+        "Ionia"
+      ],
+      "printing": {
+        "alternate_art": false,
+        "signature": false,
+        "overnumbered": false
+      },
+      "image": {
+        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/cf3c6a5963ad27976960977b0a51ea185f551696-744x1039.png?accountingTag=RB",
+        "width": 744,
+        "height": 1039,
+        "alt": "Riftbound Unit: Ahri, Confident. [Disarm] (When I attack, give an enemy unit here -1 [S] this turn.)\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 [S] this turn.",
+        "artists": [
+          "Naifan Zhang"
+        ]
+      },
+      "orientation": "portrait"
+    },
+    {
+      "id": "rad-sp1-005",
+      "gallery_id": "rad-sp1-005",
+      "public_code": "RAD-SP1/005",
+      "collector_number": 1,
+      "name": "Ahri",
+      "subtitle": "Confident",
+      "display_name": "Ahri - Confident",
+      "set": {
+        "id": "RAD",
+        "name": "Radiance"
+      },
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "attributes": {
+        "energy": 4,
+        "power": 1,
+        "might": 4
+      },
+      "text": {
+        "plain": "[Disarm]\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.",
+        "rich": "<p>[Disarm]<br />When you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.</p>"
+      },
+      "tags": [
+        "Ahri",
+        "Ionia"
+      ],
+      "printing": {
+        "alternate_art": false,
+        "signature": false,
+        "overnumbered": false
+      },
+      "image": {
+        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/e4be56cd7dc8075298567c5b28ecc3e46b87bc57-744x1039.png?accountingTag=RB",
+        "width": 744,
+        "height": 1039,
+        "alt": "Riftbound Unit: Ahri, Confident. [Disarm]\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 [S] this turn.",
+        "artists": [
+          "HCuu"
+        ]
+      },
+      "orientation": "portrait"
+    },
+    {
+      "id": "sfd-054-221",
+      "gallery_id": "sfd-054-221",
+      "public_code": "SFD-054/221",
+      "collector_number": 54,
+      "name": "Jax",
+      "subtitle": "Unmatched",
+      "display_name": "Jax - Unmatched",
+      "set": {
+        "id": "SFD",
+        "name": "Spiritforged"
+      },
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domains": [
+        "Calm"
+      ],
+      "attributes": {
+        "energy": 5,
+        "power": 1,
+        "might": 5
+      },
+      "text": {
+        "plain": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nEach Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)",
+        "rich": "<p>[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)<br />Each Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)</p>"
+      },
+      "tags": [
+        "Jax",
+        "Icathia"
+      ],
+      "printing": {
+        "alternate_art": false,
+        "signature": false,
+        "overnumbered": false
+      },
+      "image": {
+        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/3d425589c74dbff818fa09db134fdd8bb7136420-744x1039.png?accountingTag=RB",
+        "width": 744,
+        "height": 1039,
+        "alt": "Riftbound Unit: Jax, Unmatched. [Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\nEach Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)",
+        "artists": [
+          "Envar Studio"
         ]
       },
       "orientation": "portrait"

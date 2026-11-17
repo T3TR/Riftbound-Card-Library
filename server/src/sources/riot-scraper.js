@@ -79,12 +79,41 @@ export function displayName(card, championNames) {
   return card.display_name || card.name;
 }
 
+/**
+ * Which kind of printing this is. A printing is the card's standard (base) printing
+ * only if it is none of the kinds below. The scraper's flags come from Riot's IDs,
+ * codes and explicit flags; where they are missing we derive them from the code:
+ *
+ *   signature     scraper flag, or a star in the code (OGN-301 star, id ogn-301*-298)
+ *   overnumbered  scraper flag, or collector number above the set total   OGN-301/298
+ *   alternate_art scraper flag ("a" suffix: OGN-030a/298), or
+ *                 a special "SP" code (RAD-SP1/005: Showcase champion art that Riot
+ *                 does not flag), or Showcase rarity on an otherwise unflagged
+ *                 printing (every Showcase printing is a variant art)
+ *   special       the "SP" codes above (kept so the detail panel can name them)
+ *
+ * Rune codes (RAD-R01) and token codes (UNL-T01) are standard printings; their
+ * "a" versions (RAD-R01a) are alternate art.
+ */
+export function classifyPrinting(card) {
+  const code = String(card.public_code ?? card.id ?? '').toUpperCase();
+  const flags = card.printing ?? {};
+  const normal = code.match(/^[A-Z0-9]+-(\d+)[A*]?\/(\d+)$/); // SET-NNN/TOTAL with optional a / *
+  const special = /-SP\d+(\/|$)/.test(code);
+  const signature = Boolean(flags.signature) || code.includes('*');
+  const overnumbered = Boolean(flags.overnumbered) || (normal ? Number(normal[1]) > Number(normal[2]) : false);
+  const alternate_art =
+    Boolean(flags.alternate_art) || special || (card.rarity === 'Showcase' && !signature && !overnumbered);
+  return { alternate_art, overnumbered, signature, special };
+}
+
 /** One scraper card -> the app's internal card shape (the same shape Riftcodex used). */
 export function mapCard(card, { championNames, extras = {} }) {
   const extra = extras[card.id] ?? {};
   const rich = [card.text?.rich, extra.effect].filter(Boolean).join('');
   const plain = [card.text?.plain, extra.effect ? htmlToText(extra.effect) : null].filter(Boolean).join('\n');
   const artists = card.image?.artists ?? [];
+  const kind = classifyPrinting(card);
   return {
     id: card.id,
     name: displayName(card, championNames),
@@ -115,12 +144,7 @@ export function mapCard(card, { championNames, extras = {} }) {
     },
     tags: card.tags ?? [],
     orientation: card.orientation ?? 'portrait',
-    metadata: {
-      alternate_art: Boolean(card.printing?.alternate_art),
-      overnumbered: Boolean(card.printing?.overnumbered),
-      signature: Boolean(card.printing?.signature),
-      subtitle: card.subtitle ?? null,
-    },
+    metadata: { ...kind, subtitle: card.subtitle ?? null },
   };
 }
 
