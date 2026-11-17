@@ -12,7 +12,7 @@ import {
   mapSets,
   toCardId,
 } from '../src/sources/riot-scraper.js';
-import { buildIndexes } from '../src/catalog.js';
+import { applyLegality, buildIndexes, cardNameKey, loadLegality } from '../src/catalog.js';
 
 const sample = (file) => JSON.parse(readFileSync(new URL(`../../samples/riot-scraper/${file}`, import.meta.url), 'utf8'));
 const scraper = sample('scraper-cards.json');
@@ -118,4 +118,38 @@ test('classifies printings: SP codes and unflagged Showcase are variants; normal
     { alt: byId(cards, 'rad-sp1-005').metadata.alternate_art, special: byId(cards, 'rad-sp1-005').metadata.special },
     { alt: true, special: true },
   );
+});
+
+test('applies the ban list to every printing by card name', () => {
+  assert.equal(cardNameKey('Draven, Vanquisher'), cardNameKey('Draven - Vanquisher (Alternate Art)'));
+  assert.equal(cardNameKey('Reaver\u2019s Row'), cardNameKey("Reaver's Row"));
+  const cards = [
+    { name: 'Draven - Vanquisher', public_code: 'SFD-020/221' },
+    { name: 'Draven - Vanquisher', public_code: 'SFD-020a/221' },
+    { name: 'The Dreaming Tree' },
+    { name: 'Jinx - Rebel' },
+  ];
+  const legality = {
+    formats: { standard: 'Standard Constructed' },
+    sources: { a: 'https://example.test/a' },
+    bans: [
+      { name: 'Draven, Vanquisher', formats: ['standard'], effective: '2026-03-31', source: 'a' },
+      { name: 'Dreaming Tree', match: 'The Dreaming Tree', formats: ['standard'], effective: '2026-03-31', source: 'a' },
+      { name: 'Nobody, Anywhere', formats: ['standard'], effective: '2026-03-31', source: 'a' },
+    ],
+  };
+  const unmatched = applyLegality(cards, legality);
+  assert.deepEqual(cards.map((c) => c.bans.length), [1, 1, 1, 0]);
+  assert.deepEqual(cards[1].bans[0], { format: 'standard', formatLabel: 'Standard Constructed', effective: '2026-03-31', source: 'https://example.test/a' });
+  assert.deepEqual(unmatched, ['Nobody, Anywhere']);
+});
+
+test('shared/legality.json is well formed', () => {
+  const legality = loadLegality();
+  assert.ok(legality.bans.length > 0);
+  for (const ban of legality.bans) {
+    assert.match(ban.effective, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(ban.formats.every((f) => f in legality.formats), ban.name);
+    assert.ok(legality.sources[ban.source], ban.name);
+  }
 });

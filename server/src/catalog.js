@@ -1,5 +1,11 @@
 // Helpers shared by the card sources: build the index lists (domains, types, ...)
-// from the cards themselves, in the app's internal card shape.
+// from the cards themselves, and apply the ban list, in the app's internal card shape.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const LEGALITY_PATH = path.resolve(__dirname, '../../shared/legality.json');
 
 export const DOMAIN_ORDER = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
 export const TYPE_ORDER = ['Unit', 'Spell', 'Gear', 'Legend', 'Battlefield', 'Rune'];
@@ -29,4 +35,53 @@ export function buildIndexes(cards) {
     tags: distinct(cards, (c) => c.tags),
     artists: distinct(cards, (c) => c.media?.artists ?? c.media?.artist),
   };
+}
+
+/** Card name -> matching key: "Draven, Vanquisher" and "Draven - Vanquisher (Alternate Art)" -> "draven vanquisher". */
+export function cardNameKey(name = '') {
+  return String(name)
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .replace(/[‘’]/g, "'")
+    .toLowerCase()
+    .replace(/[,\-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function loadLegality(file = LEGALITY_PATH) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+/**
+ * Attach `card.bans` to every printing of each banned card (matched by name, so
+ * alternate arts and other printings are covered too):
+ *   [{ format: 'standard', formatLabel: 'Standard Constructed', effective: '2026-03-31', source: url }]
+ * Cards that aren't banned get an empty list. Whether a ban is in force is decided
+ * when the card is shown, from `effective`, so announced bans switch on by themselves.
+ * Returns the ban entries that matched no card, so they can be reported.
+ */
+export function applyLegality(cards, legality = loadLegality()) {
+  const byKey = new Map();
+  for (const ban of legality?.bans ?? []) {
+    const key = cardNameKey(ban.match ?? ban.name);
+    const source = legality.sources?.[ban.source] ?? ban.source ?? null;
+    const list = byKey.get(key) ?? [];
+    for (const format of ban.formats ?? ['standard']) {
+      list.push({ format, formatLabel: legality.formats?.[format] ?? format, effective: ban.effective ?? null, source });
+    }
+    byKey.set(key, list);
+  }
+  const used = new Set();
+  for (const card of cards) {
+    const key = cardNameKey(card.name);
+    const bans = byKey.get(key) ?? [];
+    if (bans.length) used.add(key);
+    card.bans = bans.map((b) => ({ ...b }));
+  }
+  return (legality?.bans ?? []).filter((b) => !used.has(cardNameKey(b.match ?? b.name))).map((b) => b.name);
 }
