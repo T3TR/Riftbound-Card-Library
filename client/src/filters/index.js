@@ -30,18 +30,20 @@ import keywords from './keywords.js';
 import tags from './tags.js';
 import printings from './printings.js';
 
+// Order = the order the filter bar shows them in (search and domain sit in the
+// always-visible row; the rest are in the hover panel).
 export const filters = [
   textSearch,
   domain,
   cardType,
   supertype,
-  rarity,
-  set,
-  energy,
-  might,
-  power,
   keywords,
   tags,
+  energy,
+  power,
+  might,
+  set,
+  rarity,
   printings,
 ];
 

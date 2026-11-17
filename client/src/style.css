@@ -1,4 +1,7 @@
 :root {
+  --header-h: 52px;
+  --banned-bg: #e0101c; /* BANNED badge background (white text 4.85:1) */
+  --banned-text: #ff4d57; /* "Banned" text on dark panels (5.3:1 on the surface colour) */
   --bg: #0f1218;
   --surface: #181d26;
   --surface-2: #222937;
@@ -38,53 +41,38 @@ input {
 .app-header {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 13;
+  height: var(--header-h);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 .header-inner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding-block: 12px;
+  align-items: stretch;
+  gap: 28px;
+  height: 100%;
 }
 .app-header h1 {
   margin: 0;
-  font-size: 1.25rem;
+  align-self: center;
+  font-size: 1.1rem;
   color: var(--accent);
-}
-.header-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.header-meta button {
-  padding: 6px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-}
-.header-meta button:disabled {
-  opacity: 0.6;
-  cursor: progress;
+  white-space: nowrap;
 }
 
 /* Header tabs (registered in src/tabs/index.js) */
 .header-tabs {
   display: flex;
+  align-items: stretch;
   gap: 4px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .header-tab {
-  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
   border-bottom: 2px solid transparent;
   color: var(--muted);
   font-size: 0.95rem;
@@ -229,6 +217,17 @@ input {
 .detail-img.landscape {
   max-width: 100%;
 }
+.banned-line {
+  margin: -6px 0 12px;
+  color: var(--banned-text);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.banned-text {
+  color: var(--banned-text);
+  font-weight: 600;
+}
 .detail-body h2 {
   margin: 0 0 12px;
   font-size: 1.2rem;
@@ -275,11 +274,35 @@ input {
   mask: var(--glyph-url) center / contain no-repeat;
 }
 
-/* Footer */
+/* Footer: card data status + Riot credit */
 .app-footer {
-  padding: 24px 0 32px;
+  margin-top: 24px;
+  padding: 18px 0 28px;
   border-top: 1px solid var(--border);
+  background: var(--surface);
   color: var(--muted);
+  font-size: 0.85rem;
+}
+.footer-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.sync-button {
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.sync-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.footer-credit {
+  margin: 12px 0 0;
   font-size: 0.8rem;
 }
 .flavour {
@@ -287,44 +310,160 @@ input {
   font-style: italic;
 }
 
-/* ---- Layout: filter sidebar + results (filters always visible) ---- */
-.layout {
-  display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  padding-top: 16px;
+/* ---- Filter bar: slim sticky row + hover panel over the grid ---- */
+.filter-bar {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 12;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-.sidebar {
-  padding: 4px 4px 16px 0;
+.filter-bar.expanded {
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
 }
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .sidebar {
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
-  }
-}
-.results .toolbar {
-  margin: 0 0 12px;
+.filter-bar-row {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-block: 10px;
 }
-.toolbar-secondary {
-  justify-content: space-between;
+.bar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 320px;
+  min-width: 0;
 }
-.dir-button,
-.sort select {
+.bar-search .search {
+  flex: 1;
+}
+.mode-toggle {
+  min-width: 6.2em;
   padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
   cursor: pointer;
+}
+.mode-toggle.alt {
+  background: transparent;
+  color: var(--accent);
+}
+.mode-toggle:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.filter-bar .icon-toggle-control .icon-toggles {
+  grid-template-columns: repeat(7, 32px);
+  gap: 4px;
+}
+.filter-bar .icon-toggle {
+  width: 32px;
+  height: 32px;
+}
+.filter-bar .icon-toggle img {
+  width: 22px;
+  height: 22px;
+}
+/* "Filters": a hover target, not a button */
+.filters-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--text);
+  font-weight: 600;
+  cursor: default;
+  user-select: none;
+  touch-action: manipulation;
+}
+.filter-bar.expanded .filters-trigger {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+.filters-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.badge {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+/* Bottom row of the bar: active filters on the left, count + sort on the right.
+   flex-wrap moves the results group onto its own line when there isn't room. */
+.filter-bar-row.bar-end {
+  padding-block: 0 8px;
+  row-gap: 8px;
+}
+.bar-chips {
+  flex: 1 1 480px; /* below about 830px wide the count + sort group wraps under the chips */
+  min-width: 0;
+}
+.filter-bar-row .bar-chips.active-filters {
+  margin: 0;
+}
+.bar-results {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* The panel overlays the grid: absolutely positioned under the bar, so opening it
+   never pushes the cards down. */
+.filter-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: calc(100vh - var(--header-h) - 120px);
+  overflow-y: auto;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
+}
+.filter-bar.expanded .filter-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-panel,
+  .filter-bar.expanded .filter-panel {
+    transition: none;
+    transform: none;
+  }
+}
+.filter-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 20px;
+  padding-block: 12px 16px;
+}
+@media (max-width: 520px) {
+
+}
+.results {
+  padding-top: 16px;
 }
 .inline-check {
   display: inline-flex;
@@ -341,6 +480,15 @@ input {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.dir-button,
+.sort select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
 .link-button {
   border: 0;
   background: none;
@@ -352,22 +500,8 @@ input {
 }
 
 /* ---- Sidebar sections ---- */
-.sidebar-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-.sidebar-head h2 {
-  margin: 0;
-  font-size: 1rem;
-}
 .filter-section {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-.filter-section:last-child {
-  border-bottom: 0;
+  padding: 8px 0;
 }
 .filter-label {
   display: flex;
@@ -410,9 +544,12 @@ input {
 .stat-row {
   --stat-h: 54px; /* counter height; each operator button is a third of it */
   display: grid;
-  grid-template-columns: 4.2em 2.2em minmax(0, 1fr) 1.6em;
+  grid-template-columns: 4.2em 2.2em minmax(0, 132px) 1.6em;
   align-items: center;
   gap: 6px;
+}
+.stat-row.no-label {
+  grid-template-columns: 2.2em minmax(0, 132px) 1.6em;
 }
 .stat-label {
   font-size: 0.9rem;
@@ -463,7 +600,7 @@ input {
   border-color: var(--accent);
 }
 .counter-btn {
-  width: 36px;
+  width: 34px;
   flex: none;
   border: 0;
   background: transparent;
@@ -483,6 +620,7 @@ input {
 .counter-value {
   flex: 1;
   min-width: 0;
+  max-width: 64px; /* two digits + "Any" */
   border: 0;
   border-inline: 1px solid var(--border);
   background: transparent;
@@ -610,6 +748,7 @@ input {
 }
 /* Tooltip with the domain name, on hover and keyboard focus */
 .icon-toggle::after {
+  display: none; /* laid out only while shown: a hidden tooltip near the right edge would widen the page */
   content: attr(data-tooltip);
   position: absolute;
   bottom: calc(100% + 6px);
@@ -629,10 +768,11 @@ input {
 }
 .icon-toggle:hover::after,
 .icon-toggle:focus-visible::after {
+  display: block;
   opacity: 1;
 }
 
-/* Multi-select dropdown */
+/* Multi-select dropdown. The options list floats (teleported to <body>, fixed position). */
 .msd {
   position: relative;
 }
@@ -669,11 +809,10 @@ input {
   color: var(--muted);
 }
 .msd-panel {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 15;
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -689,7 +828,8 @@ input {
   background: var(--surface-2);
 }
 .msd-list {
-  max-height: 260px;
+  flex: 1 1 auto;
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -766,16 +906,15 @@ input {
   position: relative;
   display: block;
 }
-.printing-badge {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.75);
+.variant-label.banned-label {
+  background: var(--banned-bg); /* saturated red; white text is 4.85:1 */
+  color: #fff;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 5px rgb(224 16 28 / 0.6);
+}
+.variant-label.printing-badge {
+  background: rgb(0 0 0 / 0.78);
   color: var(--text);
-  font-size: 0.75rem;
-  font-weight: 600;
 }
 
 .variant-labels {
@@ -855,4 +994,49 @@ input {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Floating scroll buttons: right edge of the card area, above everything */
+.scroll-buttons {
+  position: fixed;
+  right: max(12px, calc((100vw - 1400px) / 2 - 56px));
+  top: calc(var(--header-h) + 76px); /* replaced inline by the measured filter bar bottom */
+  bottom: 20px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.scroll-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgb(24 29 38 / 0.92);
+  color: var(--text);
+  font-size: 1.1rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.15s ease;
+}
+.scroll-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.scroll-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Keep the up arrow off the open filter panel (the bar and the buttons are siblings). */
+.filter-bar.expanded ~ .scroll-buttons .scroll-up,
+.scroll-button.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-button {
+    transition: none;
+  }
 }

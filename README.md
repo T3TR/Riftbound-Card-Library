@@ -20,7 +20,7 @@ npm run sync   # download every card from Riot's card gallery into data/
 npm run dev    # API on http://localhost:3001, app on http://localhost:5173
 ```
 
-Open http://localhost:5173. The **Sync now** button in the header re-downloads the card data.
+Open http://localhost:5173. The **Sync now** button in the footer re-downloads the card data; the footer also shows the printing count and when the data was last synced.
 
 If `data/` is missing when the server starts, it syncs automatically.
 
@@ -43,7 +43,7 @@ client/                Vue 3 + Vite frontend
   src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
-  src/components/      Header, card grid, detail panel
+  src/components/      Header, footer, filter bar, card grid, detail panel
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
@@ -82,6 +82,21 @@ Notes on the data:
 
 Example output is in `samples/riot-scraper/`.
 
+## Legality (bans)
+
+Riot's card feed has no legality data, so the ban list is kept in `shared/legality.json`, copied from Riot's
+[Rules Hub](https://playriftbound.com/en-us/rules-hub/) and ban announcements. Each entry has the card name (plus
+`match` when Riot's list words it differently from the card data), the formats (Standard Constructed, 2v2) and the
+date it takes effect. Every sync applies it to **every printing** of the card by name, so alternate arts and other
+printings are covered.
+
+- Banned in Standard Constructed today: a red **BANNED** badge first in each tile's badge row, and **Banned** in red
+  under the card name in the detail panel.
+- Every card's details show a Legality row, e.g. "Legal", "Banned in Standard Constructed and 2v2 Constructed",
+  "Legal in Standard Constructed · Banned in 2v2 Constructed", or an announced ban with its start date.
+- Announced bans switch on by themselves on their effective date. When Riot updates the list, edit the file and run
+  `npm run sync`; the sync log names any ban that matches no card.
+
 ## Card text icons
 
 Card text uses codes such as `:rb_might:`, `:rb_energy_1:` and `:rb_rune_fury:`. These are mapped to Riot's official icons in
@@ -111,11 +126,23 @@ The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/gl
 
 ## Filters
 
-The filter panel is always visible: beside the grid on desktop, above it on phones. It filters by:
-- **Domain:** rune icons you toggle on and off, with Includes / Exactly stacked to their left. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
-- **Type, Supertype, Rarity, Set, Keyword and Tag:** multi-select dropdowns. Keyword and Tag have a search box, and Keyword has Any of / All of.
-- **Cost and Might (Energy, Might, Power):** one row each, with three stacked operator buttons (=, ≥, ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
-- **Printings:** printings are always grouped, so the grid shows one tile per card with a ×N badge and the detail panel lists every printing. The Printings dropdown (Show alt art (ALT), Show overnumbered (OVN), Show signature (SIG)) adds those variant printings as their own tiles, each tagged with its code; they're hidden by default.
+The header is one compact row that stays at the top: the title on the left and the tabs to its right. Directly
+under it, a slim filter bar also stays put while you scroll. Its rows are: the search box, the domain runes with an
+**Includes / Exactly** toggle and the **Filters** label; then the active filter chips; then the result count and sort.
+
+Hovering **Filters** drops down a panel over the cards with the rest of the filters, in this order:
+Type, Supertype, Keyword, Tag, Energy, Power, Might, Set, Rarity, Printings. You can move the pointer into the
+panel; it closes about 300 ms after the pointer leaves both, unless a dropdown in it is open or keyboard focus is
+inside. There is no click toggle: from the keyboard, Tab to **Filters** to open it; on touch screens, tap it.
+Escape or a click outside closes it. Dropdown lists float above the page, so opening one never resizes or scrolls
+the panel.
+
+Floating ↑ / ↓ buttons on the right jump to the top or bottom of the page (each hides at its end).
+
+- **Domain:** rune icons you toggle on and off. Hover or focus an icon to see its name. The toggle button next to them switches between **Includes** (cards that have every selected domain, so Fury also finds Fury/Chaos cards) and **Exactly** (cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards).
+- **Type, Supertype, Keyword, Tag, Set and Rarity:** multi-select dropdowns. Keyword and Tag have a search box. Keyword works like Domain Includes: a card must have every selected keyword.
+- **Energy, Power, Might:** a small widget each, with three stacked operator buttons (=, ≥, ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
+- **Printings:** printings are always grouped, so the grid shows one tile per card with a ×N badge and the detail panel lists every printing. **Hide default printings** removes the standard printings, leaving the variants whose Show option is on (or all variants if none is). The Printings dropdown (Show alt art (ALT), Show overnumbered (OVN), Show signature (SIG)) adds those variant printings as their own tiles, each tagged with its code; they're hidden by default.
 
 The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.
 

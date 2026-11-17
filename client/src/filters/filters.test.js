@@ -12,6 +12,7 @@ import tags from './tags.js';
 import set from './set.js';
 import printings, { groupPrintings, printingCodes } from './printings.js';
 import { sortCards } from '../sorting.js';
+import { legalityOf } from '../legality.js';
 
 // --- fixtures -----------------------------------------------------------------
 
@@ -128,10 +129,20 @@ describe('stat filters (energy, might, power)', () => {
 
 describe('keywords', () => {
   const cards = prep([demolitionist, rebel, makeCard({ name: 'Shielded', text: '[Shield 2] [Assault]' })]);
-  it('any of', () =>
-    expect(names(cards.filter((c) => keywords.test(c, { values: ['Assault'], mode: 'any' })))).toEqual(['Jinx - Demolitionist', 'Shielded']));
-  it('all of, case-insensitive', () =>
-    expect(names(cards.filter((c) => keywords.test(c, { values: ['assault', 'ACCELERATE'], mode: 'all' })))).toEqual(['Jinx - Demolitionist']));
+  it('matches cards that have every selected keyword (like Domain "Includes"), case-insensitive', () => {
+    const run = (values) => names(cards.filter((c) => keywords.test(c, { values, mode: 'includes' })));
+    expect(run(['Assault'])).toEqual(['Jinx - Demolitionist', 'Shielded']);
+    expect(run(['assault', 'ACCELERATE'])).toEqual(['Jinx - Demolitionist']);
+    expect(run(['Assault', 'Shield'])).toEqual(['Shielded']);
+  });
+  it('has no match-mode choice and ignores old kwMode URL params', () => {
+    expect(keywords.modes).toBeNull();
+    expect(keywords.defaultValue()).toEqual({ values: [], mode: 'includes' });
+    expect(valuesFromQuery(new URLSearchParams('kw=Assault&kwMode=any')).keyword).toEqual({ values: ['Assault'], mode: 'includes' });
+    expect(valuesToQuery(values({ keyword: { values: ['Assault', 'Shield'], mode: 'includes' } })).toString()).toBe('kw=Assault&kw=Shield');
+    // "any" from an old link is not a choice any more: the stored mode is ignored
+    expect(names(cards.filter((c) => keywords.test(c, { values: ['Assault', 'Shield'], mode: 'any' })))).toEqual(['Shielded']);
+  });
   it('builds options from the cards', () => {
     const opts = keywords.options({ cards });
     expect(opts.map((o) => o.value)).toEqual(['Accelerate', 'Assault', 'Shield']);
@@ -225,8 +236,25 @@ describe('printings', () => {
     expect(printingCodes({ metadata: { alternate_art: true, special: true } })).toEqual(['ALT']); // SP printings count as ALT
   });
 
+  it('Hide default printings leaves only variants (all kinds, or the shown ones)', () => {
+    const run = (extra) => applyFilters(cards, withShown({ hideDefaults: true, ...extra }));
+    const kinds = (list) => list.map((c) => printingCodes(c).join('+')).sort();
+    // No Show option on: every variant printing, no standard ones
+    expect(run({}).every((c) => c._n.isVariant)).toBe(true);
+    expect(run({})).toHaveLength(7); // 10 Jinx printings - 3 standard
+    // With Show options on: only those kinds
+    expect(kinds(run({ showAlt: true }))).toEqual(['ALT']);
+    expect(kinds(run({ showOver: true }))).toEqual(['OVN', 'OVN']);
+    expect(run({ showPromo: true }).map((c) => c.set.set_id).sort()).toEqual(['OPP', 'OPP', 'PR']);
+    // chip + URL
+    const v = withShown({ hideDefaults: true });
+    expect(activeChips(v).map((c) => c.label)).toEqual(['Hiding: default printings']);
+    expect(valuesToQuery(v).toString()).toBe('hide=default');
+    expect(valuesFromQuery(new URLSearchParams('hide=default')).printings.hideDefaults).toBe(true);
+  });
+
   it('offers only the Show options in its dropdown', () => {
-    expect(printings.toggles.map((t) => t.value)).toEqual(['showAlt', 'showOver', 'showSig', 'showPromo']);
+    expect(printings.toggles.map((t) => t.value)).toEqual(['showAlt', 'showOver', 'showSig', 'showPromo', 'hideDefaults']);
     expect(valuesFromQuery(new URLSearchParams('group=1')).printings).toEqual(printings.defaultValue());
   });
 });
@@ -234,6 +262,12 @@ describe('printings', () => {
 // --- registry -----------------------------------------------------------------------
 
 describe('registry', () => {
+  it('lists filters in the filter bar order', () => {
+    expect(filters.map((f) => f.id)).toEqual([
+      'text', 'domain', 'type', 'supertype', 'keyword', 'tag', 'energy', 'power', 'might', 'set', 'rarity', 'printings',
+    ]);
+  });
+
   it('has no artist filter', () => {
     expect(filters.map((f) => f.id)).not.toContain('artist');
     expect(valuesFromQuery(new URLSearchParams('artist=Someone'))).not.toHaveProperty('artist');
@@ -346,11 +380,48 @@ describe('with Riot scraper data', () => {
     expect(run({ domain: { values: ['Chaos'], mode: 'exact' } })).toEqual(['Jinx - Rebel', 'Boots of Swiftness']);
     expect(run({ type: { values: ['Legend'], mode: 'any' }, text: { query: 'jinx', nameOnly: false } })).toEqual(['Jinx - Loose Cannon']);
     expect(run({ supertype: { values: ['Champion'], mode: 'any' }, energy: { op: 'gte', n: 5 } })).toEqual(['Jinx - Rebel', 'Annie - Fiery', 'Jax - Unmatched']);
-    expect(run({ keyword: { values: ['Ganking'], mode: 'any' } })).toEqual(['Boots of Swiftness']); // from recovered Gear effect text
+    expect(run({ keyword: { values: ['Ganking'], mode: 'includes' } })).toEqual(['Boots of Swiftness']); // from recovered Gear effect text
     expect(run({ tag: { values: ['Zaun'], mode: 'any' } })).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel']);
   });
 
   it('offers only the printing options the data has (no promo sets in Riot data)', () => {
-    expect(printings.options({ cards: riotCards }).map((o) => o.value)).toEqual(['showAlt', 'showOver', 'showSig']);
+    expect(printings.options({ cards: riotCards }).map((o) => o.value)).toEqual(['showAlt', 'showOver', 'showSig', 'hideDefaults']);
+  });
+});
+
+// --- legality ------------------------------------------------------------------------
+
+describe('legality', () => {
+  const ban = (format, effective) => ({ format, formatLabel: format === 'standard' ? 'Standard Constructed' : '2v2 Constructed', effective });
+  const now = new Date('2026-11-17T12:00:00Z');
+
+  it('is banned in Standard from the effective date', () => {
+    const card = { bans: [ban('standard', '2026-03-31'), ban('2v2', '2026-03-31')] };
+    const l = legalityOf(card, now);
+    expect(l.banned).toBe(true);
+    expect(l.summary).toBe('Banned in Standard Constructed and 2v2 Constructed');
+  });
+
+  it('shows announced bans as upcoming until they take effect', () => {
+    const card = { bans: [ban('standard', '2026-11-23'), ban('2v2', '2026-11-23')] };
+    expect(legalityOf(card, now).banned).toBe(false);
+    expect(legalityOf(card, now).summary).toMatch(/^Legal · banned in Standard Constructed and 2v2 Constructed from /);
+    expect(legalityOf(card, new Date('2026-11-23T12:00:00Z')).banned).toBe(true);
+  });
+
+  it('a 2v2-only ban does not mark the card banned (Standard)', () => {
+    const l = legalityOf({ bans: [ban('2v2', '2026-09-18')] }, now);
+    expect(l.banned).toBe(false);
+    expect(l.summary).toBe('Legal in Standard Constructed · Banned in 2v2 Constructed');
+    expect(legalityOf({ bans: [] }, now).summary).toBe('Legal');
+  });
+
+  it('marks every printing of a banned card, including alternate art', () => {
+    const banned = [ban('standard', '2026-03-31')];
+    const list = prep([
+      { ...makeCard({ name: 'Draven - Vanquisher', number: 20 }), bans: banned },
+      { ...makeCard({ name: 'Draven - Vanquisher', number: 20, meta: { alternate_art: true } }), bans: banned },
+    ]);
+    expect(list.map((c) => c._n.banned)).toEqual([true, true]);
   });
 });

@@ -3,7 +3,6 @@
 // Selected icons get a highlighted border. The name appears as a tooltip on
 // hover and keyboard focus, and is the button's accessible name.
 import { glyphStore } from '../../stores/glyphs.js';
-import ModeSwitch from './ModeSwitch.vue';
 
 const props = defineProps({
   filter: { type: Object, required: true },
@@ -17,19 +16,33 @@ function toggle(v) {
   emit('update', { ...props.value, values });
 }
 const urlFor = (o) => (o.glyphCode ? glyphStore.getGlyph(o.glyphCode)?.url : null);
+
+// One button cycles the match modes (Includes -> Exactly -> Includes).
+const MODE_HELP = {
+  includes: 'Includes: cards with every selected domain (others allowed)',
+  exact: 'Exactly: cards with only the selected domains',
+};
+const currentMode = () => props.filter.modes?.find((m) => m.value === props.value.mode) ?? props.filter.modes?.[0];
+function nextMode() {
+  const modes = props.filter.modes;
+  const i = modes.findIndex((m) => m.value === props.value.mode);
+  emit('update', { ...props.value, mode: modes[(i + 1) % modes.length].value });
+}
 </script>
 
 <template>
   <div class="icon-toggle-control">
-    <!-- Match mode first, stacked, to the left of the icons -->
-    <ModeSwitch
+    <!-- Match mode: one toggle button to the left of the icons -->
+    <button
       v-if="filter.modes"
-      vertical
-      :modes="filter.modes"
-      :mode="value.mode"
-      :label="filter.label"
-      @update="emit('update', { ...value, mode: $event })"
-    />
+      type="button"
+      :class="['mode-toggle', { alt: value.mode !== filter.modes[0].value }]"
+      :aria-label="`${filter.label} match mode: ${currentMode().label}. Click to switch.`"
+      :title="Object.values(MODE_HELP).join('\n')"
+      @click="nextMode"
+    >
+      {{ currentMode().label }}
+    </button>
     <div class="icon-toggles" role="group" :aria-label="filter.label">
       <button
         v-for="o in options"

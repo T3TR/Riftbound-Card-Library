@@ -1,0 +1,40 @@
+{
+  "note": "Riftbound ban list, copied by hand from Riot's official pages (Riot's card gallery feed has no legality data). Each ban applies to every printing of the card, matched by card name ('match' when Riot's list names the card differently from the card data). Update this file when Riot announces changes; 'effective' dates let upcoming bans switch on by themselves.",
+  "checked": "2026-11-17",
+  "formats": {
+    "standard": "Standard Constructed",
+    "2v2": "2v2 Constructed"
+  },
+  "sources": {
+    "rules-hub": "https://playriftbound.com/en-us/rules-hub/",
+    "first-bans": "https://playriftbound.com/en-us/news/announcements/announcing-riftbounds-first-bans/",
+    "radiance-bans": "https://playriftbound.com/en-us/news/announcements/radiance-ban-list-updates-effective-november-23-2026/"
+  },
+  "bans": [
+    { "name": "Called Shot", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+    { "name": "Draven, Vanquisher", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+    { "name": "Fight or Flight", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+    { "name": "Scrapheap", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+    { "name": "Dreaming Tree", "match": "The Dreaming Tree", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+    { "name": "Obelisk of Power", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+    { "name": "Reaver's Row", "formats": ["standard", "2v2"], "effective": "2026-03-31", "source": "first-bans" },
+
+    { "name": "Ekko, Recurrent", "formats": ["standard", "2v2"], "effective": "2026-09-18", "source": "rules-hub" },
+    { "name": "Stealthy Pursuer", "formats": ["standard", "2v2"], "effective": "2026-09-18", "source": "rules-hub" },
+    { "name": "Stacked Deck", "formats": ["standard", "2v2"], "effective": "2026-09-18", "source": "rules-hub" },
+    { "name": "The Arena's Greatest", "formats": ["standard", "2v2"], "effective": "2026-09-18", "source": "rules-hub" },
+    { "name": "Aspirant's Climb", "formats": ["standard", "2v2"], "effective": "2026-09-18", "source": "rules-hub" },
+    { "name": "Master Yi, Wuju Bladesman", "formats": ["2v2"], "effective": "2026-09-18", "source": "rules-hub" },
+
+    { "name": "Riven, Broken Blade", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Zhonya's Hourglass", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Stellacorn Herder", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Nocturne, Horrifying", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Rhasa the Sunderer", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Brynhir Thundersong", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Dazzling Aurora", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Baited Hook", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Emperor's Dais", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" },
+    { "name": "Star Spring", "formats": ["standard", "2v2"], "effective": "2026-11-23", "source": "radiance-bans" }
+  ]
+}

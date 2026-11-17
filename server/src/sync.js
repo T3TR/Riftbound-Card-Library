@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as riot from './sources/riot-scraper.js';
 import * as riftcodex from './sources/riftcodex.js';
+import { applyLegality, loadLegality } from './catalog.js';
 
 export const SOURCES = { riot, riftcodex };
 export const CARD_SOURCE = process.env.CARD_SOURCE?.trim().toLowerCase() || 'riot';
@@ -40,6 +41,13 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
   const { cards, sets, indexes, source: info } = await impl.fetchCatalog({ log });
   if (!cards?.length) throw new Error('The card source returned no cards; existing data was kept');
 
+  // Ban list (shared/legality.json): applied to every printing by card name.
+  const legality = loadLegality();
+  const unmatched = applyLegality(cards, legality);
+  const bannedPrintings = cards.filter((c) => c.bans.length).length;
+  log(`Legality: ${legality?.bans?.length ?? 0} bans from shared/legality.json (checked ${legality?.checked ?? '?'}), ${bannedPrintings} printings affected`);
+  if (unmatched.length) log(`  Bans that match no card: ${unmatched.join(', ')}`);
+
   const meta = {
     source: info?.name ?? source,
     sourceId: source,
@@ -47,6 +55,7 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
     sourceFetchedAt: info?.fetchedAt ?? null,
     sourceOrigin: info?.origin ?? 'live',
     syncedAt: new Date().toISOString(),
+    legalityChecked: legality?.checked ?? null,
     cardCount: cards.length,
     setCount: sets.length,
   };
