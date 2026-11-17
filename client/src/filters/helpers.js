@@ -30,14 +30,15 @@ export function buildOptions(ctx, getValues, { known, order, label = (v) => Stri
  * Multi-select filter. Value: { values: [], mode }.
  * @param {object} cfg
  * @param {(n) => any[]|any} cfg.getValues   card._n -> the card's values for this filter
- * @param {string[]} [cfg.modes]             MATCH_MODES values; the first is the default (omit for "any" only)
+ * @param {string[]} [cfg.modes]             MATCH_MODES values the user can pick; the first is the default
+ * @param {string} [cfg.match]               fixed rule when there is no choice: 'any' (default) or 'includes'
  * @param {'dropdown'|'icons'} [cfg.control] how the sidebar renders it
  * @param {(v) => string} [cfg.normalize]    compare values through this (e.g. lower-case)
  */
-export function makeMultiFilter({ id, label, param, getValues, options, modes, control = 'dropdown', searchable = false, normalize }) {
+export function makeMultiFilter({ id, label, param, getValues, options, modes, match = 'any', control = 'dropdown', searchable = false, normalize }) {
   const norm = normalize ?? ((v) => v);
   const allowedModes = modes ? modes.map((m) => MATCH_MODES.find((x) => x.value === m)) : null;
-  const defaultMode = allowedModes ? allowedModes[0].value : 'any';
+  const defaultMode = allowedModes ? allowedModes[0].value : match;
   const modeLabel = (mode) => MATCH_MODES.find((m) => m.value === mode)?.label ?? mode;
 
   return {
@@ -52,7 +53,7 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, c
     test(card, value) {
       const selected = value.values.map(norm);
       const have = [].concat(getValues(card._n) ?? []).map(norm);
-      const mode = allowedModes ? value.mode : 'any';
+      const mode = allowedModes ? value.mode : match;
       if (mode === 'all' || mode === 'includes') return selected.every((v) => have.includes(v));
       if (mode === 'exact') return have.length === selected.length && selected.every((v) => have.includes(v));
       return selected.some((v) => have.includes(v));

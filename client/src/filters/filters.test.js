@@ -128,10 +128,20 @@ describe('stat filters (energy, might, power)', () => {
 
 describe('keywords', () => {
   const cards = prep([demolitionist, rebel, makeCard({ name: 'Shielded', text: '[Shield 2] [Assault]' })]);
-  it('any of', () =>
-    expect(names(cards.filter((c) => keywords.test(c, { values: ['Assault'], mode: 'any' })))).toEqual(['Jinx - Demolitionist', 'Shielded']));
-  it('all of, case-insensitive', () =>
-    expect(names(cards.filter((c) => keywords.test(c, { values: ['assault', 'ACCELERATE'], mode: 'all' })))).toEqual(['Jinx - Demolitionist']));
+  it('matches cards that have every selected keyword (like Domain "Includes"), case-insensitive', () => {
+    const run = (values) => names(cards.filter((c) => keywords.test(c, { values, mode: 'includes' })));
+    expect(run(['Assault'])).toEqual(['Jinx - Demolitionist', 'Shielded']);
+    expect(run(['assault', 'ACCELERATE'])).toEqual(['Jinx - Demolitionist']);
+    expect(run(['Assault', 'Shield'])).toEqual(['Shielded']);
+  });
+  it('has no match-mode choice and ignores old kwMode URL params', () => {
+    expect(keywords.modes).toBeNull();
+    expect(keywords.defaultValue()).toEqual({ values: [], mode: 'includes' });
+    expect(valuesFromQuery(new URLSearchParams('kw=Assault&kwMode=any')).keyword).toEqual({ values: ['Assault'], mode: 'includes' });
+    expect(valuesToQuery(values({ keyword: { values: ['Assault', 'Shield'], mode: 'includes' } })).toString()).toBe('kw=Assault&kw=Shield');
+    // "any" from an old link is not a choice any more: the stored mode is ignored
+    expect(names(cards.filter((c) => keywords.test(c, { values: ['Assault', 'Shield'], mode: 'any' })))).toEqual(['Shielded']);
+  });
   it('builds options from the cards', () => {
     const opts = keywords.options({ cards });
     expect(opts.map((o) => o.value)).toEqual(['Accelerate', 'Assault', 'Shield']);
@@ -234,6 +244,12 @@ describe('printings', () => {
 // --- registry -----------------------------------------------------------------------
 
 describe('registry', () => {
+  it('lists filters in the filter bar order', () => {
+    expect(filters.map((f) => f.id)).toEqual([
+      'text', 'domain', 'type', 'supertype', 'keyword', 'tag', 'energy', 'might', 'power', 'set', 'rarity', 'printings',
+    ]);
+  });
+
   it('has no artist filter', () => {
     expect(filters.map((f) => f.id)).not.toContain('artist');
     expect(valuesFromQuery(new URLSearchParams('artist=Someone'))).not.toHaveProperty('artist');
@@ -346,7 +362,7 @@ describe('with Riot scraper data', () => {
     expect(run({ domain: { values: ['Chaos'], mode: 'exact' } })).toEqual(['Jinx - Rebel', 'Boots of Swiftness']);
     expect(run({ type: { values: ['Legend'], mode: 'any' }, text: { query: 'jinx', nameOnly: false } })).toEqual(['Jinx - Loose Cannon']);
     expect(run({ supertype: { values: ['Champion'], mode: 'any' }, energy: { op: 'gte', n: 5 } })).toEqual(['Jinx - Rebel', 'Annie - Fiery', 'Jax - Unmatched']);
-    expect(run({ keyword: { values: ['Ganking'], mode: 'any' } })).toEqual(['Boots of Swiftness']); // from recovered Gear effect text
+    expect(run({ keyword: { values: ['Ganking'], mode: 'includes' } })).toEqual(['Boots of Swiftness']); // from recovered Gear effect text
     expect(run({ tag: { values: ['Zaun'], mode: 'any' } })).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel']);
   });
 
