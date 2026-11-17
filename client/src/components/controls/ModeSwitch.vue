@@ -3,12 +3,13 @@ defineProps({
   modes: { type: Array, required: true }, // [{ value, label }]
   mode: { type: String, required: true },
   label: { type: String, required: true },
+  vertical: { type: Boolean, default: false }, // stack the options top to bottom
 });
 defineEmits(['update']);
 </script>
 
 <template>
-  <div class="mode-switch" role="radiogroup" :aria-label="`${label} match mode`">
+  <div :class="['mode-switch', { vertical }]" role="radiogroup" :aria-label="`${label} match mode`">
     <button
       v-for="m in modes"
       :key="m.value"

@@ -1,4 +1,4 @@
-// Power range. Cards without power (null) only drop out while this range is set.
-import { makeRangeFilter } from './helpers.js';
+// Power: =, ≥ or ≤ a number. Cards without power (null) only drop out while this is set.
+import { makeStatFilter } from './helpers.js';
 
-export default makeRangeFilter({ id: 'power', label: 'Power', param: 'power', field: 'power' });
+export default makeStatFilter({ id: 'power', label: 'Power', param: 'power', field: 'power' });

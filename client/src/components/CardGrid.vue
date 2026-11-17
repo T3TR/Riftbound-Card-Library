@@ -1,7 +1,8 @@
 <script setup>
+// Printings are always grouped: each tile is one card, with a ×N badge when
+// N eligible printings are behind it (card._n.groupSize, set by the printings filter).
 defineProps({
   cards: { type: Array, required: true },
-  showPrintingCount: { type: Boolean, default: false },
 });
 defineEmits(['select']);
 </script>
@@ -20,12 +21,8 @@ defineEmits(['select']);
             width="744"
             height="1039"
           />
-          <span
-            v-if="showPrintingCount && card._n.printingCount > 1"
-            class="printing-badge"
-            :title="`${card._n.printingCount} printings`"
-          >
-            ×{{ card._n.printingCount }}
+          <span v-if="card._n.groupSize > 1" class="printing-badge" :title="`${card._n.groupSize} printings`">
+            ×{{ card._n.groupSize }}
           </span>
         </span>
         <span class="card-name">{{ card.name }}</span>

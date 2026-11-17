@@ -21,6 +21,15 @@ const urlFor = (o) => (o.glyphCode ? glyphStore.getGlyph(o.glyphCode)?.url : nul
 
 <template>
   <div class="icon-toggle-control">
+    <!-- Match mode first, stacked, to the left of the icons -->
+    <ModeSwitch
+      v-if="filter.modes"
+      vertical
+      :modes="filter.modes"
+      :mode="value.mode"
+      :label="filter.label"
+      @update="emit('update', { ...value, mode: $event })"
+    />
     <div class="icon-toggles" role="group" :aria-label="filter.label">
       <button
         v-for="o in options"
@@ -36,12 +45,5 @@ const urlFor = (o) => (o.glyphCode ? glyphStore.getGlyph(o.glyphCode)?.url : nul
         <span v-else class="icon-fallback">{{ o.label.slice(0, 2) }}</span>
       </button>
     </div>
-    <ModeSwitch
-      v-if="filter.modes"
-      :modes="filter.modes"
-      :mode="value.mode"
-      :label="filter.label"
-      @update="emit('update', { ...value, mode: $event })"
-    />
   </div>
 </template>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyFilters, defaultValues, valuesFromQuery, valuesToQuery, activeChips } from './index.js';
+import { applyFilters, defaultValues, filters, valuesFromQuery, valuesToQuery, activeChips } from './index.js';
 import { buildPrintingGroups, buildSetOrder, normalizeCard, parseKeywords, printingKey } from './normalize.js';
 import textSearch from './textSearch.js';
 import domain from './domain.js';
@@ -103,15 +103,26 @@ describe('type and supertype', () => {
     expect(names(cards.filter((c) => supertype.test(c, { values: ['Champion', 'Token'], mode: 'any' })))).toEqual(['Jinx - Demolitionist', 'Token']));
 });
 
-describe('ranges', () => {
-  const cards = prep([legend, demolitionist, rebel]); // energy null, 3, 5
-  it('excludes cards without the stat only while active', () => {
-    expect(names(cards.filter((c) => energy.test(c, { min: 3, max: 5 })))).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel']);
-    expect(applyFilters(cards, values())).toHaveLength(3);
+describe('stat filters (energy, might, power)', () => {
+  const cards = prep([legend, demolitionist, rebel, makeCard({ name: 'Four', energy: 4 })]); // energy null, 3, 5, 4
+  const run = (op, n) => names(cards.filter((c) => energy.test(c, { op, n })));
+  it('equal, greater-or-equal, less-or-equal', () => {
+    expect(run('eq', 4)).toEqual(['Four']);
+    expect(run('gte', 4)).toEqual(['Jinx - Rebel', 'Four']);
+    expect(run('lte', 4)).toEqual(['Jinx - Demolitionist', 'Four']);
   });
-  it('supports open-ended ranges', () => {
-    expect(names(cards.filter((c) => energy.test(c, { min: 4, max: null })))).toEqual(['Jinx - Rebel']);
-    expect(names(cards.filter((c) => energy.test(c, { min: null, max: 3 })))).toEqual(['Jinx - Demolitionist']);
+  it('is off until a number is set, and only then drops cards without the stat', () => {
+    expect(energy.defaultValue()).toEqual({ op: 'eq', n: null });
+    expect(energy.isActive({ op: 'gte', n: null })).toBe(false);
+    expect(applyFilters(cards, values({ energy: { op: 'gte', n: null } }))).toHaveLength(4);
+    expect(applyFilters(cards, values({ energy: { op: 'gte', n: 0 } }))).toHaveLength(3);
+  });
+  it('makes chips and URL params', () => {
+    expect(activeChips(values({ energy: { op: 'gte', n: 3 } }))[0].label).toBe('Energy ≥ 3');
+    expect(activeChips(values({ energy: { op: 'eq', n: 0 } }))[0].label).toBe('Energy = 0');
+    expect(valuesToQuery(values({ energy: { op: 'eq', n: 3 } })).toString()).toBe('energy=3');
+    expect(valuesFromQuery(new URLSearchParams('energy=3&energyOp=lte')).energy).toEqual({ op: 'lte', n: 3 });
+    expect(valuesFromQuery(new URLSearchParams('energy=abc&energyOp=bogus')).energy).toEqual({ op: 'eq', n: null });
   });
 });
 
@@ -142,39 +153,61 @@ describe('tags and set', () => {
 
 describe('printings', () => {
   const cards = prep(jinxPrintings); // 10 printings of 3 Jinx cards
+  const withShown = (extra = {}) => values({ printings: { ...printings.defaultValue(), ...extra } });
+  const allShown = { showAlt: true, showOver: true, showSig: true, showPromo: true };
 
-  it('excludes variants and promos by default, even through applyFilters', () => {
+  it('excludes variants and promos by default, and is not "active"', () => {
     expect(names(cards.filter((c) => printings.test(c, printings.defaultValue()))).sort()).toEqual([
       'Jinx - Demolitionist',
       'Jinx - Loose Cannon',
       'Jinx - Rebel',
     ]);
-    expect(applyFilters(cards, values())).toHaveLength(3);
     expect(printings.isActive(printings.defaultValue())).toBe(false); // no chip, no URL param
   });
 
-  it('shows each kind of printing when its toggle is on', () => {
-    const show = (extra) => names(applyFilters(cards, values({ printings: { ...printings.defaultValue(), ...extra } })));
-    expect(show({ showAlt: true })).toContain('Jinx - Rebel (Alternate Art)');
-    expect(show({ showOver: true })).toContain('Jinx - Loose Cannon (Overnumbered)');
-    expect(show({ showSig: true })).toContain('Jinx - Loose Cannon (Signature)');
-    expect(show({ showPromo: true }).filter((n) => n === 'Jinx - Rebel')).toHaveLength(3); // OGN + PR + OPP
-    expect(show({ showAlt: true, showOver: true, showSig: true, showPromo: true })).toHaveLength(10);
+  it('makes each kind of printing eligible when its option is on', () => {
+    const eligible = (extra) => names(cards.filter((c) => printings.test(c, { ...printings.defaultValue(), ...extra })));
+    expect(eligible({ showAlt: true })).toContain('Jinx - Rebel (Alternate Art)');
+    expect(eligible({ showOver: true })).toContain('Jinx - Loose Cannon (Overnumbered)');
+    expect(eligible({ showSig: true })).toContain('Jinx - Loose Cannon (Signature)');
+    expect(eligible({ showPromo: true }).filter((n) => n === 'Jinx - Rebel')).toHaveLength(3); // OGN + PR + OPP
+    expect(eligible(allShown)).toHaveLength(10);
   });
 
-  it('groups to one tile per card, preferring the base printing', () => {
-    const grouped = groupPrintings(cards);
-    expect(grouped).toHaveLength(3);
-    for (const card of grouped) {
-      expect(card._n.isAlt || card._n.isOver || card._n.isSig || card._n.isPromo).toBe(false);
+  it('always groups to one tile per card, using the base printing', () => {
+    for (const v of [values(), withShown(allShown)]) {
+      const grouped = applyFilters(cards, v);
+      expect(names(grouped).sort()).toEqual(['Jinx - Demolitionist', 'Jinx - Loose Cannon', 'Jinx - Rebel']);
+      for (const card of grouped) expect(card._n.isAlt || card._n.isOver || card._n.isSig || card._n.isPromo).toBe(false);
     }
-    expect(grouped.find((c) => c.name === 'Jinx - Loose Cannon')._n.printingCount).toBe(4);
   });
 
-  it('groups through applyFilters', () => {
-    expect(applyFilters(cards, values({ printings: { ...printings.defaultValue(), group: true } }))).toHaveLength(3);
-    const all = { showAlt: true, showOver: true, showSig: true, showPromo: true, group: true };
-    expect(applyFilters(cards, values({ printings: all }))).toHaveLength(3);
+  it('counts only eligible printings in the group size', () => {
+    const lc = (v) => applyFilters(cards, v).find((c) => c.name === 'Jinx - Loose Cannon')._n.groupSize;
+    expect(lc(values())).toBe(1);
+    expect(lc(withShown({ showPromo: true }))).toBe(2); // OGN + OPP
+    expect(lc(withShown(allShown))).toBe(4);
+    expect(groupPrintings(cards).find((c) => c.name === 'Jinx - Loose Cannon')._n.printingCount).toBe(4); // all printings
+  });
+
+  it('uses a variant printing when it is the only eligible match', () => {
+    const showcase = { rarity: { values: ['Showcase'], mode: 'any' } };
+    expect(applyFilters(cards, values(showcase))).toHaveLength(0);
+    expect(names(applyFilters(cards, { ...withShown({ showAlt: true }), ...showcase }))).toEqual(['Jinx - Rebel (Alternate Art)']);
+  });
+
+  it('offers only the Show options in its dropdown', () => {
+    expect(printings.toggles.map((t) => t.value)).toEqual(['showAlt', 'showOver', 'showSig', 'showPromo']);
+    expect(valuesFromQuery(new URLSearchParams('group=1')).printings).toEqual(printings.defaultValue());
+  });
+});
+
+// --- registry -----------------------------------------------------------------------
+
+describe('registry', () => {
+  it('has no artist filter', () => {
+    expect(filters.map((f) => f.id)).not.toContain('artist');
+    expect(valuesFromQuery(new URLSearchParams('artist=Someone'))).not.toHaveProperty('artist');
   });
 });
 
@@ -183,12 +216,11 @@ describe('printings', () => {
 describe('combined filters', () => {
   const cards = prep([legend, demolitionist, rebel, ...jinxPrintings]);
 
-  it('Champion units with energy 3 to 5', () => {
+  it('Champion units with energy 3 or more', () => {
     const v = values({
       type: { values: ['Unit'], mode: 'any' },
       supertype: { values: ['Champion'], mode: 'any' },
-      energy: { min: 3, max: 5 },
-      printings: { ...printings.defaultValue(), group: true },
+      energy: { op: 'gte', n: 3 },
     });
     expect(names(applyFilters(cards, v)).sort()).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel']);
   });
@@ -197,11 +229,11 @@ describe('combined filters', () => {
     const v = values({
       text: { query: 'jinx', nameOnly: true },
       domain: { values: ['Fury', 'Chaos'], mode: 'exact' },
-      energy: { min: 3, max: null },
-      printings: { ...printings.defaultValue(), showPromo: true, group: true },
+      energy: { op: 'gte', n: 3 },
+      printings: { ...printings.defaultValue(), showPromo: true },
     });
     const params = valuesToQuery(v);
-    expect(params.toString()).toBe('q=jinx&qn=1&domain=Fury&domain=Chaos&domainMode=exact&energy=3-&show=promo&group=1');
+    expect(params.toString()).toBe('q=jinx&qn=1&domain=Fury&domain=Chaos&domainMode=exact&energy=3&energyOp=gte&show=promo');
     expect(valuesFromQuery(new URLSearchParams(params.toString()))).toEqual(v);
   });
 

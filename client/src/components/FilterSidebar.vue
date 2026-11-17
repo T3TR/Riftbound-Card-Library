@@ -4,7 +4,7 @@
 import { filters } from '../filters/index.js';
 import DropdownControl from './controls/DropdownControl.vue';
 import IconToggleControl from './controls/IconToggleControl.vue';
-import RangeControl from './controls/RangeControl.vue';
+import StatControl from './controls/StatControl.vue';
 import PrintingsControl from './controls/PrintingsControl.vue';
 
 defineProps({
@@ -17,14 +17,14 @@ const emit = defineEmits(['update', 'clear']);
 const CONTROLS = {
   dropdown: DropdownControl,
   icons: IconToggleControl,
-  range: RangeControl,
+  stat: StatControl,
   printings: PrintingsControl,
 };
 const sidebarFilters = filters.filter((f) => f.placement !== 'toolbar' && CONTROLS[f.control]);
-// Energy, Might and Power sit side by side to save space.
-const isRange = (f) => f.control === 'range';
-const rangeFilters = sidebarFilters.filter(isRange);
-const firstRangeId = rangeFilters[0]?.id;
+// Energy, Might and Power share one section, one compact row each.
+const isStat = (f) => f.control === 'stat';
+const statFilters = sidebarFilters.filter(isStat);
+const firstStatId = statFilters[0]?.id;
 </script>
 
 <template>
@@ -35,7 +35,7 @@ const firstRangeId = rangeFilters[0]?.id;
     </div>
 
     <template v-for="f in sidebarFilters" :key="f.id">
-      <section v-if="!isRange(f)" class="filter-section">
+      <section v-if="!isStat(f)" class="filter-section">
         <h3 :id="`filter-${f.id}`" class="filter-label">
           {{ f.label }}
           <span v-if="f.isActive(values[f.id])" class="active-dot" aria-label="active" />
@@ -49,14 +49,16 @@ const firstRangeId = rangeFilters[0]?.id;
         />
       </section>
 
-      <section v-else-if="f.id === firstRangeId" class="filter-section range-group">
-        <div v-for="r in rangeFilters" :key="r.id" class="range-item">
-          <h3 class="filter-label">
-            {{ r.label }}
-            <span v-if="r.isActive(values[r.id])" class="active-dot" aria-label="active" />
-          </h3>
-          <RangeControl :filter="r" :value="values[r.id]" :options="optionsById[r.id]" @update="emit('update', r.id, $event)" />
-        </div>
+      <section v-else-if="f.id === firstStatId" class="filter-section stat-group" aria-label="Cost and Might">
+        <h3 class="filter-label">Cost and Might</h3>
+        <StatControl
+          v-for="r in statFilters"
+          :key="r.id"
+          :filter="r"
+          :value="values[r.id]"
+          :options="optionsById[r.id]"
+          @update="emit('update', r.id, $event)"
+        />
       </section>
     </template>
   </div>
