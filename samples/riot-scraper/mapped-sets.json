@@ -1,0 +1,50 @@
+[
+  {
+    "id": "OGN",
+    "set_id": "OGN",
+    "name": "Origins",
+    "order": 0,
+    "card_count": 352,
+    "collector_number_max": 298
+  },
+  {
+    "id": "OGS",
+    "set_id": "OGS",
+    "name": "Proving Grounds",
+    "order": 1,
+    "card_count": 24,
+    "collector_number_max": 24
+  },
+  {
+    "id": "SFD",
+    "set_id": "SFD",
+    "name": "Spiritforged",
+    "order": 2,
+    "card_count": 287,
+    "collector_number_max": 221
+  },
+  {
+    "id": "UNL",
+    "set_id": "UNL",
+    "name": "Unleashed",
+    "order": 3,
+    "card_count": 288,
+    "collector_number_max": 219
+  },
+  {
+    "id": "VEN",
+    "set_id": "VEN",
+    "name": "Vendetta",
+    "order": 4,
+    "card_count": 237,
+    "collector_number_max": 166
+  },
+  {
+    "id": "RAD",
+    "set_id": "RAD",
+    "name": "Radiance",
+    "order": 5,
+    "card_count": 219,
+    "collector_number_max": 167
+  }
+]

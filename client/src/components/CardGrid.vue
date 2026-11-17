@@ -1,9 +1,15 @@
 <script setup>
-// Printings are always grouped: each tile is one card, with a ×N badge when
-// N eligible printings are behind it (card._n.groupSize, set by the printings filter).
+// Each card's base printing is one tile, with a ×N badge when N standard printings
+// (reprints) are behind it (card._n.groupSize, set by the printings filter).
+// Variant printings shown through the Printings options get their own tile and one
+// small badge per kind (ALT, SIG, OVN), matching the codes in the Printings dropdown.
+import { printingCodes } from '../filters/printings.js';
+
 defineProps({
   cards: { type: Array, required: true },
 });
+
+const variantCodes = (card) => (card._n.isVariant && !card._n.isBase ? printingCodes(card) : []);
 defineEmits(['select']);
 </script>
 
@@ -23,6 +29,9 @@ defineEmits(['select']);
           />
           <span v-if="card._n.groupSize > 1" class="printing-badge" :title="`${card._n.groupSize} printings`">
             ×{{ card._n.groupSize }}
+          </span>
+          <span v-if="variantCodes(card).length" class="variant-labels">
+            <span v-for="code in variantCodes(card)" :key="code" class="variant-label">{{ code }}</span>
           </span>
         </span>
         <span class="card-name">{{ card.name }}</span>

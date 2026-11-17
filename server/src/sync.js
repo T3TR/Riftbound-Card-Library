@@ -1,10 +1,19 @@
-// Downloads the full card database from Riftcodex into data/ at the repo root.
-// Run with: npm run sync
+// Refreshes the card database into data/ at the repo root. Run with: npm run sync
+//
+// The source is chosen with the CARD_SOURCE environment variable:
+//   riot       (default) Riot's card gallery via the riftbound-card-data scraper
+//   riftcodex  the Riftcodex API (no longer updated regularly)
+// Each source's fetchCatalog() returns { cards, sets, indexes, source } in the app's
+// internal card shape.
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE_URL, fetchAllCards, fetchAllSets, fetchIndexes } from './riftcodex.js';
+import * as riot from './sources/riot-scraper.js';
+import * as riftcodex from './sources/riftcodex.js';
+
+export const SOURCES = { riot, riftcodex };
+export const CARD_SOURCE = process.env.CARD_SOURCE?.trim().toLowerCase() || 'riot';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = path.resolve(__dirname, '../../data');
@@ -23,18 +32,20 @@ async function writeJson(name, value) {
   await rename(tmp, file); // swap in only once fully written
 }
 
-export async function runSync({ log = console.log } = {}) {
+export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) {
   const started = Date.now();
-  log(`Syncing from ${BASE_URL} ...`);
+  const impl = SOURCES[source];
+  if (!impl) throw new Error(`Unknown CARD_SOURCE "${source}" (expected: ${Object.keys(SOURCES).join(', ')})`);
 
-  const cards = await fetchAllCards({
-    onPage: (page, pages, total) => log(`  cards page ${page}/${pages} (${total} total)`),
-  });
-  const sets = await fetchAllSets();
-  const indexes = await fetchIndexes();
+  const { cards, sets, indexes, source: info } = await impl.fetchCatalog({ log });
+  if (!cards?.length) throw new Error('The card source returned no cards; existing data was kept');
 
   const meta = {
-    source: BASE_URL,
+    source: info?.name ?? source,
+    sourceId: source,
+    sourceUrl: info?.url ?? null,
+    sourceFetchedAt: info?.fetchedAt ?? null,
+    sourceOrigin: info?.origin ?? 'live',
     syncedAt: new Date().toISOString(),
     cardCount: cards.length,
     setCount: sets.length,

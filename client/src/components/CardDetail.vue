@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
+import { printingCodes } from '../filters/printings.js';
 import CardText from './CardText.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -10,9 +11,11 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'select']);
 
+// "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown)
 const printingLabel = (p) => {
-  const suffix = p.name.match(/\(([^)]*)\)\s*$/)?.[1];
-  return [p.set?.label, p.riftbound_id, suffix].filter(Boolean).join(' · ');
+  const codes = printingCodes(p);
+  const suffix = codes.length ? codes.join(' · ') : p.name.match(/\(([^)]*)\)\s*$/)?.[1];
+  return [p.set?.label, p.public_code ?? p.riftbound_id, suffix].filter(Boolean).join(' · ');
 };
 
 const present = (v) => v !== null && v !== undefined && v !== '';
@@ -36,10 +39,13 @@ const fields = computed(() => {
       label: 'Energy',
       items: [energyGlyph ? { glyph: energyGlyph } : { text: String(attr.energy) }],
     },
-    present(attr.might) && { label: 'Might', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: String(attr.might) }] },
+    // Equip gear: Riot's Might for gear is the bonus the gear gives when attached.
+    present(attr.might_bonus)
+      ? { label: 'Might bonus', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: `+${attr.might_bonus}` }] }
+      : present(attr.might) && { label: 'Might', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: String(attr.might) }] },
     present(attr.power) && { label: 'Power', value: attr.power },
     c.set && { label: 'Set', value: `${c.set.label} (${c.set.set_id})` },
-    present(c.riftbound_id) && { label: 'Number', value: c.riftbound_id },
+    present(c.public_code ?? c.riftbound_id) && { label: 'Number', value: c.public_code ?? c.riftbound_id },
     present(c.media?.artist) && { label: 'Artist', items: [{ glyph: glyphStore.getGlyph('rb_artist'), text: c.media.artist }] },
     c.tags?.length && { label: 'Tags', value: c.tags.join(', ') },
   ].filter(Boolean);
@@ -86,7 +92,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               >
                 <img :src="p.media?.image_url" alt="" loading="lazy" :class="['printing-thumb', p.orientation]" />
                 <span>
-                  <span class="printing-rarity">{{ p.classification?.rarity }}</span>
+                  <span class="printing-rarity">
+                    {{ p.classification?.rarity }}
+                    <span v-if="p._n?.isBase" class="base-tag">Base</span>
+                  </span>
                   {{ printingLabel(p) }}
                 </span>
               </button>

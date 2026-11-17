@@ -7,17 +7,17 @@ import MultiSelectDropdown from './MultiSelectDropdown.vue';
 const props = defineProps({
   filter: { type: Object, required: true },
   value: { type: Object, required: true },
-  // Declared (and unused) so the sidebar's generic `options` attribute doesn't fall
-  // through to the dropdown and replace filter.toggles.
-  options: { type: null, default: undefined },
+  // From filter.options(ctx): the Show options this data needs. Falls back to all of them.
+  options: { type: Array, default: undefined },
 });
 const emit = defineEmits(['update']);
 
-const selected = computed(() => props.filter.toggles.filter((t) => props.value[t.value]).map((t) => t.value));
+const available = computed(() => props.options ?? props.filter.toggles);
+const selected = computed(() => available.value.filter((t) => props.value[t.value]).map((t) => t.value));
 
 function update(keys) {
   const next = { ...props.value };
-  for (const t of props.filter.toggles) next[t.value] = keys.includes(t.value);
+  for (const t of available.value) next[t.value] = keys.includes(t.value);
   emit('update', next);
 }
 </script>
@@ -25,7 +25,7 @@ function update(keys) {
 <template>
   <MultiSelectDropdown
     :model-value="selected"
-    :options="filter.toggles"
+    :options="available"
     :label="filter.label"
     placeholder="Default"
     @update:model-value="update"

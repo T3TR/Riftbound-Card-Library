@@ -51,6 +51,7 @@ onMounted(() => {
   <AppHeader
     :card-count="cards.length"
     :synced-at="state.meta?.syncedAt"
+    :meta="state.meta"
     :syncing="state.syncing"
     @sync="cardStore.syncNow"
   />

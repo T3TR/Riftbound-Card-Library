@@ -10,7 +10,7 @@ import energy from './energy.js';
 import keywords from './keywords.js';
 import tags from './tags.js';
 import set from './set.js';
-import printings, { groupPrintings } from './printings.js';
+import printings, { groupPrintings, printingCodes } from './printings.js';
 import { sortCards } from '../sorting.js';
 
 // --- fixtures -----------------------------------------------------------------
@@ -174,26 +174,55 @@ describe('printings', () => {
     expect(eligible(allShown)).toHaveLength(10);
   });
 
-  it('always groups to one tile per card, using the base printing', () => {
-    for (const v of [values(), withShown(allShown)]) {
-      const grouped = applyFilters(cards, v);
-      expect(names(grouped).sort()).toEqual(['Jinx - Demolitionist', 'Jinx - Loose Cannon', 'Jinx - Rebel']);
-      for (const card of grouped) expect(card._n.isAlt || card._n.isOver || card._n.isSig || card._n.isPromo).toBe(false);
-    }
+  it('shows one base tile per card by default', () => {
+    const tiles = applyFilters(cards, values());
+    expect(names(tiles).sort()).toEqual(['Jinx - Demolitionist', 'Jinx - Loose Cannon', 'Jinx - Rebel']);
+    for (const card of tiles) expect(card._n.isBase).toBe(true);
   });
 
-  it('counts only eligible printings in the group size', () => {
-    const lc = (v) => applyFilters(cards, v).find((c) => c.name === 'Jinx - Loose Cannon')._n.groupSize;
-    expect(lc(values())).toBe(1);
-    expect(lc(withShown({ showPromo: true }))).toBe(2); // OGN + OPP
-    expect(lc(withShown(allShown))).toBe(4);
+  it('adds each enabled kind of variant as its own tile', () => {
+    const count = (extra) => applyFilters(cards, withShown(extra)).length;
+    expect(count({})).toBe(3);
+    expect(count({ showAlt: true })).toBe(4); // + Jinx - Rebel (Alternate Art)
+    expect(count({ showOver: true })).toBe(5); // + Demolitionist (Overnumbered), Loose Cannon (Overnumbered); Riftcodex flags the Signature one as signature only
+    expect(count({ showSig: true })).toBe(4); // + Loose Cannon (Signature)
+    expect(count({ showPromo: true })).toBe(6); // + Rebel PR, Rebel OPP, Loose Cannon OPP
+    expect(count(allShown)).toBe(10); // every printing
+    const tiles = applyFilters(cards, withShown({ showAlt: true }));
+    expect(names(tiles)).toContain('Jinx - Rebel (Alternate Art)');
+    expect(tiles.find((c) => c.name === 'Jinx - Rebel')._n.isBase).toBe(true); // base tile stays
+  });
+
+  it('counts standard reprints in the base tile, not variants', () => {
+    for (const card of applyFilters(cards, withShown(allShown))) expect(card._n.groupSize).toBe(1);
     expect(groupPrintings(cards).find((c) => c.name === 'Jinx - Loose Cannon')._n.printingCount).toBe(4); // all printings
   });
 
-  it('uses a variant printing when it is the only eligible match', () => {
+  it('shows a variant that matches other filters once its option is on', () => {
     const showcase = { rarity: { values: ['Showcase'], mode: 'any' } };
     expect(applyFilters(cards, values(showcase))).toHaveLength(0);
     expect(names(applyFilters(cards, { ...withShown({ showAlt: true }), ...showcase }))).toEqual(['Jinx - Rebel (Alternate Art)']);
+  });
+
+  it('keeps a card that only exists as a variant, using its best variant as the base', () => {
+    const only = prep([makeCard({ name: 'Lonely - Alt', meta: { alternate_art: true }, number: 54 })]);
+    expect(only[0]._n.isBase).toBe(true);
+    expect(applyFilters(only, values())).toHaveLength(1);
+  });
+
+  it('labels options with short codes, which tiles and the printings list reuse', () => {
+    expect(printings.toggles.map((t) => `${t.label} -> ${t.short}`).slice(0, 3)).toEqual([
+      'Show alt art (ALT) -> ALT',
+      'Show overnumbered (OVN) -> OVN',
+      'Show signature (SIG) -> SIG',
+    ]);
+    const code = (name) => printingCodes(cards.find((c) => c.name === name));
+    expect(code('Jinx - Rebel (Alternate Art)')).toEqual(['ALT']);
+    expect(code('Jinx - Loose Cannon (Overnumbered)')).toEqual(['OVN']);
+    expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'OGN'))).toEqual([]);
+    expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'PR'))).toEqual(['PRM']);
+    expect(printingCodes({ metadata: { signature: true, overnumbered: true } })).toEqual(['SIG', 'OVN']);
+    expect(printingCodes({ metadata: { alternate_art: true, special: true } })).toEqual(['ALT']); // SP printings count as ALT
   });
 
   it('offers only the Show options in its dropdown', () => {
@@ -247,7 +276,7 @@ describe('combined filters', () => {
     expect(chips.map((c) => c.label)).toEqual(['Domain: Fury', 'Domain: Chaos']);
     expect(chips[0].value).toEqual({ values: ['Chaos'], mode: 'includes' });
     expect(activeChips(values({ domain: { values: ['Fury'], mode: 'exact' } }))[0].label).toBe('Domain (Exactly): Fury');
-    expect(activeChips(values({ printings: { ...printings.defaultValue(), showAlt: true } }))[0].label).toBe('Showing: Alternate art');
+    expect(activeChips(values({ printings: { ...printings.defaultValue(), showAlt: true } }))[0].label).toBe('Showing: ALT');
   });
 });
 
@@ -259,5 +288,69 @@ describe('sorting', () => {
   });
   it('sorts by set and collector number by default', () => {
     expect(names(sortCards(cards))).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel', 'Jinx - Loose Cannon']);
+  });
+});
+
+// --- Riot scraper data (the default card source) ------------------------------------
+
+describe('with Riot scraper data', () => {
+  const riotSample = (file) => JSON.parse(readFileSync(new URL(`../../../samples/riot-scraper/${file}`, import.meta.url), 'utf8'));
+  const riotSets = riotSample('mapped-sets.json');
+  const riotOrder = buildSetOrder(riotSets);
+  const riotCards = riotSample('mapped-cards.json').map((c) => normalizeCard(structuredClone(c), { setOrder: riotOrder }));
+  buildPrintingGroups(riotCards);
+
+  it('orders sets by the source order (no release dates in Riot data)', () => {
+    expect([...riotOrder.keys()]).toEqual(['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD']);
+  });
+
+  it('groups printings by name, including Legends and their Starter printings', () => {
+    const jinx = applyFilters(riotCards, values({ text: { query: 'jinx', nameOnly: true } }));
+    expect(names(jinx)).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel', 'Jinx - Loose Cannon']);
+    const all = values({ text: { query: 'jinx', nameOnly: true }, printings: { showAlt: true, showOver: true, showSig: true, showPromo: true } });
+    expect(applyFilters(riotCards, all).map((c) => c.public_code)).toEqual([
+      'OGN-030/298',
+      'OGN-030a/298',
+      'OGN-202/298',
+      'OGN-202a/298',
+      'OGN-251/298',
+      'OGN-301*/298',
+      'OGN-301/298',
+      'VEN-168/166',
+    ]);
+    const annie = applyFilters(riotCards, values({ text: { query: 'dark child', nameOnly: true } }));
+    expect(names(annie)).toEqual(['Annie - Dark Child (Starter)']);
+  });
+
+  it('uses the standard printing as the default art (Ahri - Confident is RAD-038/167, not RAD-SP1/005)', () => {
+    const ahri = (extra = {}) =>
+      applyFilters(riotCards, values({ text: { query: 'confident', nameOnly: true }, printings: { ...printings.defaultValue(), ...extra } }));
+    expect(ahri().map((c) => c.public_code)).toEqual(['RAD-038/167']);
+    expect(ahri()[0]._n.isBase).toBe(true);
+    expect(ahri({ showAlt: true }).map((c) => c.public_code)).toEqual(['RAD-038/167', 'RAD-SP1/005']);
+  });
+
+  it('printing options change the tiles while a tag filter is active', () => {
+    const jinxTag = (extra = {}) =>
+      applyFilters(riotCards, values({ tag: { values: ['Jinx'], mode: 'any' }, printings: { ...printings.defaultValue(), ...extra } })).length;
+    expect(jinxTag()).toBe(3); // the three base printings
+    expect(jinxTag({ showAlt: true })).toBe(5); // + OGN-030a, OGN-202a
+    expect(jinxTag({ showOver: true })).toBe(6); // + OGN-301*, OGN-301, VEN-168
+    expect(jinxTag({ showSig: true })).toBe(4); // + OGN-301*
+    expect(jinxTag({ showAlt: true, showOver: true, showSig: true })).toBe(8); // every Jinx printing
+  });
+
+  it('domain, type, supertype, stats, keywords and tags work on the new data', () => {
+    const run = (v) => names(applyFilters(riotCards, values(v)));
+    expect(run({ domain: { values: ['Fury', 'Chaos'], mode: 'includes' } })).toEqual(['Jinx - Loose Cannon', 'Annie - Dark Child (Starter)']);
+    expect(run({ domain: { values: ['Chaos'], mode: 'exact' } })).toEqual(['Jinx - Rebel', 'Boots of Swiftness']);
+    expect(run({ type: { values: ['Legend'], mode: 'any' }, text: { query: 'jinx', nameOnly: false } })).toEqual(['Jinx - Loose Cannon']);
+    expect(run({ supertype: { values: ['Champion'], mode: 'any' }, energy: { op: 'gte', n: 5 } })).toEqual(['Jinx - Rebel', 'Annie - Fiery', 'Jax - Unmatched']);
+    expect(run({ keyword: { values: ['Ganking'], mode: 'any' } })).toEqual(['Boots of Swiftness']); // from recovered Gear effect text
+    expect(run({ tag: { values: ['Zaun'], mode: 'any' } })).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel']);
+  });
+
+  it('offers only the printing options the data has (no promo sets in Riot data)', () => {
+    expect(printings.options({ cards: riotCards }).map((o) => o.value)).toEqual(['showAlt', 'showOver', 'showSig']);
   });
 });
