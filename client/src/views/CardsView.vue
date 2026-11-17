@@ -19,6 +19,7 @@ const sort = ref(initial.sort);
 const dir = ref(initial.dir);
 
 watch([filterValues, sort, dir], () => writeUrlState(filterValues, sort.value, dir.value), { deep: true });
+writeUrlState(filterValues, sort.value, dir.value); // normalise the URL on load (drops unknown or old params)
 
 function updateFilter(id, value) {
   filterValues[id] = value;
@@ -36,7 +37,6 @@ const optionsById = computed(() =>
 );
 const visibleCards = computed(() => sortCards(applyFilters(cards.value, filterValues), sort.value, dir.value));
 const chips = computed(() => activeChips(filterValues, optionsById.value));
-const grouped = computed(() => filterValues.printings.group);
 
 const selected = ref(null);
 </script>
@@ -70,7 +70,7 @@ const selected = ref(null);
 
       <div class="toolbar toolbar-secondary">
         <span class="result-count" aria-live="polite">
-          {{ visibleCards.length.toLocaleString() }} {{ grouped ? 'cards' : 'printings' }}
+          {{ visibleCards.length.toLocaleString() }} {{ visibleCards.length === 1 ? 'card' : 'cards' }}
         </span>
         <div class="sort">
           <label for="sort-select">Sort</label>
@@ -94,7 +94,7 @@ const selected = ref(null);
       <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
       <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
 
-      <CardGrid :cards="visibleCards" :show-printing-count="grouped" @select="selected = $event" />
+      <CardGrid :cards="visibleCards" @select="selected = $event" />
     </main>
   </div>
 

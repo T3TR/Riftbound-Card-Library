@@ -1,4 +1,4 @@
-// Might range. Cards without might (null) only drop out while this range is set.
-import { makeRangeFilter } from './helpers.js';
+// Might: =, ≥ or ≤ a number. Cards without might (null) only drop out while this is set.
+import { makeStatFilter } from './helpers.js';
 
-export default makeRangeFilter({ id: 'might', label: 'Might', param: 'might', field: 'might' });
+export default makeStatFilter({ id: 'might', label: 'Might', param: 'might', field: 'might' });

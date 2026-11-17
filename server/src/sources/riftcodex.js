@@ -1,4 +1,6 @@
 // Minimal client for the public Riftcodex API (https://api.riftcodex.com).
+// No longer the default card source (it stopped receiving regular updates); kept so
+// it can be selected with CARD_SOURCE=riftcodex.
 
 export const BASE_URL = 'https://api.riftcodex.com';
 const USER_AGENT = 'riftbound-card-library (personal project)';
@@ -69,4 +71,18 @@ export async function fetchIndexes() {
     await sleep(REQUEST_DELAY_MS);
   }
   return indexes;
+}
+
+/**
+ * Card source interface (see ../sync.js): fetch everything and return it in the
+ * app's internal card shape. Riftcodex already uses that shape.
+ */
+export async function fetchCatalog({ log = console.log } = {}) {
+  log(`Fetching from Riftcodex (${BASE_URL}) ...`);
+  const cards = await fetchAllCards({
+    onPage: (page, pages, total) => log(`  cards page ${page}/${pages} (${total} total)`),
+  });
+  const sets = await fetchAllSets();
+  const indexes = await fetchIndexes();
+  return { cards, sets, indexes, source: { name: 'Riftcodex', url: BASE_URL, fetchedAt: new Date().toISOString() } };
 }

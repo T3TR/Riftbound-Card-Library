@@ -23,6 +23,7 @@ onMounted(() => {
     :active-tab-id="activeTab.id"
     :card-count="cards.length"
     :synced-at="state.meta?.syncedAt"
+    :meta="state.meta"
     :syncing="state.syncing"
     @sync="cardStore.syncNow"
   />

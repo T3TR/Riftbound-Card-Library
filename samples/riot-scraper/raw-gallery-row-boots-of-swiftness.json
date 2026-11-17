@@ -1,0 +1,164 @@
+{
+  "id": "sfd-133-221",
+  "collectorNumber": 133,
+  "name": "Boots of Swiftness",
+  "set": {
+    "label": "Card Set",
+    "value": {
+      "id": "SFD",
+      "label": "Spiritforged"
+    }
+  },
+  "cardType": {
+    "label": "Card Type",
+    "type": [
+      {
+        "id": "gear",
+        "label": "Gear",
+        "icon": {
+          "type": "image",
+          "provider": "sanity",
+          "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/ee2664a6dfe767b7e8b4b08ed04611e019d2c166-64x64.png?accountingTag=RB",
+          "dimensions": {
+            "width": 64,
+            "height": 64,
+            "aspectRatio": 1
+          },
+          "mimeType": "image/png"
+        }
+      }
+    ]
+  },
+  "publicCode": "SFD-133/221",
+  "rarity": {
+    "label": "Rarity",
+    "value": {
+      "id": "uncommon",
+      "label": "Uncommon",
+      "icon": {
+        "type": "image",
+        "provider": "sanity",
+        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/808205a0f070e479107a7655e622fe15a356275b-480x410.png?accountingTag=RB",
+        "dimensions": {
+          "width": 480,
+          "height": 410,
+          "aspectRatio": 1.170731707317073
+        },
+        "colors": {
+          "primary": "#41B4B8",
+          "secondary": "#293331",
+          "label": "#122021"
+        },
+        "mimeType": "image/png"
+      }
+    }
+  },
+  "domain": {
+    "label": "Domain",
+    "values": [
+      {
+        "id": "chaos",
+        "label": "Chaos",
+        "icon": {
+          "type": "image",
+          "provider": "sanity",
+          "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/597ddb82be59e87b467c52bb10204f02c2005d06-64x64.png?accountingTag=RB",
+          "dimensions": {
+            "width": 64,
+            "height": 64,
+            "aspectRatio": 1
+          },
+          "colors": {
+            "primary": "#100B16",
+            "secondary": "#EDD6FF",
+            "label": "#000000"
+          },
+          "mimeType": "image/png"
+        }
+      }
+    ]
+  },
+  "cardImage": {
+    "type": "image",
+    "provider": "sanity",
+    "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a8a8e977f7427227adac69b5d2db07f643d0df09-744x1039.png?accountingTag=RB",
+    "accessibilityText": "Riftbound Gear: Boots of Swiftness. [Equip] [C] ([C]: Attach this to a unit you control.)",
+    "dimensions": {
+      "width": 744,
+      "height": 1039,
+      "aspectRatio": 0.7160731472569779
+    },
+    "colors": {
+      "primary": "#283250",
+      "secondary": "#DCDCF9",
+      "label": "#0A1127"
+    },
+    "mimeType": "image/png"
+  },
+  "effect": {
+    "label": "Effect",
+    "richText": {
+      "type": "html",
+      "body": "<p>[Ganking] (I can move from battlefield to battlefield.)</p>"
+    }
+  },
+  "mightBonus": {
+    "label": "Might Bonus",
+    "value": {
+      "id": 2,
+      "label": "+2",
+      "icon": {
+        "type": "image",
+        "provider": "web",
+        "url": "https://assetcdn.rgpub.io/public/live/riot-shared/player-experiences/riot-glyphs/rb/latest/might.svg"
+      }
+    }
+  },
+  "orientation": "portrait",
+  "illustrator": {
+    "label": "Artist",
+    "values": [
+      {
+        "id": "黯荧岛darkglow",
+        "label": "黯荧岛Dark Glow",
+        "icon": {
+          "type": "image",
+          "provider": "web",
+          "url": "https://assetcdn.rgpub.io/public/live/riot-shared/player-experiences/riot-glyphs/rb/latest/artist.svg"
+        }
+      }
+    ]
+  },
+  "text": {
+    "label": "Ability",
+    "richText": {
+      "type": "html",
+      "body": "<p>[Equip] :rb_rune_chaos: (:rb_rune_chaos:: Attach this to a unit you control.)</p>"
+    }
+  },
+  "energy": {
+    "label": "Energy",
+    "value": {
+      "id": 3,
+      "label": "3"
+    }
+  },
+  "might": {
+    "label": "Might",
+    "value": {
+      "id": 2,
+      "label": "2",
+      "icon": {
+        "type": "image",
+        "provider": "web",
+        "url": "https://assetcdn.rgpub.io/public/live/riot-shared/player-experiences/riot-glyphs/rb/latest/might.svg"
+      }
+    }
+  },
+  "tags": {
+    "label": "Tags",
+    "tags": [
+      "Equipment"
+    ]
+  }
+}
