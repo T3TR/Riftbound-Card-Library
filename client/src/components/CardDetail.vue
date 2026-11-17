@@ -10,9 +10,14 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'select']);
 
+// "Origins · OGN-301*/298 · Signature, Overnumbered"
 const printingLabel = (p) => {
-  const suffix = p.name.match(/\(([^)]*)\)\s*$/)?.[1];
-  return [p.set?.label, p.riftbound_id, suffix].filter(Boolean).join(' · ');
+  const m = p.metadata ?? {};
+  const kinds = [m.alternate_art && 'Alternate art', m.signature && 'Signature', m.overnumbered && 'Overnumbered']
+    .filter(Boolean)
+    .join(', ');
+  const suffix = kinds || p.name.match(/\(([^)]*)\)\s*$/)?.[1];
+  return [p.set?.label, p.public_code ?? p.riftbound_id, suffix].filter(Boolean).join(' · ');
 };
 
 const present = (v) => v !== null && v !== undefined && v !== '';
@@ -36,10 +41,13 @@ const fields = computed(() => {
       label: 'Energy',
       items: [energyGlyph ? { glyph: energyGlyph } : { text: String(attr.energy) }],
     },
-    present(attr.might) && { label: 'Might', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: String(attr.might) }] },
+    // Equip gear: Riot's Might for gear is the bonus the gear gives when attached.
+    present(attr.might_bonus)
+      ? { label: 'Might bonus', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: `+${attr.might_bonus}` }] }
+      : present(attr.might) && { label: 'Might', items: [{ glyph: glyphStore.getGlyph('rb_might'), text: String(attr.might) }] },
     present(attr.power) && { label: 'Power', value: attr.power },
     c.set && { label: 'Set', value: `${c.set.label} (${c.set.set_id})` },
-    present(c.riftbound_id) && { label: 'Number', value: c.riftbound_id },
+    present(c.public_code ?? c.riftbound_id) && { label: 'Number', value: c.public_code ?? c.riftbound_id },
     present(c.media?.artist) && { label: 'Artist', items: [{ glyph: glyphStore.getGlyph('rb_artist'), text: c.media.artist }] },
     c.tags?.length && { label: 'Tags', value: c.tags.join(', ') },
   ].filter(Boolean);

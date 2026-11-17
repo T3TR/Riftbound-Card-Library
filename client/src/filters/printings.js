@@ -35,6 +35,12 @@ export default {
   control: 'printings',
   // Dropdown options: each value is a key of this filter's value object.
   toggles: TOGGLES.map(({ key, label, short }) => ({ value: key, label, short })),
+  // Only the options some printing needs (e.g. no "Show promo sets" without promo printings).
+  options(ctx) {
+    const cards = ctx.cards ?? [];
+    return TOGGLES.map((t) => ({ value: t.key, label: t.label, short: t.short, count: cards.filter((c) => t.test(c._n)).length }))
+      .filter((o) => o.count > 0);
+  },
   // Applies even in its default state: variants are excluded and printings grouped.
   alwaysApply: true,
   defaultValue: () => ({ showAlt: false, showOver: false, showSig: false, showPromo: false }),

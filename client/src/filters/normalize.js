@@ -83,10 +83,15 @@ export function normalizeCard(card, ctx = {}) {
   return card;
 }
 
-/** Map(set_id -> sort index): release date, main sets before promo sets, then id. */
+/**
+ * Map(set_id -> sort index): the source's explicit `order` if it gives one, else
+ * release date, then main sets before promo sets, then id.
+ */
 export function buildSetOrder(sets = []) {
+  const ord = (s) => (Number.isFinite(s.order) ? s.order : Number.MAX_SAFE_INTEGER);
   const sorted = [...sets].sort(
     (a, b) =>
+      ord(a) - ord(b) ||
       (a.published_on ?? '').localeCompare(b.published_on ?? '') ||
       Number(PROMO_SETS.has(a.set_id)) - Number(PROMO_SETS.has(b.set_id)) ||
       a.set_id.localeCompare(b.set_id),

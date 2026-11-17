@@ -261,3 +261,41 @@ describe('sorting', () => {
     expect(names(sortCards(cards))).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel', 'Jinx - Loose Cannon']);
   });
 });
+
+// --- Riot scraper data (the default card source) ------------------------------------
+
+describe('with Riot scraper data', () => {
+  const riotSample = (file) => JSON.parse(readFileSync(new URL(`../../../samples/riot-scraper/${file}`, import.meta.url), 'utf8'));
+  const riotSets = riotSample('mapped-sets.json');
+  const riotOrder = buildSetOrder(riotSets);
+  const riotCards = riotSample('mapped-cards.json').map((c) => normalizeCard(structuredClone(c), { setOrder: riotOrder }));
+  buildPrintingGroups(riotCards);
+
+  it('orders sets by the source order (no release dates in Riot data)', () => {
+    expect([...riotOrder.keys()]).toEqual(['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD']);
+  });
+
+  it('groups printings by name, including Legends and their Starter printings', () => {
+    const jinx = applyFilters(riotCards, values({ text: { query: 'jinx', nameOnly: true } }));
+    expect(names(jinx)).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel', 'Jinx - Loose Cannon']);
+    expect(jinx.map((c) => c._n.groupSize)).toEqual([1, 1, 1]); // variants not eligible by default
+    const all = values({ text: { query: 'jinx', nameOnly: true }, printings: { showAlt: true, showOver: true, showSig: true, showPromo: true } });
+    expect(applyFilters(riotCards, all).map((c) => c._n.groupSize)).toEqual([3, 2, 3]);
+    const annie = applyFilters(riotCards, values({ text: { query: 'dark child', nameOnly: true } }));
+    expect(names(annie)).toEqual(['Annie - Dark Child (Starter)']);
+  });
+
+  it('domain, type, supertype, stats, keywords and tags work on the new data', () => {
+    const run = (v) => names(applyFilters(riotCards, values(v)));
+    expect(run({ domain: { values: ['Fury', 'Chaos'], mode: 'includes' } })).toEqual(['Jinx - Loose Cannon', 'Annie - Dark Child (Starter)']);
+    expect(run({ domain: { values: ['Chaos'], mode: 'exact' } })).toEqual(['Jinx - Rebel', 'Boots of Swiftness']);
+    expect(run({ type: { values: ['Legend'], mode: 'any' }, text: { query: 'jinx', nameOnly: false } })).toEqual(['Jinx - Loose Cannon']);
+    expect(run({ supertype: { values: ['Champion'], mode: 'any' }, energy: { op: 'gte', n: 5 } })).toEqual(['Jinx - Rebel', 'Annie - Fiery']);
+    expect(run({ keyword: { values: ['Ganking'], mode: 'any' } })).toEqual(['Boots of Swiftness']); // from recovered Gear effect text
+    expect(run({ tag: { values: ['Zaun'], mode: 'any' } })).toEqual(['Jinx - Demolitionist', 'Jinx - Rebel']);
+  });
+
+  it('offers only the printing options the data has (no promo sets in Riot data)', () => {
+    expect(printings.options({ cards: riotCards }).map((o) => o.value)).toEqual(['showAlt', 'showOver', 'showSig']);
+  });
+});

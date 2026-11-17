@@ -2,7 +2,9 @@
 
 A personal web app for searching and filtering the Riftbound card database, built with Vue and Node.js.
 
-Card data comes from the public [Riftcodex API](https://api.riftcodex.com/docs) and is cached locally in `data/`.
+Card data comes from Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
+[riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`) and cached
+locally in `data/`.
 
 ## Requirements
 
@@ -11,8 +13,10 @@ Card data comes from the public [Riftcodex API](https://api.riftcodex.com/docs) 
 ## Setup
 
 ```bash
+git clone --recurse-submodules https://github.com/T3TR/Riftbound-Card-Library.git
+# (or, in an existing clone: git submodule update --init)
 npm install
-npm run sync   # download every card from Riftcodex into data/
+npm run sync   # download every card from Riot's card gallery into data/
 npm run dev    # API on http://localhost:3001, app on http://localhost:5173
 ```
 
@@ -25,10 +29,10 @@ If `data/` is missing when the server starts, it syncs automatically.
 | Command         | What it does                                                        |
 | --------------- | ------------------------------------------------------------------- |
 | `npm run dev`   | Runs the Express API and the Vite dev server together               |
-| `npm run sync`  | Re-downloads cards, sets and index lists from Riftcodex into `data/` |
+| `npm run sync`  | Updates the scraper, re-downloads every card from Riot's gallery and rebuilds `data/` |
 | `npm run glyphs:refresh` | Re-downloads every icon from Riot's CDN and updates `shared/glyphs.json` |
 | `npm run build` | Builds the Vue client into `client/dist`                            |
-| `npm test`      | Runs the filter unit tests (Vitest)                                 |
+| `npm test`      | Runs the server (node:test) and client (Vitest) tests               |
 | `npm start`     | Runs the API only; also serves `client/dist` if it has been built   |
 
 ## Project layout
@@ -41,14 +45,42 @@ client/                Vue 3 + Vite frontend
   src/urlState.js      Filter/sort state <-> URL query string
   src/components/      Header, card grid, detail panel
 server/                Express API
-  src/riftcodex.js     Riftcodex API client
-  src/sync.js          Writes data/cards.json, sets.json, indexes.json, meta.json
+  src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
+  src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
+  src/sources/riftcodex.js     Old Riftcodex API client (CARD_SOURCE=riftcodex)
+  src/catalog.js       Builds the index lists (domains, types, ...) from the cards
+  test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
   src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
-samples/riftcodex/     Example API responses, for reference
+vendor/riftbound-card-data/  The scraper (git submodule)
+samples/riot-scraper/  Example scraper output and mapped cards (test fixtures)
+samples/riftcodex/     Example Riftcodex responses, for reference
 ```
+
+## Card data source
+
+`npm run sync`, the **Sync now** button and the server's first start (when `data/` is empty) all run the same refresh:
+
+1. Update the `vendor/riftbound-card-data` submodule to its latest commit (skipped if offline).
+2. Run the scraper's `refresh()` into `data/raw/riot-cards.json`. It pages through Riot's card and set feeds
+   (`content.publishing.riotgames.com`) and refuses to replace the file if the count drops sharply, a set
+   disappears or records conflict. While it downloads, the adapter keeps two fields the scraper drops,
+   Gear `effect` text and `mightBonus`, in `data/raw/riot-extras.json`.
+3. If the download fails, use the last good `data/raw` copy, then the snapshot committed in the submodule.
+   The header then shows "Offline copy from …".
+4. Map everything to the app's card format (`server/src/sources/riot-scraper.js`) and write `data/cards.json`,
+   `sets.json`, `indexes.json` and `meta.json`.
+
+Notes on the data:
+- Legends are named by title in Riot's data ("Loose Cannon"); the adapter adds the champion from the
+  Legend's tags ("Jinx - Loose Cannon").
+- Riot's gallery has no flavour text, no promo sets (PR, OPP, JDG) and no set release dates; sets are ordered
+  by a fixed list (`SET_ORDER`), with new sets last.
+- To use the old Riftcodex API instead, set `CARD_SOURCE=riftcodex` before `npm run sync` or `npm start`.
+
+Example output is in `samples/riot-scraper/`.
 
 ## Card text icons
 
