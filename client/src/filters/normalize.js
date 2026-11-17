@@ -37,9 +37,12 @@ export function printingKey(name = '') {
     .trim();
 }
 
-/** Lower score = better candidate to represent a group of printings. */
+/**
+ * Lower score = better candidate for a card's base printing: standard printings first,
+ * then promos, then special/suffixed codes. Ties: earliest set, lowest collector number.
+ */
 export function printingScore(n) {
-  return (n.isAlt || n.isOver || n.isSig ? 4 : 0) + (n.isPromo ? 2 : 0) + (n.hasSuffix ? 1 : 0);
+  return (n.isAlt || n.isOver || n.isSig ? 4 : 0) + (n.isPromo ? 2 : 0) + (n.hasSuffix || n.isSpecial ? 1 : 0);
 }
 
 /**
@@ -78,6 +81,9 @@ export function normalizeCard(card, ctx = {}) {
     setOrder: ctx.setOrder?.get(setId) ?? Number.MAX_SAFE_INTEGER,
     rarityOrder: RARITY_ORDER.indexOf(cls.rarity) === -1 ? RARITY_ORDER.length : RARITY_ORDER.indexOf(cls.rarity),
   };
+  n.isSpecial = Boolean(meta.special);
+  // Variant printings only appear when their Printings option is on (see printings.js).
+  n.isVariant = n.isAlt || n.isOver || n.isSig || n.isPromo;
   n.printingScore = printingScore(n);
   card._n = n;
   return card;
@@ -108,7 +114,11 @@ export function comparePrintings(a, b) {
   );
 }
 
-/** Map(printingKey -> printings sorted best-first). */
+/**
+ * Map(printingKey -> every printing of that card, best first). Marks each card's
+ * base printing (`_n.isBase`): its standard printing, or, for a card that only
+ * exists as variants, its best variant, so the card never disappears.
+ */
 export function buildPrintingGroups(cards) {
   const groups = new Map();
   for (const card of cards) {
@@ -118,7 +128,10 @@ export function buildPrintingGroups(cards) {
   }
   for (const list of groups.values()) {
     list.sort(comparePrintings);
-    for (const card of list) card._n.printingCount = list.length;
+    list.forEach((card, i) => {
+      card._n.printingCount = list.length;
+      card._n.isBase = i === 0;
+    });
   }
   return groups;
 }

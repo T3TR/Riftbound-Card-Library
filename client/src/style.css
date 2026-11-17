@@ -749,6 +749,18 @@ input {
   font-weight: 600;
 }
 
+.variant-label {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
 /* ---- Detail panel printings ---- */
 .printings h3 {
   margin: 16px 0 8px;
@@ -791,6 +803,15 @@ input {
   display: block;
   color: var(--muted);
   font-size: 0.75rem;
+}
+.base-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .visually-hidden {

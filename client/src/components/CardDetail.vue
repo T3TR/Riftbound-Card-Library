@@ -13,7 +13,11 @@ const emit = defineEmits(['close', 'select']);
 // "Origins · OGN-301*/298 · Signature, Overnumbered"
 const printingLabel = (p) => {
   const m = p.metadata ?? {};
-  const kinds = [m.alternate_art && 'Alternate art', m.signature && 'Signature', m.overnumbered && 'Overnumbered']
+  const kinds = [
+    m.special ? 'Special (SP)' : m.alternate_art && 'Alternate art',
+    m.signature && 'Signature',
+    m.overnumbered && 'Overnumbered',
+  ]
     .filter(Boolean)
     .join(', ');
   const suffix = kinds || p.name.match(/\(([^)]*)\)\s*$/)?.[1];
@@ -94,7 +98,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               >
                 <img :src="p.media?.image_url" alt="" loading="lazy" :class="['printing-thumb', p.orientation]" />
                 <span>
-                  <span class="printing-rarity">{{ p.classification?.rarity }}</span>
+                  <span class="printing-rarity">
+                    {{ p.classification?.rarity }}
+                    <span v-if="p._n?.isBase" class="base-tag">Base</span>
+                  </span>
                   {{ printingLabel(p) }}
                 </span>
               </button>
