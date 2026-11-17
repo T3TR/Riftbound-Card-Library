@@ -1,0 +1,10 @@
+{
+  "sfd-161-221": {
+    "effect": null,
+    "mightBonus": 3
+  },
+  "sfd-133-221": {
+    "effect": "<p>[Ganking] (I can move from battlefield to battlefield.)</p>",
+    "mightBonus": 2
+  }
+}

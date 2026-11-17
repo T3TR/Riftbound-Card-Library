@@ -1,0 +1,863 @@
+[
+  {
+    "id": "ogn-007-298",
+    "name": "Fury Rune",
+    "riftbound_id": "ogn-007-298",
+    "public_code": "OGN-007/298",
+    "collector_number": 7,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Fury"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/12bcd0cde5d9ff4640e82945001e9fef863530f1-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Fury Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": null
+    }
+  },
+  {
+    "id": "ogn-030-298",
+    "name": "Jinx - Demolitionist",
+    "riftbound_id": "ogn-030-298",
+    "public_code": "OGN-030/298",
+    "collector_number": 30,
+    "attributes": {
+      "energy": 3,
+      "might": 4,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Fury"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)<br />[Assault 2] (+2 :rb_might: while I'm an attacker.)<br />When you play me, discard 2.</p>",
+      "plain": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\n[Assault 2] (+2 :rb_might: while I'm an attacker.)\nWhen you play me, discard 2.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/d6cac988aa7798945e550eba6841d3993868c4a4-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Kudos Productions",
+      "artists": [
+        "Kudos Productions"
+      ],
+      "accessibility_text": "Riftbound Unit: Jinx, Demolitionist. [Accelerate] (You may pay [1][C] as an additional cost to have me enter ready.)\n[Assault 2] (+2 [S] while I'm an attacker.)\nWhen you play me, discard 2."
+    },
+    "tags": [
+      "Jinx",
+      "Zaun"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Demolitionist"
+    }
+  },
+  {
+    "id": "ogn-030a-298",
+    "name": "Jinx - Demolitionist",
+    "riftbound_id": "ogn-030a-298",
+    "public_code": "OGN-030a/298",
+    "collector_number": 30,
+    "attributes": {
+      "energy": 3,
+      "might": 4,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Showcase",
+      "domain": [
+        "Fury"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)<br />[Assault 2] (+2 :rb_might: while I'm an attacker.)<br />When you play me, discard 2.</p>",
+      "plain": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\n[Assault 2] (+2 :rb_might: while I'm an attacker.)\nWhen you play me, discard 2.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/60ff1aec7ecb1b11ff89fdb620c6182897a8b402-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "League Splash Team",
+      "artists": [
+        "League Splash Team"
+      ],
+      "accessibility_text": "Riftbound Unit: Jinx, Demolitionist. [Accelerate] (You may pay [1][C] as an additional cost to have me enter ready.)\n[Assault 2] (+2 [S] while I'm an attacker.)\nWhen you play me, discard 2."
+    },
+    "tags": [
+      "Jinx",
+      "Zaun"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": true,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Demolitionist"
+    }
+  },
+  {
+    "id": "ogn-202-298",
+    "name": "Jinx - Rebel",
+    "riftbound_id": "ogn-202-298",
+    "public_code": "OGN-202/298",
+    "collector_number": 202,
+    "attributes": {
+      "energy": 5,
+      "might": 5,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Epic",
+      "domain": [
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>When you discard one or more cards, ready me and give me +1 :rb_might: this turn.</p>",
+      "plain": "When you discard one or more cards, ready me and give me +1 :rb_might: this turn.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a7fe105f40df66525be51bd18e25506945a7b027-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Kudos Productions",
+      "artists": [
+        "Kudos Productions"
+      ],
+      "accessibility_text": "Riftbound Unit: Jinx, Rebel. When you discard one or more cards, ready me and give me +1 [S] this turn."
+    },
+    "tags": [
+      "Jinx",
+      "Zaun"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Rebel"
+    }
+  },
+  {
+    "id": "ogn-202a-298",
+    "name": "Jinx - Rebel",
+    "riftbound_id": "ogn-202a-298",
+    "public_code": "OGN-202a/298",
+    "collector_number": 202,
+    "attributes": {
+      "energy": 5,
+      "might": 5,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Showcase",
+      "domain": [
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>When you discard one or more cards, ready me and give me +1 :rb_might: this turn.</p>",
+      "plain": "When you discard one or more cards, ready me and give me +1 :rb_might: this turn.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/da4c4f96081b4c0e151dba74a0ef6eae338478f0-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "League Splash Team",
+      "artists": [
+        "League Splash Team"
+      ],
+      "accessibility_text": "Riftbound Unit: Jinx, Rebel. When you discard one or more cards, ready me and give me +1 [S] this turn."
+    },
+    "tags": [
+      "Jinx",
+      "Zaun"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": true,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Rebel"
+    }
+  },
+  {
+    "id": "ogn-248-298",
+    "name": "Icathian Rain - Kai'Sa",
+    "riftbound_id": "ogn-248-298",
+    "public_code": "OGN-248/298",
+    "collector_number": 248,
+    "attributes": {
+      "energy": 7,
+      "might": null,
+      "power": 3,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Spell",
+      "supertype": "Signature",
+      "rarity": "Epic",
+      "domain": [
+        "Fury",
+        "Mind"
+      ]
+    },
+    "text": {
+      "rich": "<p>Deal 2 to a unit.<br />Deal 2 to a unit.<br />Deal 2 to a unit.<br />Deal 2 to a unit.<br />Deal 2 to a unit.<br />Deal 2 to a unit.</p>",
+      "plain": "Deal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/8df37f633d3da734f3f2d85808a7cb9eadec1b04-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Kudos Productions",
+      "artists": [
+        "Kudos Productions"
+      ],
+      "accessibility_text": "Riftbound Spell: Icathian Rain. Deal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit.\nDeal 2 to a unit."
+    },
+    "tags": [
+      "Kai'Sa"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Kai'Sa"
+    }
+  },
+  {
+    "id": "ogn-251-298",
+    "name": "Jinx - Loose Cannon",
+    "riftbound_id": "ogn-251-298",
+    "public_code": "OGN-251/298",
+    "collector_number": 251,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": null,
+      "rarity": "Rare",
+      "domain": [
+        "Fury",
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.</p>",
+      "plain": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/f57c14381b126e9f5a7b5bc4913151cb24c14fc3-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Sugar Free",
+      "artists": [
+        "Sugar Free"
+      ],
+      "accessibility_text": "Riftbound Legend: Loose Cannon. At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    "tags": [
+      "Jinx"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": null
+    }
+  },
+  {
+    "id": "ogn-301*-298",
+    "name": "Jinx - Loose Cannon",
+    "riftbound_id": "ogn-301*-298",
+    "public_code": "OGN-301*/298",
+    "collector_number": 301,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": null,
+      "rarity": "Showcase",
+      "domain": [
+        "Fury",
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.</p>",
+      "plain": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/30bed82f66ce9e4eae260d029d92c9d8cb1588ab-1488x2078.png?accountingTag=RB",
+      "width": 1488,
+      "height": 2078,
+      "artist": "Sean Yang",
+      "artists": [
+        "Sean Yang"
+      ],
+      "accessibility_text": "Riftbound Legend: Loose Cannon. At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    "tags": [
+      "Jinx"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": true,
+      "signature": true,
+      "subtitle": null
+    }
+  },
+  {
+    "id": "ogn-301-298",
+    "name": "Jinx - Loose Cannon",
+    "riftbound_id": "ogn-301-298",
+    "public_code": "OGN-301/298",
+    "collector_number": 301,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": null,
+      "rarity": "Showcase",
+      "domain": [
+        "Fury",
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.</p>",
+      "plain": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGN",
+      "label": "Origins"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/8a7dbbed04133926e58843f1d586f51178ef2ebd-1488x2078.png?accountingTag=RB",
+      "width": 1488,
+      "height": 2078,
+      "artist": "Sean Yang",
+      "artists": [
+        "Sean Yang"
+      ],
+      "accessibility_text": "Riftbound Legend: Loose Cannon. At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    "tags": [
+      "Jinx"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": true,
+      "signature": false,
+      "subtitle": null
+    }
+  },
+  {
+    "id": "ogs-001-024",
+    "name": "Annie - Fiery",
+    "riftbound_id": "ogs-001-024",
+    "public_code": "OGS-001/024",
+    "collector_number": 1,
+    "attributes": {
+      "energy": 5,
+      "might": 4,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Epic",
+      "domain": [
+        "Fury"
+      ]
+    },
+    "text": {
+      "rich": "<p>Your spells and abilities deal 1 Bonus Damage. (Each instance of damage they deal is increased by 1.)</p>",
+      "plain": "Your spells and abilities deal 1 Bonus Damage. (Each instance of damage they deal is increased by 1.)",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGS",
+      "label": "Proving Grounds"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/532d75dc36a16eb5954253a77366fcceac7aec62-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Polar Engine Studio",
+      "artists": [
+        "Polar Engine Studio"
+      ],
+      "accessibility_text": "Riftbound Unit: Annie, Fiery. Your spells and abilities deal 1 Bonus Damage. (Each instance of damage they deal is increased by 1.)"
+    },
+    "tags": [
+      "Annie",
+      "Noxus"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Fiery"
+    }
+  },
+  {
+    "id": "ogs-017-024",
+    "name": "Annie - Dark Child (Starter)",
+    "riftbound_id": "ogs-017-024",
+    "public_code": "OGS-017/024",
+    "collector_number": 17,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Fury",
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>At the end of your turn, ready 2 runes.</p>",
+      "plain": "At the end of your turn, ready 2 runes.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGS",
+      "label": "Proving Grounds"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/89963e1d1cffd69c620fb5d6b037f50d5c334463-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Six More Vodka",
+      "artists": [
+        "Six More Vodka"
+      ],
+      "accessibility_text": "Riftbound Legend: Dark Child, Starter. At the end of your turn, ready 2 runes."
+    },
+    "tags": [
+      "Annie"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Starter"
+    }
+  },
+  {
+    "id": "ogs-019-024",
+    "name": "Master Yi - Wuju Bladesman (Starter)",
+    "riftbound_id": "ogs-019-024",
+    "public_code": "OGS-019/024",
+    "collector_number": 19,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Calm",
+        "Body"
+      ]
+    },
+    "text": {
+      "rich": "<p>While a friendly unit defends alone, it gets +2 :rb_might:.</p>",
+      "plain": "While a friendly unit defends alone, it gets +2 :rb_might:.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGS",
+      "label": "Proving Grounds"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/8231ced23eaf22ca3bf62ec8cb86b83a3e222da6-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Grafit Studio/Quy Ho",
+      "artists": [
+        "Grafit Studio/Quy Ho"
+      ],
+      "accessibility_text": "Riftbound Legend: Wuju Bladesman, Starter. While a friendly unit defends alone, it gets +2 [S]."
+    },
+    "tags": [
+      "Master Yi"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Starter"
+    }
+  },
+  {
+    "id": "ogs-021-024",
+    "name": "Lux - Lady of Luminosity (Starter)",
+    "riftbound_id": "ogs-021-024",
+    "public_code": "OGS-021/024",
+    "collector_number": 21,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Mind",
+        "Order"
+      ]
+    },
+    "text": {
+      "rich": "<p>When you play a spell that costs :rb_energy_5: or more, draw 1.</p>",
+      "plain": "When you play a spell that costs :rb_energy_5: or more, draw 1.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGS",
+      "label": "Proving Grounds"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/44885d811b70621b188d9813b2b10b5cff1b81e6-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Grafit Studio/Maki Planas Mata",
+      "artists": [
+        "Grafit Studio/Maki Planas Mata"
+      ],
+      "accessibility_text": "Riftbound Legend: Lady of Luminosity, Starter. When you play a spell that costs [5] or more, draw 1."
+    },
+    "tags": [
+      "Lux"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Starter"
+    }
+  },
+  {
+    "id": "ogs-023-024",
+    "name": "Garen - Might of Demacia (Starter)",
+    "riftbound_id": "ogs-023-024",
+    "public_code": "OGS-023/024",
+    "collector_number": 23,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Legend",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domain": [
+        "Body",
+        "Order"
+      ]
+    },
+    "text": {
+      "rich": "<p>When you conquer, if you have 4+ units at that battlefield, draw 2.</p>",
+      "plain": "When you conquer, if you have 4+ units at that battlefield, draw 2.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "OGS",
+      "label": "Proving Grounds"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/e7185deb46f17770802d06aeddfe3b929afff880-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Six More Vodka",
+      "artists": [
+        "Six More Vodka"
+      ],
+      "accessibility_text": "Riftbound Legend: Might of Demacia, Starter. When you conquer, if you have 4+ units at that battlefield, draw 2."
+    },
+    "tags": [
+      "Garen"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": "Starter"
+    }
+  },
+  {
+    "id": "sfd-133-221",
+    "name": "Boots of Swiftness",
+    "riftbound_id": "sfd-133-221",
+    "public_code": "SFD-133/221",
+    "collector_number": 133,
+    "attributes": {
+      "energy": 3,
+      "might": 2,
+      "power": null,
+      "might_bonus": 2
+    },
+    "classification": {
+      "type": "Gear",
+      "supertype": null,
+      "rarity": "Uncommon",
+      "domain": [
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Equip] :rb_rune_chaos: (:rb_rune_chaos:: Attach this to a unit you control.)</p><p>[Ganking] (I can move from battlefield to battlefield.)</p>",
+      "plain": "[Equip] :rb_rune_chaos: (:rb_rune_chaos:: Attach this to a unit you control.)\n[Ganking] (I can move from battlefield to battlefield.)",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "SFD",
+      "label": "Spiritforged"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a8a8e977f7427227adac69b5d2db07f643d0df09-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "黯荧岛Dark Glow",
+      "artists": [
+        "黯荧岛Dark Glow"
+      ],
+      "accessibility_text": "Riftbound Gear: Boots of Swiftness. [Equip] [C] ([C]: Attach this to a unit you control.)"
+    },
+    "tags": [
+      "Equipment"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": null
+    }
+  },
+  {
+    "id": "sfd-161-221",
+    "name": "B.F. Sword",
+    "riftbound_id": "sfd-161-221",
+    "public_code": "SFD-161/221",
+    "collector_number": 161,
+    "attributes": {
+      "energy": 4,
+      "might": 3,
+      "power": null,
+      "might_bonus": 3
+    },
+    "classification": {
+      "type": "Gear",
+      "supertype": null,
+      "rarity": "Uncommon",
+      "domain": [
+        "Order"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Equip] :rb_rune_order: (:rb_rune_order:: Attach this to a unit you control.)</p>",
+      "plain": "[Equip] :rb_rune_order: (:rb_rune_order:: Attach this to a unit you control.)",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "SFD",
+      "label": "Spiritforged"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/97cd20e414c7282abb18cf7691eb1a5a2435af90-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "黯荧岛Dark Glow",
+      "artists": [
+        "黯荧岛Dark Glow"
+      ],
+      "accessibility_text": "Riftbound Gear: B.F. Sword. [Equip] [C] ([C]: Attach this to a unit you control.)"
+    },
+    "tags": [
+      "Equipment"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "subtitle": null
+    }
+  },
+  {
+    "id": "ven-168-166",
+    "name": "Jinx - Demolitionist",
+    "riftbound_id": "ven-168-166",
+    "public_code": "VEN-168/166",
+    "collector_number": 168,
+    "attributes": {
+      "energy": 3,
+      "might": 4,
+      "power": 1,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Showcase",
+      "domain": [
+        "Fury"
+      ]
+    },
+    "text": {
+      "rich": "<p>[Accelerate]<br />[Assault 2]<br />When you play me, discard 2.</p>",
+      "plain": "[Accelerate]\n[Assault 2]\nWhen you play me, discard 2.",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "VEN",
+      "label": "Vendetta"
+    },
+    "media": {
+      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/3a7304f3c9897967812940838e978e54e251e545-744x1039.png?accountingTag=RB",
+      "width": 744,
+      "height": 1039,
+      "artist": "Grafit Studio",
+      "artists": [
+        "Grafit Studio"
+      ],
+      "accessibility_text": "Riftbound Unit: Jinx, Demolitionist. [Accelerate]\n[Assault 2]\nWhen you play me, discard 2."
+    },
+    "tags": [
+      "Jinx"
+    ],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": true,
+      "signature": false,
+      "subtitle": "Demolitionist"
+    }
+  }
+]
