@@ -1,12 +1,13 @@
 <script setup>
 // The Cards tab: search, filters and the card grid.
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { activeChips, applyFilters, defaultValues, filters } from '../filters/index.js';
 import { sortCards } from '../sorting.js';
 import { readUrlState, writeUrlState } from '../urlState.js';
 import CardGrid from '../components/CardGrid.vue';
-import CardDetail from '../components/CardDetail.vue';
+// The detail panel isn't needed for the first paint: load it the first time a card opens.
+const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 import FilterBar from '../components/FilterBar.vue';
 
 const { state, cards, ctx } = cardStore;
@@ -34,7 +35,27 @@ function clearAll() {
 const optionsById = computed(() =>
   Object.fromEntries(filters.filter((f) => f.options).map((f) => [f.id, f.options(ctx.value)])),
 );
-const visibleCards = computed(() => sortCards(applyFilters(cards.value, filterValues), sort.value, dir.value));
+// Typing filters after a short pause, so a fast typist doesn't re-filter (and re-render
+// up to ~1,100 tiles) on every keystroke. Clearing the search and the Names-only box
+// apply at once.
+const SEARCH_DELAY_MS = 120;
+const appliedText = ref({ ...filterValues.text });
+let searchTimer = null;
+watch(
+  () => [filterValues.text.query, filterValues.text.nameOnly],
+  ([query, nameOnly], [, prevNameOnly]) => {
+    clearTimeout(searchTimer);
+    const now = !query.trim() || nameOnly !== prevNameOnly;
+    const apply = () => (appliedText.value = { query, nameOnly });
+    if (now) apply();
+    else searchTimer = setTimeout(apply, SEARCH_DELAY_MS);
+  },
+);
+// Built without reading filterValues.text, so a keystroke alone doesn't recompute the list.
+const appliedValues = computed(() =>
+  Object.fromEntries(filters.map((f) => [f.id, f.id === 'text' ? appliedText.value : filterValues[f.id]])),
+);
+const visibleCards = computed(() => sortCards(applyFilters(cards.value, appliedValues.value), sort.value, dir.value));
 const chips = computed(() => activeChips(filterValues, optionsById.value));
 
 const selected = ref(null);
