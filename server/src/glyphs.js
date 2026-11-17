@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
-export const GLYPH_MAP_PATH = path.join(ROOT, 'shared/glyphs.json');
+const GLYPH_MAP_PATH = path.join(ROOT, 'shared/glyphs.json');
 export const GLYPH_DIR = path.join(ROOT, 'client/public/glyphs');
 
 const USER_AGENT = 'riftbound-card-library (personal project)';
@@ -73,7 +73,7 @@ function guessEntry(code) {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Distinct :rb_*: codes used in card text. */
-export function codesInCards(cards = []) {
+function codesInCards(cards = []) {
   const codes = new Set();
   for (const card of cards) {
     const text = `${card.text?.rich ?? ''} ${card.text?.plain ?? ''}`;

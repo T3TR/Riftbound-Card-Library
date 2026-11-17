@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
 import { printingCodes } from '../filters/printings.js';
 import { legalityOf } from '../legality.js';
+import { sizedImage } from '../images.js';
 import CardText from './CardText.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -94,7 +95,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 :aria-current="p.id === card.id ? 'true' : undefined"
                 @click="emit('select', p)"
               >
-                <img :src="p.media?.image_url" alt="" loading="lazy" :class="['printing-thumb', p.orientation]" />
+                <img :src="sizedImage(p.media?.image_url, 120)" alt="" loading="lazy" :class="['printing-thumb', p.orientation]" />
                 <span>
                   <span class="printing-rarity">
                     {{ p.classification?.rarity }}
