@@ -1,16 +1,16 @@
 <script setup>
-// Filter bar: a slim row that sticks to the top of the page, with a panel of the
-// remaining filters that drops down over the grid on hover.
+// Filter bar: a slim row that sticks under the header, with a panel of the remaining
+// filters that drops down over the grid.
 //
-//   Always visible: search, the domain runes (+ Includes / Exactly), a "Filters"
+//   Always visible: search, the domain runes (+ Includes/Exactly toggle), a "Filters"
 //   button, the result count, sort, and the active filter chips.
-//   Panel (in registry order): Type, Supertype, Keyword, Tag, Cost and Might, Set,
-//   Rarity, Printings.
+//   Panel (in registry order): Type, Supertype, Keyword, Tag, Energy, Power, Might,
+//   Set, Rarity, Printings.
 //
-// The panel opens when the pointer enters the bar and closes ~300 ms after it leaves,
-// unless a dropdown inside is open or keyboard focus is inside. The Filters button
-// pins it open (keyboard and touch); tapping empty space in the bar does the same.
-// The panel overlays the grid, so opening it never moves the cards.
+// The panel opens while the pointer is over the Filters button or the open panel, and
+// closes ~300 ms after it leaves both, unless a dropdown inside is open or keyboard
+// focus is inside. Clicking (or tapping) Filters pins it open; Escape or a click
+// outside closes it. The panel overlays the grid, so opening it never moves the cards.
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { filters } from '../filters/index.js';
 import { SORTS } from '../sorting.js';
@@ -33,8 +33,6 @@ const emit = defineEmits(['update', 'clear', 'remove', 'update:sort', 'update:di
 const CONTROLS = { dropdown: DropdownControl, icons: IconToggleControl, stat: StatControl, printings: PrintingsControl };
 const domain = filters.find((f) => f.id === 'domain');
 const panelFilters = filters.filter((f) => f.placement !== 'toolbar' && f.id !== 'domain' && CONTROLS[f.control]);
-const statFilters = panelFilters.filter((f) => f.control === 'stat');
-const firstStatId = statFilters[0]?.id;
 const panelActiveCount = computed(() => panelFilters.filter((f) => f.isActive(props.values[f.id])).length);
 
 // --- open / close ------------------------------------------------------------------
@@ -78,9 +76,11 @@ function onFocusIn(e) {
 function onFocusOut() {
   if (!hovered.value) scheduleCheck(0);
 }
-// A dropdown closed by clicking elsewhere: re-check once it has closed.
+// A click outside closes a pinned panel; a dropdown closed that way is re-checked too.
 function onDocPointerDown(e) {
-  if (!root.value?.contains(e.target) && !hovered.value) scheduleCheck(0);
+  if (root.value?.contains(e.target)) return;
+  pinned.value = false;
+  if (!hovered.value) scheduleCheck(0);
 }
 document.addEventListener('pointerdown', onDocPointerDown, true);
 onBeforeUnmount(() => {
@@ -94,10 +94,6 @@ function togglePinned() {
     held.value = false;
     hovered.value = false; // on touch, a tap also counts as "hover"; closing should close
   }
-}
-// Touch: tapping empty space in the bar toggles the panel.
-function onBarClick(e) {
-  if (e.target === e.currentTarget) togglePinned();
 }
 // Escape closes the panel and returns focus to the Filters button. An Escape that just
 // closed a dropdown (it calls preventDefault) leaves the panel open.
@@ -116,13 +112,11 @@ function onKey(e) {
   <div
     ref="root"
     :class="['filter-bar', { expanded }]"
-    @mouseenter="onEnter"
-    @mouseleave="onLeave"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
     @keydown="onKey"
   >
-    <div class="container filter-bar-row" @click="onBarClick">
+    <div class="container filter-bar-row">
       <div class="bar-search">
         <input
           :value="values.text.query"
@@ -156,6 +150,8 @@ function onKey(e) {
         class="filters-toggle"
         aria-controls="filter-panel"
         :aria-expanded="expanded"
+        @mouseenter="onEnter"
+        @mouseleave="onLeave"
         @click="togglePinned"
       >
         {{ pinned ? 'Hide filters' : 'Filters' }}
@@ -193,35 +189,25 @@ function onKey(e) {
       ref="panel"
       class="filter-panel"
       :aria-hidden="!expanded"
+      @mouseenter="expanded && onEnter()"
+      @mouseleave="onLeave"
       :inert="!expanded || undefined"
     >
       <div class="container filter-panel-grid">
-        <template v-for="f in panelFilters" :key="f.id">
-          <section v-if="f.control !== 'stat'" class="filter-section">
-            <h3 class="filter-label">
-              {{ f.label }}
-              <span v-if="f.isActive(values[f.id])" class="active-dot" aria-label="active" />
-            </h3>
-            <component
-              :is="CONTROLS[f.control]"
-              :filter="f"
-              :value="values[f.id]"
-              :options="optionsById[f.id]"
-              @update="emit('update', f.id, $event)"
-            />
-          </section>
-          <section v-else-if="f.id === firstStatId" class="filter-section stat-group" aria-label="Cost and Might">
-            <h3 class="filter-label">Cost and Might</h3>
-            <StatControl
-              v-for="r in statFilters"
-              :key="r.id"
-              :filter="r"
-              :value="values[r.id]"
-              :options="optionsById[r.id]"
-              @update="emit('update', r.id, $event)"
-            />
-          </section>
-        </template>
+        <section v-for="f in panelFilters" :key="f.id" :class="['filter-section', `filter-${f.control}`]">
+          <h3 :id="`filter-label-${f.id}`" class="filter-label">
+            {{ f.label }}
+            <span v-if="f.isActive(values[f.id])" class="active-dot" aria-label="active" />
+          </h3>
+          <component
+            :is="CONTROLS[f.control]"
+            :filter="f"
+            :value="values[f.id]"
+            :options="optionsById[f.id]"
+            :hide-label="f.control === 'stat' || undefined"
+            @update="emit('update', f.id, $event)"
+          />
+        </section>
       </div>
     </div>
   </div>

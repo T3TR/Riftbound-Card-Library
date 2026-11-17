@@ -8,6 +8,7 @@ const props = defineProps({
   filter: { type: Object, required: true },
   value: { type: Object, required: true }, // { op, n }
   options: { type: Object, default: () => ({ min: 0, max: 0 }) }, // { min, max } from the data
+  hideLabel: { type: Boolean, default: false }, // when a widget heading already names the stat
 });
 const emit = defineEmits(['update']);
 
@@ -43,8 +44,8 @@ function onKey(e) {
 </script>
 
 <template>
-  <div class="stat-row">
-    <label class="stat-label" :for="inputId">{{ filter.label }}</label>
+  <div :class="['stat-row', { 'no-label': hideLabel }]">
+    <label v-if="!hideLabel" class="stat-label" :for="inputId">{{ filter.label }}</label>
     <div class="stat-ops" role="group" :aria-label="`${filter.label} comparison`">
       <button
         v-for="o in filter.ops"
@@ -77,6 +78,7 @@ function onKey(e) {
         pattern="[0-9]*"
         autocomplete="off"
         placeholder="Any"
+        :aria-label="hideLabel ? filter.label : undefined"
         :value="value.n ?? ''"
         @input="onInput"
         @keydown="onKey"

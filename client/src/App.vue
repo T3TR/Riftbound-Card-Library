@@ -6,6 +6,7 @@ import { TABS } from './tabs/index.js';
 import { router } from './tabs/router.js';
 import AppHeader from './components/AppHeader.vue';
 import AppFooter from './components/AppFooter.vue';
+import ScrollButtons from './components/ScrollButtons.vue';
 
 const { state, cards } = cardStore;
 const { activeTab } = router;
@@ -25,6 +26,8 @@ onMounted(() => {
   <KeepAlive>
     <component :is="activeTab.component" :key="activeTab.id" />
   </KeepAlive>
+
+  <ScrollButtons />
 
   <AppFooter
     :card-count="cards.length"

@@ -111,16 +111,20 @@ The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/gl
 
 ## Filters
 
-Filters live in a slim bar that sticks to the top of the page. The bar always shows the search box, the domain runes
-(with Includes / Exactly), a **Filters** button, the result count, sort and the active filter chips. Hovering the bar
-drops down a panel over the cards with the rest of the filters, in this order: Type, Supertype, Keyword, Tag,
-Cost and Might, Set, Rarity, Printings. The panel closes about 300 ms after the pointer leaves, unless a dropdown in it is
-open or keyboard focus is inside. The **Filters** button (or tapping empty space in the bar) pins it open, which is how it
-works on touch screens and from the keyboard; Escape closes it.
+The header is one compact row that stays at the top: the title on the left and the tabs to its right. Directly
+under it, a slim filter bar also stays put while you scroll. It shows the search box, the domain runes with an
+**Includes / Exactly** toggle, a **Filters** button, the result count, sort and the active filter chips.
 
-- **Domain:** rune icons you toggle on and off, with Includes / Exactly stacked to their left. Hover or focus an icon to see its name. **Includes** finds cards that have every selected domain, so Fury also finds Fury/Chaos cards. **Exactly** finds cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards.
+Hovering the **Filters** button drops down a panel over the cards with the rest of the filters, in this order:
+Type, Supertype, Keyword, Tag, Energy, Power, Might, Set, Rarity, Printings. You can move the pointer into the
+panel; it closes about 300 ms after the pointer leaves both, unless a dropdown in it is open or keyboard focus is
+inside. Clicking or tapping **Filters** pins it open; Escape or a click outside closes it.
+
+Floating ↑ / ↓ buttons on the right jump to the top or bottom of the page (each hides at its end).
+
+- **Domain:** rune icons you toggle on and off. Hover or focus an icon to see its name. The toggle button next to them switches between **Includes** (cards that have every selected domain, so Fury also finds Fury/Chaos cards) and **Exactly** (cards whose domains are exactly the selected ones, so Fury finds only mono-Fury cards).
 - **Type, Supertype, Keyword, Tag, Set and Rarity:** multi-select dropdowns. Keyword and Tag have a search box. Keyword works like Domain Includes: a card must have every selected keyword.
-- **Cost and Might (Energy, Might, Power):** one row each, with three stacked operator buttons (=, ≥, ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
+- **Energy, Power, Might:** a small widget each, with three stacked operator buttons (=, ≥, ≤) and a number counter (− / +, or type a number). The filter is off while the counter is empty.
 - **Printings:** printings are always grouped, so the grid shows one tile per card with a ×N badge and the detail panel lists every printing. The Printings dropdown (Show alt art (ALT), Show overnumbered (OVN), Show signature (SIG)) adds those variant printings as their own tiles, each tagged with its code; they're hidden by default.
 
 The search box above the grid matches card names, or names and rules text. Results can be sorted by set and number, name, energy, might, power or rarity.

@@ -1,4 +1,5 @@
 :root {
+  --header-h: 52px;
   --bg: #0f1218;
   --surface: #181d26;
   --surface-2: #222937;
@@ -36,32 +37,40 @@ input {
 
 /* Header */
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 13;
+  height: var(--header-h);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 .header-inner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding-block: 12px;
+  align-items: stretch;
+  gap: 28px;
+  height: 100%;
 }
 .app-header h1 {
   margin: 0;
-  font-size: 1.25rem;
+  align-self: center;
+  font-size: 1.1rem;
   color: var(--accent);
+  white-space: nowrap;
 }
 
 /* Header tabs (registered in src/tabs/index.js) */
 .header-tabs {
   display: flex;
+  align-items: stretch;
   gap: 4px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .header-tab {
-  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
   border-bottom: 2px solid transparent;
   color: var(--muted);
   font-size: 0.95rem;
@@ -291,7 +300,7 @@ input {
 /* ---- Filter bar: slim sticky row + hover panel over the grid ---- */
 .filter-bar {
   position: sticky;
-  top: 0;
+  top: var(--header-h);
   z-index: 12;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -316,9 +325,24 @@ input {
 .bar-search .search {
   flex: 1;
 }
-.bar-domain .mode-switch.vertical button {
-  padding: 3px 8px;
-  font-size: 0.75rem;
+.mode-toggle {
+  min-width: 6.2em;
+  padding: 6px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mode-toggle.alt {
+  background: transparent;
+  color: var(--accent);
+}
+.mode-toggle:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 .filter-bar .icon-toggle-control .icon-toggles {
   grid-template-columns: repeat(7, 32px);
@@ -377,7 +401,7 @@ input {
   top: 100%;
   left: 0;
   right: 0;
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - var(--header-h) - 120px);
   overflow-y: auto;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -406,13 +430,7 @@ input {
   gap: 4px 20px;
   padding-block: 12px 16px;
 }
-.filter-panel-grid .stat-group {
-  grid-column: span 2;
-}
 @media (max-width: 520px) {
-  .filter-panel-grid .stat-group {
-    grid-column: auto;
-  }
   .bar-end {
     margin-left: 0;
     width: 100%;
@@ -501,9 +519,12 @@ input {
 .stat-row {
   --stat-h: 54px; /* counter height; each operator button is a third of it */
   display: grid;
-  grid-template-columns: 4.2em 2.2em minmax(0, 1fr) 1.6em;
+  grid-template-columns: 4.2em 2.2em minmax(0, 132px) 1.6em;
   align-items: center;
   gap: 6px;
+}
+.stat-row.no-label {
+  grid-template-columns: 2.2em minmax(0, 132px) 1.6em;
 }
 .stat-label {
   font-size: 0.9rem;
@@ -554,7 +575,7 @@ input {
   border-color: var(--accent);
 }
 .counter-btn {
-  width: 36px;
+  width: 34px;
   flex: none;
   border: 0;
   background: transparent;
@@ -574,6 +595,7 @@ input {
 .counter-value {
   flex: 1;
   min-width: 0;
+  max-width: 64px; /* two digits + "Any" */
   border: 0;
   border-inline: 1px solid var(--border);
   background: transparent;
@@ -939,4 +961,49 @@ input {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Floating scroll buttons: right edge of the card area, above everything */
+.scroll-buttons {
+  position: fixed;
+  right: max(12px, calc((100vw - 1400px) / 2 - 56px));
+  top: calc(var(--header-h) + 76px);
+  bottom: 20px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.scroll-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgb(24 29 38 / 0.92);
+  color: var(--text);
+  font-size: 1.1rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.15s ease;
+}
+.scroll-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.scroll-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Keep the up arrow off the open filter panel (the bar and the buttons are siblings). */
+.filter-bar.expanded ~ .scroll-buttons .scroll-up,
+.scroll-button.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-button {
+    transition: none;
+  }
 }

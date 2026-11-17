@@ -246,7 +246,7 @@ describe('printings', () => {
 describe('registry', () => {
   it('lists filters in the filter bar order', () => {
     expect(filters.map((f) => f.id)).toEqual([
-      'text', 'domain', 'type', 'supertype', 'keyword', 'tag', 'energy', 'might', 'power', 'set', 'rarity', 'printings',
+      'text', 'domain', 'type', 'supertype', 'keyword', 'tag', 'energy', 'power', 'might', 'set', 'rarity', 'printings',
     ]);
   });
 
