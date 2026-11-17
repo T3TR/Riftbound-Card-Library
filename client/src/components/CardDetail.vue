@@ -4,6 +4,8 @@ import { glyphStore } from '../stores/glyphs.js';
 import { printingCodes } from '../filters/printings.js';
 import { legalityOf } from '../legality.js';
 import { sizedImage } from '../images.js';
+import { marketLinks } from '../prices.js';
+import { cardStore } from '../stores/cards.js';
 import CardText from './CardText.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -19,6 +21,14 @@ const printingLabel = (p) => {
   const suffix = codes.length ? codes.join(' · ') : p.name.match(/\(([^)]*)\)\s*$/)?.[1];
   return [p.set?.label, p.public_code ?? p.riftbound_id, suffix].filter(Boolean).join(' · ');
 };
+
+// Market buttons, when prices are on (POKEWALLET_API_KEY set on the server).
+const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
+const markets = computed(() => marketLinks(props.card));
+const pricesDate = computed(() => {
+  const at = cardStore.state.meta?.prices?.fetchedAt;
+  return at ? new Date(at).toLocaleDateString() : null;
+});
 
 const present = (v) => v !== null && v !== undefined && v !== '';
 const legality = computed(() => legalityOf(props.card));
@@ -70,6 +80,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <div class="detail-body">
         <h2>{{ card.name }}</h2>
         <p v-if="legality.banned" class="banned-line">Banned</p>
+        <div v-if="pricesOn" class="market-links">
+          <a
+            v-for="m in markets"
+            :key="m.id"
+            :href="m.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="market-link"
+            :title="m.price ? `${m.label}${m.finish ? ` (${m.finish})` : ''} price - opens ${m.label}` : `Search ${m.label}`"
+          >
+            <img :src="m.logo" alt="" width="20" height="20" />
+            <span class="market-name">{{ m.label }}</span>
+            <span class="market-price">{{ m.price ?? 'Search' }}</span>
+          </a>
+          <p v-if="pricesDate" class="market-note">Prices from PokéWallet, updated {{ pricesDate }}</p>
+        </div>
         <dl class="detail-fields">
           <template v-for="field in fields" :key="field.label">
             <dt>{{ field.label }}</dt>

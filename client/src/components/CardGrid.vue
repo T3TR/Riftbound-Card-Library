@@ -6,6 +6,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { printingCodes } from '../filters/printings.js';
 import { imageSrcset, sizedImage } from '../images.js';
+import { tilePrices } from '../prices.js';
 
 // Tiles are ~160-230px wide (two columns on phones); the browser picks the width.
 const TILE_WIDTHS = [240, 360, 480];
@@ -51,7 +52,7 @@ defineEmits(['select']);
 <template>
   <ul class="card-grid">
     <li v-for="card in shown" :key="card.id">
-      <button type="button" class="card-tile" @click="$emit('select', card)">
+      <button type="button" class="card-tile" :aria-label="card.name" @click="$emit('select', card)">
         <span class="card-img-wrap">
           <img
             :src="sizedImage(card.media?.image_url, 360)"
@@ -71,8 +72,12 @@ defineEmits(['select']);
               ×{{ card._n.groupSize }}
             </span>
           </span>
+          <span v-if="card.price" class="price-labels">
+            <span v-for="p in tilePrices(card)" :key="p.id" class="price-label" :title="`${p.label} price`">
+              <img :src="p.logo" alt="" width="14" height="14" />{{ p.text }}
+            </span>
+          </span>
         </span>
-        <span class="card-name">{{ card.name }}</span>
       </button>
     </li>
   </ul>

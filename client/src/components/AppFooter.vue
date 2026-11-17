@@ -1,5 +1,6 @@
 <script setup>
-// Footer: card data status (printings, last sync, offline note, Sync now) and the Riot credit.
+// Footer: card data status (printings, last sync, offline note, Sync now), the
+// PokéWallet credit (required by its terms when prices are shown) and the Riot credit.
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -31,6 +32,10 @@ const offlineNote = computed(() => {
           {{ syncing ? 'Syncing…' : 'Sync now' }}
         </button>
       </div>
+      <p v-if="meta?.prices?.enabled" class="footer-credit">
+        Card prices: Data by <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a>
+        (TCGplayer and Cardmarket).
+      </p>
       <p class="footer-credit">
         Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot
         Games. Riot Games does not endorse or sponsor this project.
