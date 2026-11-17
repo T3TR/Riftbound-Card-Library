@@ -1,5 +1,6 @@
 // Pure helpers that precompute the fields filters and sorting need, once per card.
 // Everything here is plain JS (no Vue, no DOM) so it can be unit-tested.
+import { legalityOf } from '../legality.js';
 
 export const PROMO_SETS = new Set(['PR', 'OPP', 'JDG']);
 export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'];
@@ -82,6 +83,7 @@ export function normalizeCard(card, ctx = {}) {
     rarityOrder: RARITY_ORDER.indexOf(cls.rarity) === -1 ? RARITY_ORDER.length : RARITY_ORDER.indexOf(cls.rarity),
   };
   n.isSpecial = Boolean(meta.special);
+  n.banned = legalityOf(card, ctx.now).banned; // banned in Standard today (every printing)
   // Variant printings only appear when their Printings option is on (see printings.js).
   n.isVariant = n.isAlt || n.isOver || n.isSig || n.isPromo;
   n.printingScore = printingScore(n);

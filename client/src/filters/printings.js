@@ -5,7 +5,9 @@
 // sets) are hidden unless their "Show" option is on; then each one appears as its own
 // tile next to the base tile. A variant counts if any of its kinds is shown (a
 // signature that is also overnumbered shows with either option).
-// Value: { showAlt, showOver, showSig, showPromo } (booleans, all off by default).
+// "Hide default printings" removes the standard printings, leaving only variants:
+// those whose Show option is on, or every kind of variant if none is on.
+// Value: { showAlt, showOver, showSig, showPromo, hideDefaults } (booleans, all off by default).
 import { comparePrintings } from './normalize.js';
 
 // `code` is the short tag shown on variant tiles and in the printings list.
@@ -15,6 +17,13 @@ const TOGGLES = [
   { key: 'showSig', param: 'sig', code: 'SIG', label: 'Show signature (SIG)', test: (n) => n.isSig },
   { key: 'showPromo', param: 'promo', code: 'PRM', label: 'Show promo sets', test: (n) => n.isPromo },
 ];
+
+const HIDE_DEFAULTS_OPTION = {
+  value: 'hideDefaults',
+  label: 'Hide default printings',
+  short: 'No defaults',
+  title: 'Show only alt art, overnumbered and signature printings. With no Show option selected, all of them show.',
+};
 
 /**
  * Short codes for a printing's variant kinds, e.g. ['SIG', 'OVN'] for a signature
@@ -61,20 +70,29 @@ export default {
   control: 'printings',
   // Dropdown options: each value is a key of this filter's value object.
   // The closed dropdown summarises the selection with the codes ("ALT, SIG").
-  toggles: TOGGLES.map(({ key, label, code }) => ({ value: key, label, short: code })),
+  toggles: [
+    ...TOGGLES.map(({ key, label, code }) => ({ value: key, label, short: code })),
+    HIDE_DEFAULTS_OPTION,
+  ],
   // Only the options some printing needs (e.g. no "Show promo sets" without promo printings).
   options(ctx) {
     const cards = ctx.cards ?? [];
-    return TOGGLES.map((t) => ({ value: t.key, label: t.label, short: t.code, count: cards.filter((c) => t.test(c._n)).length }))
+    const kinds = TOGGLES.map((t) => ({ value: t.key, label: t.label, short: t.code, count: cards.filter((c) => t.test(c._n)).length }))
       .filter((o) => o.count > 0);
+    return kinds.length ? [...kinds, HIDE_DEFAULTS_OPTION] : kinds;
   },
   // Applies even in its default state: variants are hidden and standard printings grouped.
   alwaysApply: true,
-  defaultValue: () => ({ showAlt: false, showOver: false, showSig: false, showPromo: false }),
+  defaultValue: () => ({ showAlt: false, showOver: false, showSig: false, showPromo: false, hideDefaults: false }),
   // "Active" means changed from the default; that is what chips and the URL record.
-  isActive: (value) => Boolean(value) && TOGGLES.some((t) => value[t.key]),
+  isActive: (value) => Boolean(value) && (TOGGLES.some((t) => value[t.key]) || Boolean(value.hideDefaults)),
   test(card, value) {
     const n = card._n;
+    if (value.hideDefaults) {
+      if (!n.isVariant) return false; // standard printings are hidden
+      const anyShown = TOGGLES.some((t) => value[t.key]);
+      return anyShown ? TOGGLES.some((t) => value[t.key] && t.test(n)) : true;
+    }
     if (!n.isVariant || n.isBase) return true; // standard printings, and a variant-only card's base
     return TOGGLES.some((t) => value[t.key] && t.test(n));
   },
@@ -83,17 +101,25 @@ export default {
     return groupPrintings(cards);
   },
   chips(value) {
-    return TOGGLES.filter((t) => value[t.key]).map((t) => ({
+    const chips = TOGGLES.filter((t) => value[t.key]).map((t) => ({
       key: `printings:${t.key}`,
       label: `Showing: ${t.code}`,
       value: { ...value, [t.key]: false },
     }));
+    if (value.hideDefaults) {
+      chips.push({ key: 'printings:hideDefaults', label: 'Hiding: default printings', value: { ...value, hideDefaults: false } });
+    }
+    return chips;
   },
   toQuery(value, params) {
     for (const t of TOGGLES) if (value[t.key]) params.append('show', t.param);
+    if (value.hideDefaults) params.set('hide', 'default');
   },
   fromQuery(params) {
     const shown = new Set(params.getAll('show'));
-    return Object.fromEntries(TOGGLES.map((t) => [t.key, shown.has(t.param)]));
+    return {
+      ...Object.fromEntries(TOGGLES.map((t) => [t.key, shown.has(t.param)])),
+      hideDefaults: params.getAll('hide').includes('default'),
+    };
   },
 };

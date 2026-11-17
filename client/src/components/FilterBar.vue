@@ -7,10 +7,12 @@
 //   Panel (in registry order): Type, Supertype, Keyword, Tag, Energy, Power, Might,
 //   Set, Rarity, Printings.
 //
-// The panel opens while the pointer is over the Filters button or the open panel, and
+// The panel opens while the pointer is over the "Filters" label or the open panel, and
 // closes ~300 ms after it leaves both, unless a dropdown inside is open or keyboard
-// focus is inside. Clicking (or tapping) Filters pins it open; Escape or a click
-// outside closes it. The panel overlays the grid, so opening it never moves the cards.
+// focus is inside. There is no click toggle: keyboard users open it by focusing the
+// label (Tab), touch users by tapping it. Escape or a click outside closes it. The
+// panel overlays the grid, so opening it never moves the cards.
+// Rows: search + domains + Filters, then the active chips, then count + sort.
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { filters } from '../filters/index.js';
 import { SORTS } from '../sorting.js';
@@ -40,9 +42,8 @@ const CLOSE_DELAY_MS = 300;
 const root = ref(null);
 const panel = ref(null);
 const hovered = ref(false);
-const pinned = ref(false);
-const held = ref(false); // a dropdown is open or keyboard focus is in the panel
-const expanded = computed(() => hovered.value || pinned.value || held.value);
+const held = ref(false); // a dropdown is open or keyboard focus is in the label or panel
+const expanded = computed(() => hovered.value || held.value);
 let closeTimer = null;
 
 function shouldHold() {
@@ -50,7 +51,9 @@ function shouldHold() {
   if (!el) return false;
   if (el.querySelector('.msd.open')) return true;
   const active = document.activeElement;
-  return Boolean(active && el.contains(active) && active.matches(':focus-visible'));
+  const onTrigger = active === trigger.value && !closedByEscape;
+  const inside = active && (el.contains(active) || onTrigger);
+  return Boolean(inside && active.matches(':focus-visible'));
 }
 
 function scheduleCheck(delay = CLOSE_DELAY_MS) {
@@ -62,6 +65,7 @@ function scheduleCheck(delay = CLOSE_DELAY_MS) {
 
 function onEnter() {
   clearTimeout(closeTimer);
+  closedByEscape = false;
   hovered.value = true;
 }
 function onLeave() {
@@ -70,17 +74,29 @@ function onLeave() {
   hovered.value = false;
   scheduleCheck();
 }
+// Keyboard: focusing the Filters label (or anything in the panel) opens it.
 function onFocusIn(e) {
-  if (panel.value?.contains(e.target) && e.target.matches(':focus-visible')) held.value = true;
+  const onTrigger = e.target === trigger.value && !closedByEscape;
+  const inPanel = panel.value?.contains(e.target) || onTrigger;
+  if (inPanel && e.target.matches(':focus-visible')) held.value = true;
 }
-function onFocusOut() {
+function onFocusOut(e) {
+  if (e.target === trigger.value) closedByEscape = false; // leaving the label re-arms focus-to-open
   if (!hovered.value) scheduleCheck(0);
 }
-// A click outside closes a pinned panel; a dropdown closed that way is re-checked too.
+// A click outside closes the panel (on touch there is no "leave"); a dropdown closed
+// that way is re-checked too. Clicks in a dropdown's floating list count as inside.
 function onDocPointerDown(e) {
-  if (root.value?.contains(e.target)) return;
-  pinned.value = false;
-  if (!hovered.value) scheduleCheck(0);
+  if (root.value?.contains(e.target) || e.target.closest?.('.msd-floating')) return;
+  hovered.value = false;
+  scheduleCheck(0);
+}
+// Touch: a tap on the Filters label opens the panel, a second tap closes it.
+function onTriggerPointerDown(e) {
+  if (e.pointerType === 'mouse') return;
+  e.preventDefault(); // no emulated mouse/focus events that would fight the toggle
+  hovered.value = !expanded.value;
+  if (!hovered.value) held.value = false;
 }
 document.addEventListener('pointerdown', onDocPointerDown, true);
 onBeforeUnmount(() => {
@@ -88,23 +104,19 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onDocPointerDown, true);
 });
 
-function togglePinned() {
-  pinned.value = !pinned.value;
-  if (!pinned.value) {
-    held.value = false;
-    hovered.value = false; // on touch, a tap also counts as "hover"; closing should close
-  }
-}
-// Escape closes the panel and returns focus to the Filters button. An Escape that just
-// closed a dropdown (it calls preventDefault) leaves the panel open.
-const toggleButton = ref(null);
+// Escape closes the panel; focus returns to the Filters label, which then keeps the
+// panel closed until focus leaves the label or the mouse comes back. An Escape that
+// just closed a dropdown (it calls preventDefault) leaves the panel open.
+const trigger = ref(null);
+let closedByEscape = false;
 function onKey(e) {
   if (e.key !== 'Escape' || e.defaultPrevented || !expanded.value) return;
   const focusWasInPanel = panel.value?.contains(document.activeElement);
-  pinned.value = false;
+  closedByEscape = true;
   held.value = false;
   hovered.value = false;
-  if (focusWasInPanel) toggleButton.value?.focus();
+  clearTimeout(closeTimer);
+  if (focusWasInPanel) trigger.value?.focus();
 }
 </script>
 
@@ -144,54 +156,33 @@ function onKey(e) {
         @update="emit('update', 'domain', $event)"
       />
 
-      <button
-        ref="toggleButton"
-        type="button"
-        class="filters-toggle"
+      <span
+        ref="trigger"
+        class="filters-trigger"
+        tabindex="0"
+        aria-haspopup="true"
         aria-controls="filter-panel"
         :aria-expanded="expanded"
         @mouseenter="onEnter"
         @mouseleave="onLeave"
-        @click="togglePinned"
+        @pointerdown="onTriggerPointerDown"
       >
-        {{ pinned ? 'Hide filters' : 'Filters' }}
+        Filters
         <span v-if="panelActiveCount" class="badge">{{ panelActiveCount }}</span>
         <span aria-hidden="true">{{ expanded ? '▴' : '▾' }}</span>
-      </button>
-
-      <div class="bar-end">
-        <span class="result-count" aria-live="polite">
-          {{ resultCount.toLocaleString() }} {{ resultCount === 1 ? 'card' : 'cards' }}
-        </span>
-        <div class="sort">
-          <label for="sort-select">Sort</label>
-          <select id="sort-select" :value="sort" @change="emit('update:sort', $event.target.value)">
-            <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
-          </select>
-          <button
-            type="button"
-            class="dir-button"
-            :aria-label="dir === 'asc' ? 'Ascending; switch to descending' : 'Descending; switch to ascending'"
-            @click="emit('update:dir', dir === 'asc' ? 'desc' : 'asc')"
-          >
-            {{ dir === 'asc' ? '↑' : '↓' }}
-          </button>
-        </div>
-      </div>
+      </span>
     </div>
 
-    <div v-if="chips.length" class="container filter-bar-chips">
-      <ActiveFilters :chips="chips" @remove="emit('remove', $event)" @clear="emit('clear')" />
-    </div>
-
+    <!-- The panel comes right after the Filters label in the DOM so Tab moves into it;
+         it is absolutely positioned under the whole bar. -->
     <div
       id="filter-panel"
       ref="panel"
       class="filter-panel"
       :aria-hidden="!expanded"
+      :inert="!expanded || undefined"
       @mouseenter="expanded && onEnter()"
       @mouseleave="onLeave"
-      :inert="!expanded || undefined"
     >
       <div class="container filter-panel-grid">
         <section v-for="f in panelFilters" :key="f.id" :class="['filter-section', `filter-${f.control}`]">
@@ -210,5 +201,30 @@ function onKey(e) {
         </section>
       </div>
     </div>
+
+    <div v-if="chips.length" class="container filter-bar-chips">
+      <ActiveFilters :chips="chips" @remove="emit('remove', $event)" @clear="emit('clear')" />
+    </div>
+
+    <div class="container filter-bar-row bar-end">
+      <span class="result-count" aria-live="polite">
+        {{ resultCount.toLocaleString() }} {{ resultCount === 1 ? 'card' : 'cards' }}
+      </span>
+      <div class="sort">
+        <label for="sort-select">Sort</label>
+        <select id="sort-select" :value="sort" @change="emit('update:sort', $event.target.value)">
+          <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </select>
+        <button
+          type="button"
+          class="dir-button"
+          :aria-label="dir === 'asc' ? 'Ascending; switch to descending' : 'Descending; switch to ascending'"
+          @click="emit('update:dir', dir === 'asc' ? 'desc' : 'asc')"
+        >
+          {{ dir === 'asc' ? '↑' : '↓' }}
+        </button>
+      </div>
+    </div>
+
   </div>
 </template>

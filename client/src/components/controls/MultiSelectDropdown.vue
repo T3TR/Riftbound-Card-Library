@@ -4,13 +4,18 @@
 // check marks, plus an optional search box. Keyboard: Enter/Space/ArrowDown opens,
 // arrows move, Enter/Space toggles, Home/End jump, Escape or Tab closes.
 // Clicking outside closes it.
+//
+// The options list is teleported to <body> and positioned (fixed) from the button, so
+// it floats above everything and can extend past its container (the filter panel)
+// without resizing or scrolling it. It opens downwards, or upwards when there is more
+// room above, with its own maximum height and internal scroll.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { glyphStore } from '../../stores/glyphs.js';
 import GlyphIcon from '../GlyphIcon.vue';
 
 const props = defineProps({
   modelValue: { type: Array, required: true },
-  options: { type: Array, default: () => [] }, // [{ value, label, short?, count?, glyphCode? }]
+  options: { type: Array, default: () => [] }, // [{ value, label, short?, title?, count?, glyphCode? }]
   label: { type: String, required: true }, // accessible name, e.g. "Type"
   searchable: { type: Boolean, default: false },
   placeholder: { type: String, default: 'Any' },
@@ -19,12 +24,33 @@ const emit = defineEmits(['update:modelValue']);
 
 const uid = `msd-${Math.random().toString(36).slice(2, 9)}`;
 const root = ref(null);
+const popover = ref(null);
 const button = ref(null);
 const list = ref(null);
 const search = ref(null);
 const open = ref(false);
 const query = ref('');
 const activeIndex = ref(0);
+const popoverStyle = ref({});
+
+const GAP = 4;
+const MAX_HEIGHT = 340;
+function position() {
+  const r = button.value?.getBoundingClientRect();
+  if (!r) return;
+  const below = window.innerHeight - r.bottom - GAP - 8;
+  const above = r.top - GAP - 8;
+  const up = below < 220 && above > below;
+  const maxHeight = Math.max(140, Math.min(MAX_HEIGHT, up ? above : below));
+  const width = Math.max(r.width, 220);
+  const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
+  popoverStyle.value = {
+    left: `${left}px`,
+    width: `${width}px`,
+    maxHeight: `${maxHeight}px`,
+    ...(up ? { bottom: `${window.innerHeight - r.top + GAP}px` } : { top: `${r.bottom + GAP}px` }),
+  };
+}
 
 const selected = computed(() => new Set(props.modelValue));
 // The closed button uses an option's `short` label when it has one.
@@ -59,7 +85,10 @@ async function openPanel() {
   query.value = '';
   const firstSelected = props.options.findIndex((o) => selected.value.has(o.value));
   activeIndex.value = Math.max(0, firstSelected);
+  position();
   document.addEventListener('pointerdown', onOutside, true);
+  window.addEventListener('scroll', position, true); // any scrolling ancestor moves the button
+  window.addEventListener('resize', position);
   await nextTick();
   (search.value ?? list.value)?.focus();
   scrollActiveIntoView();
@@ -68,17 +97,30 @@ async function openPanel() {
 function closePanel({ focusButton = false } = {}) {
   if (!open.value) return;
   open.value = false;
-  document.removeEventListener('pointerdown', onOutside, true);
+  removeListeners();
   if (focusButton) button.value?.focus();
 }
 
-function onOutside(e) {
-  if (!root.value?.contains(e.target)) closePanel();
+function removeListeners() {
+  document.removeEventListener('pointerdown', onOutside, true);
+  window.removeEventListener('scroll', position, true);
+  window.removeEventListener('resize', position);
 }
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, true));
 
+function onOutside(e) {
+  if (!root.value?.contains(e.target) && !popover.value?.contains(e.target)) closePanel();
+}
+onBeforeUnmount(removeListeners);
+
+// Scroll only the options list (scrollIntoView would also scroll the filter panel).
 function scrollActiveIntoView() {
-  nextTick(() => document.getElementById(optionId(activeIndex.value))?.scrollIntoView({ block: 'nearest' }));
+  nextTick(() => {
+    const el = document.getElementById(optionId(activeIndex.value));
+    const box = list.value;
+    if (!el || !box) return;
+    if (el.offsetTop < box.scrollTop) box.scrollTop = el.offsetTop;
+    else if (el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = el.offsetTop + el.offsetHeight - box.clientHeight;
+  });
 }
 
 function move(delta) {
@@ -154,7 +196,8 @@ function onPanelKey(e) {
       <span class="msd-caret" aria-hidden="true">▾</span>
     </button>
 
-    <div v-if="open" class="msd-panel" @keydown="onPanelKey">
+    <Teleport to="body">
+    <div v-if="open" ref="popover" class="msd-panel msd-floating" :style="popoverStyle" @keydown="onPanelKey">
       <input
         v-if="searchable"
         ref="search"
@@ -182,6 +225,7 @@ function onPanelKey(e) {
         <li
           v-for="(o, i) in visibleOptions"
           :id="optionId(i)"
+          :title="o.title"
           :key="o.value"
           role="option"
           :aria-selected="selected.has(o.value)"
@@ -200,5 +244,6 @@ function onPanelKey(e) {
         <button type="button" class="link-button" @click="emit('update:modelValue', [])">Clear selection</button>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>

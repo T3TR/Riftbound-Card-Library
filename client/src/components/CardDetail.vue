@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
 import { printingCodes } from '../filters/printings.js';
+import { legalityOf } from '../legality.js';
 import CardText from './CardText.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -19,6 +20,7 @@ const printingLabel = (p) => {
 };
 
 const present = (v) => v !== null && v !== undefined && v !== '';
+const legality = computed(() => legalityOf(props.card));
 
 // Each field: { label, value } or { label, items: [{ glyph, text }] }
 const fields = computed(() => {
@@ -48,6 +50,7 @@ const fields = computed(() => {
     present(c.public_code ?? c.riftbound_id) && { label: 'Number', value: c.public_code ?? c.riftbound_id },
     present(c.media?.artist) && { label: 'Artist', items: [{ glyph: glyphStore.getGlyph('rb_artist'), text: c.media.artist }] },
     c.tags?.length && { label: 'Tags', value: c.tags.join(', ') },
+    { label: 'Legality', value: legality.value.summary, banned: legality.value.active.length > 0 },
   ].filter(Boolean);
 });
 
@@ -65,6 +68,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <img :src="card.media?.image_url" :alt="card.name" :class="['detail-img', card.orientation]" />
       <div class="detail-body">
         <h2>{{ card.name }}</h2>
+        <p v-if="legality.banned" class="banned-line">Banned</p>
         <dl class="detail-fields">
           <template v-for="field in fields" :key="field.label">
             <dt>{{ field.label }}</dt>
@@ -74,7 +78,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 <span v-if="item.text">{{ item.text }}</span>
               </span>
             </dd>
-            <dd v-else>{{ field.value }}</dd>
+            <dd v-else :class="{ 'banned-text': field.banned }">{{ field.value }}</dd>
           </template>
         </dl>
         <CardText v-if="card.text?.rich || card.text?.plain" :rich="card.text.rich" :plain="card.text.plain" />
