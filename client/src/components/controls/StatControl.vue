@@ -9,6 +9,7 @@ const props = defineProps({
   filter: { type: Object, required: true },
   value: { type: Object, required: true }, // { op, n }
   options: { type: Object, default: () => ({ min: 0, max: 0 }) }, // { min, max } from the data
+  showOps: { type: Boolean, default: true }, // false: just the counter (the operator is fixed by the caller)
 });
 const emit = defineEmits(['update']);
 
@@ -44,8 +45,8 @@ function onKey(e) {
 </script>
 
 <template>
-  <div class="stat-row">
-    <div class="stat-ops" role="group" :aria-label="`${filter.label} comparison`">
+  <div :class="['stat-row', { 'no-ops': !showOps }]">
+    <div v-if="showOps" class="stat-ops" role="group" :aria-label="`${filter.label} comparison`">
       <button
         v-for="o in filter.ops"
         :key="o.value"

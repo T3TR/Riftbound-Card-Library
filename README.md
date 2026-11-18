@@ -225,9 +225,12 @@ The **Collection** page (side nav › Collection, `#/collection`) has no header.
   (Includes / Exactly), how many cards to show (default 10) and which market ranks them.
 - **Pet cards:** your favourites. Drag a card in from the showcase or the collection, drag pets to reorder them, and
   × to remove one. Only collection cards can be pets; removing a card from the collection removes its pet too.
-- **Search and filters** (sticky): **Search** filters the collection by name; **Add** searches every card by name (any
-  printing) so you can add it. Filters: domain, price (TCGplayer, whole dollars, =/≥/≤), quantity (=/≥/≤), set and
-  printing (base, ALT, OVN, SIG). Sort by date added (default), name, price or quantity, either direction.
+- **Search and filters** (sticky on wider screens): **Search** filters the collection by name; **Add** searches every
+  card by name (any printing) so you can add it. Both use the same text, so switching keeps it. Next to the box, how
+  many cards (and printings) the filters show. Filters: every domain, minimum price (TCGplayer, whole dollars),
+  minimum quantity, set and printing (base, ALT, OVN, SIG). Sort by date added (default), name, price or quantity,
+  either direction. The Jump to top / bottom buttons here belong to the collection section: they show while it's on
+  screen and jump to its top and bottom.
 - **The collection:** every printing you own (alternate arts, overnumbered and signature printings included), in the
   order first added, with prices and ×N. − / + change the quantity (− on the last copy removes it), × removes all
   copies (asks first). Click a card for its details.

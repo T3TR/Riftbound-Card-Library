@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import {
+  collectionOptions,
   addPet,
   addToCollection,
   collectionTotals,
@@ -143,5 +144,17 @@ describe('filters and sorting', () => {
     expect(s('price', 'desc')).toEqual(['j-sig', 'a-alt', 'a', 'c', 'm']);
     expect(s('quantity', 'desc')).toEqual(['c', 'a', 'j-sig', 'a-alt', 'm']);
     expect(s('name', 'asc')).toEqual(['a', 'a-alt', 'c', 'j-sig', 'm']);
+  });
+});
+
+describe('filter options', () => {
+  it('lists every domain, owned or not; price and quantity ranges come from the collection', () => {
+    const ctx = { cards, indexes: { domains: ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'] } };
+    // Only Fury cards owned: the domains still come from every card (Fury, Mind, Chaos in these cards)
+    const furyOnly = addToCollection(emptyCollection(), 'a', 1);
+    expect(collectionOptions(furyOnly, lookup, ctx).domain.map((d) => d.value)).toEqual(['Fury', 'Mind', 'Chaos']);
+    const o = collectionOptions(build(), lookup, ctx);
+    expect(o.price).toEqual({ min: 0, max: 900 });
+    expect(o.quantity).toEqual({ min: 1, max: 4 });
   });
 });

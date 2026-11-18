@@ -108,8 +108,9 @@ const mode = ref('search'); // 'search' the collection | 'add' cards to it
 const filters = reactive(defaultFilters());
 const sort = ref('added');
 const dir = ref('asc');
-const priceFilter = { id: 'cprice', label: 'Price', ops: energyFilter.ops };
-const qtyFilter = { id: 'cqty', label: 'Quantity', ops: energyFilter.ops };
+// Price and quantity are minimums ("at least"): counters without the =/≥/≤ buttons
+const priceFilter = { id: 'cprice', label: 'Min price', ops: energyFilter.ops };
+const qtyFilter = { id: 'cqty', label: 'Min quantity', ops: energyFilter.ops };
 const printingFilter = { id: 'cprinting', label: 'Printing', searchable: false };
 const filtersActive = computed(
   () =>
@@ -126,14 +127,15 @@ function clearFilters() {
 
 const items = computed(() => sortCollection(filterCollection(col.value, lookup.value, filters), sort.value, dir.value));
 const gridCards = computed(() => items.value.map((i) => i.card));
+// "12 cards (8 printings)" for what the filters show
+const shownCount = computed(() => ({ cards: items.value.reduce((n, i) => n + i.entry.qty, 0), printings: items.value.length }));
 const unknown = computed(() => col.value.entries.filter((e) => !lookup.value.has(e.id)));
 
-// Add mode: any printing, by name
-const addQuery = ref('');
+// Add mode: any printing, by name (the same text as Search, so switching keeps it)
 const ADD_PAGE = 60;
 const addShown = ref(ADD_PAGE);
 const addResults = computed(() => {
-  const q = addQuery.value.trim().toLowerCase();
+  const q = filters.query.trim().toLowerCase();
   if (q.length < 2) return [];
   return cardStore.cards.value.filter((c) => c._n.name.includes(q) && c._n.supertype !== 'Token');
 });
@@ -241,65 +243,67 @@ const selected = ref(null);
       <p v-else class="pets-empty">Drag cards here</p>
     </section>
 
-    <!-- Search and filters (sticky) -->
+    <!-- The collection section: the sticky search and filters bar, then the grid (the jump buttons work within it) -->
+    <section class="collection-section" aria-label="Your collection">
     <div class="collection-bar">
       <div class="collection-bar-row">
         <div class="segmented" role="group" aria-label="Search or add">
           <button type="button" :class="{ active: mode === 'search' }" :aria-pressed="mode === 'search'" @click="mode = 'search'">Search</button>
           <button type="button" :class="{ active: mode === 'add' }" :aria-pressed="mode === 'add'" @click="mode = 'add'">Add</button>
         </div>
+        <!-- One text for both modes: switching keeps what's typed -->
         <input
-          v-if="mode === 'search'"
           v-model="filters.query"
           type="search"
           class="search"
-          placeholder="Search your collection…"
-          aria-label="Search your collection"
+          :placeholder="mode === 'search' ? 'Search your collection…' : 'Find any card to add…'"
+          :aria-label="mode === 'search' ? 'Search your collection' : 'Find a card to add, by name'"
+          @input="addShown = ADD_PAGE"
         />
-        <input v-else v-model="addQuery" type="search" class="search" placeholder="Find any card to add, by name…" aria-label="Find a card to add" @input="addShown = ADD_PAGE" />
-        <IconToggleControl v-if="mode === 'search'" class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
-      </div>
-      <div v-if="mode === 'search'" class="collection-bar-row collection-filters">
-        <div class="collection-filter">
-          <span class="filter-label">Price ($)</span>
-          <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" @update="filters.price = $event" />
-        </div>
-        <div class="collection-filter">
-          <span class="filter-label">Quantity</span>
-          <StatControl :filter="qtyFilter" :value="filters.quantity" :options="opts.quantity" @update="filters.quantity = $event" />
-        </div>
-        <div class="collection-filter wide">
-          <span class="filter-label">Set</span>
-          <DropdownControl :filter="setFilter" :value="filters.set" :options="opts.set" @update="filters.set = $event" />
-        </div>
-        <div class="collection-filter wide">
-          <span class="filter-label">Printing</span>
-          <DropdownControl :filter="printingFilter" :value="filters.printing" :options="PRINTING_OPTIONS" @update="filters.printing = $event" />
-        </div>
-        <div class="collection-filter">
-          <span class="filter-label">Sort</span>
-          <div class="sort">
-            <select v-model="sort" aria-label="Sort by">
-              <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
-            </select>
-            <button type="button" class="dir-button" :aria-label="dir === 'asc' ? 'Ascending' : 'Descending'" :title="dir === 'asc' ? 'Ascending' : 'Descending'" @click="dir = dir === 'asc' ? 'desc' : 'asc'">
-              {{ dir === 'asc' ? '↑' : '↓' }}
-            </button>
+        <span class="collection-count" role="status">
+          <template v-if="mode === 'search'"><b>{{ shownCount.cards.toLocaleString() }}</b> cards <small>({{ shownCount.printings.toLocaleString() }} printings)</small></template>
+          <template v-else-if="filters.query.trim().length >= 2"><b>{{ addResults.length.toLocaleString() }}</b> printings found</template>
+        </span>
+        <button v-if="mode === 'search' && filtersActive" type="button" class="link-button" @click="clearFilters">Clear</button>
+        <template v-if="mode === 'search'">
+          <IconToggleControl class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
+          <div class="collection-filter">
+            <label class="filter-label" for="stat-cprice">Min price ($)</label>
+            <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" :show-ops="false" @update="filters.price = $event" />
           </div>
-        </div>
-        <div class="collection-filter results-note">
-          <span class="deck-count">{{ items.length.toLocaleString() }} shown</span>
-          <button v-if="filtersActive" type="button" class="link-button" @click="clearFilters">Clear</button>
-        </div>
+          <div class="collection-filter">
+            <label class="filter-label" for="stat-cqty">Min qty</label>
+            <StatControl :filter="qtyFilter" :value="filters.quantity" :options="opts.quantity" :show-ops="false" @update="filters.quantity = $event" />
+          </div>
+          <div class="collection-filter wide">
+            <span class="filter-label">Set</span>
+            <DropdownControl :filter="setFilter" :value="filters.set" :options="opts.set" @update="filters.set = $event" />
+          </div>
+          <div class="collection-filter wide">
+            <span class="filter-label">Printing</span>
+            <DropdownControl :filter="printingFilter" :value="filters.printing" :options="PRINTING_OPTIONS" @update="filters.printing = $event" />
+          </div>
+          <div class="collection-filter sort-end">
+            <span class="filter-label">Sort</span>
+            <div class="sort">
+              <select v-model="sort" aria-label="Sort by">
+                <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
+              </select>
+              <button type="button" class="dir-button" :aria-label="dir === 'asc' ? 'Ascending' : 'Descending'" :title="dir === 'asc' ? 'Ascending' : 'Descending'" @click="dir = dir === 'asc' ? 'desc' : 'asc'">
+                {{ dir === 'asc' ? '↑' : '↓' }}
+              </button>
+            </div>
+          </div>
+        </template>
       </div>
-      <p v-else class="deck-hint">Any printing: click + to add a copy (click again for more). The number shows how many you own.</p>
+      <p v-if="mode === 'add'" class="deck-hint">Any printing: click + to add a copy (click again for more). The number shows how many you own.</p>
     </div>
 
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
 
     <!-- Add mode: results from all cards -->
-    <section v-if="mode === 'add'" class="collection-grid" aria-label="Cards to add">
-      <p v-if="addQuery.trim().length < 2" class="status">Type at least two letters of a card name.</p>
+    <div v-if="mode === 'add'" class="collection-grid" aria-label="Cards to add">
+      <p v-if="filters.query.trim().length < 2" class="status">Type at least two letters of a card name.</p>
       <p v-else-if="!addResults.length" class="status">No cards match.</p>
       <CardGrid v-else :cards="addVisible" :count-of="qty" :count-title="(c) => `${qty(c)} owned`" :add-button="false" @select="selected = $event">
         <template #actions="{ card }">
@@ -308,10 +312,10 @@ const selected = ref(null);
         </template>
       </CardGrid>
       <button v-if="addResults.length > addShown" type="button" class="deck-button more" @click="addShown += ADD_PAGE">Show more ({{ addResults.length - addShown }})</button>
-    </section>
+    </div>
 
     <!-- The collection -->
-    <section v-else class="collection-grid" aria-label="Your collection">
+    <div v-else class="collection-grid">
       <p v-if="collectionStore.state.status === 'loading' && !collectionStore.state.loaded" class="status">Loading your collection…</p>
       <p v-else-if="!col.entries.length" class="status">
         Your collection is empty. Add cards with the + on a card in Cards, or switch the search to
@@ -342,6 +346,7 @@ const selected = ref(null);
           {{ e.id }} ×{{ e.qty }} <button type="button" class="link-button" @click="removeUnknown(e.id)">remove</button>
         </span>
       </div>
+    </div>
     </section>
 
     <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />

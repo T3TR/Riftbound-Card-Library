@@ -779,6 +779,9 @@ input {
   align-items: center;
   gap: 6px;
 }
+.stat-row.no-ops {
+  grid-template-columns: minmax(0, 132px) 1.6em;
+}
 .stat-ops {
   display: flex;
   flex-direction: column;
@@ -2268,14 +2271,37 @@ input {
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
+/* One row, left to right: Search/Add, the search box, the count, the domains, the
+   other filters, and the sort at the far right (wrapping on narrow screens) */
 .collection-bar-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px 14px;
 }
 .collection-bar-row .search {
-  flex: 1 1 260px;
+  flex: 0 1 240px;
+  min-width: 150px;
+}
+.collection-count {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.collection-count b {
+  font-variant-numeric: tabular-nums;
+}
+.collection-count small {
+  color: var(--muted);
+}
+.collection-bar-row > .link-button {
+  align-self: center;
+}
+.collection-bar-row .bar-domain {
+  align-self: center;
+}
+.collection-filter.sort-end {
+  margin-left: auto;
 }
 .collection-bar .icon-toggle-control .icon-toggles {
   grid-template-columns: repeat(7, 32px);
@@ -2289,10 +2315,6 @@ input {
   width: 22px;
   height: 22px;
 }
-.collection-filters {
-  align-items: flex-end;
-  margin-top: 10px;
-}
 .collection-filter {
   display: grid;
   gap: 4px;
@@ -2301,16 +2323,22 @@ input {
   min-width: 180px;
 }
 .collection-filter .stat-row {
-  --stat-h: 40px;
+  --stat-h: 38px;
 }
-.collection-filter.results-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
+.collection-filter .stat-row.no-ops {
+  grid-template-columns: minmax(0, 120px) 1.6em;
+}
+.collection-filter.wide {
+  min-width: 150px;
 }
 .collection-bar .deck-hint {
   margin: 8px 0 0;
+}
+/* On narrow screens the bar wraps to several rows: let it scroll away instead of covering the cards */
+@media (max-width: 760px) {
+  .collection-bar {
+    position: static;
+  }
 }
 /* − qty + × under a collection tile */
 .card-actions {

@@ -184,7 +184,7 @@ export function collectionOptions(c, lookup, ctx) {
   const prices = cards.map((card) => priceOf(card, 'usd')).filter((v) => v !== null);
   const qtys = c.entries.map((e) => e.qty);
   return {
-    domain: domainFilter.options(sub),
+    domain: domainFilter.options(ctx), // every domain, owned or not
     set: setFilter.options(sub),
     price: { min: 0, max: prices.length ? Math.ceil(Math.max(...prices)) : 0 },
     quantity: { min: 1, max: qtys.length ? Math.max(...qtys) : 1 },
