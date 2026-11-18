@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
-import { deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
+import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -170,6 +170,7 @@ app.use('/api/decks', libraryRouter(deckStore()));
 const groupsRouter = libraryRouter(groupStore());
 app.use('/api/groups', groupsRouter);
 app.use('/api/synergies', groupsRouter); // the old path, for pages opened before the update
+app.use('/api/collection', collectionRouter()); // data/collection.json
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

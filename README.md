@@ -45,8 +45,8 @@ client/                Vue 3 + Vite frontend
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
   src/components/      Side nav, footer, filter bar, card grid, detail panel, deck and group builders
-  src/library/         Deck and synergy rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
-  src/views/           The pages: Cards, Library
+  src/library/         Deck, group and collection rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
+  src/views/           The pages: Cards, Collection, Library
   src/nav/tree.js      The side nav's structure, open sections and routes (+ tree.test.js)
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
@@ -57,8 +57,8 @@ server/                Express API
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
-  src/library.js       Saved decks and groups (data/decks/, data/groups/), their routes and the move of older files
-  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/synergies
+  src/library.js       Saved decks, groups and the collection (data/decks/, data/groups/, data/collection.json) and their routes
+  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/groups, /api/collection
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
 vendor/riftbound-card-data/  The scraper (git submodule)
@@ -124,6 +124,7 @@ Inside are accordion menus that open below themselves:
 ```
 RBDB
 Cards                    #/cards
+Collection               #/collection
 Library ▾
   Decks ▾                search · + Add new · the decks       #/library/decks/<id>
   Groups ▾
@@ -213,6 +214,35 @@ synergies when the server starts, after a copy is saved in `data/backup-<date>/`
 Ids are printing ids, so the chosen printing is kept; copies repeat the id, in the order shown. Deck ids are grouped
 by section because the same unit can be the chosen champion or a main-deck card, and any card can be in the
 sideboard. Ids no longer in the card data stay and show as "Unknown card".
+
+## Collection
+
+The **Collection** page (side nav › Collection, `#/collection`) has no header. From the top:
+
+- **My Collection:** the number of cards (copies), the number of different printings, and the collection's value on
+  TCGplayer (market) and Cardmarket (low): each printing's own price × how many you have.
+- **Showcase:** your most valuable printings. The preferences button by its title sets which domains to include
+  (Includes / Exactly), how many cards to show (default 10) and which market ranks them.
+- **Pet cards:** your favourites. Drag a card in from the showcase or the collection, drag pets to reorder them, and
+  × to remove one. Only collection cards can be pets; removing a card from the collection removes its pet too.
+- **Search and filters** (sticky): **Search** filters the collection by name; **Add** searches every card by name (any
+  printing) so you can add it. Filters: domain, price (TCGplayer, whole dollars, =/≥/≤), quantity (=/≥/≤), set and
+  printing (base, ALT, OVN, SIG). Sort by date added (default), name, price or quantity, either direction.
+- **The collection:** every printing you own (alternate arts, overnumbered and signature printings included), in the
+  order first added, with prices and ×N. − / + change the quantity (− on the last copy removes it), × removes all
+  copies (asks first). Click a card for its details.
+
+Cards are added only from the **+** on a card in Cards (Collection: ×1 ×2 ×3 or any amount) and from the Collection
+page's Add search; decks, combos and synergies don't offer it. Adding a printing you already have adds to its quantity
+and keeps its original date. Any number of cards, any quantity.
+
+The collection autosaves to `data/collection.json` (git ignores `data/`), at `/api/collection` (GET, PUT):
+
+```json
+{ "entries": [{ "id": "ogn-030-298", "qty": 3, "addedAt": "2026-11-18T10:00:00.000Z" }],
+  "pets": ["ogn-030-298"],
+  "prefs": { "showcaseCount": 10, "showcaseMarket": "usd", "showcaseDomains": { "values": [], "mode": "includes" } } }
+```
 
 ## Card prices (optional)
 

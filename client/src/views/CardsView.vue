@@ -101,6 +101,6 @@ function added(message) {
     @select="selected = $event"
     @close="selected = null"
   />
-  <AddToLibrary v-if="adding" :card="adding.card" :anchor="adding.el" @close="adding = null" @done="added" />
+  <AddToLibrary v-if="adding" :card="adding.card" :anchor="adding.el" collection @close="adding = null" @done="added" />
   <p v-if="toast" class="toast" role="status">{{ toast }}</p>
 </template>

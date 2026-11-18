@@ -10,9 +10,11 @@ import CardsView from '../views/CardsView.vue';
 
 // Loaded the first time the tab opens, so the Cards tab's first paint stays small.
 const LibraryView = defineAsyncComponent(() => import('../views/LibraryView.vue'));
+const CollectionView = defineAsyncComponent(() => import('../views/CollectionView.vue'));
 
 export const TABS = [
   { id: 'cards', label: 'Cards', component: CardsView },
+  { id: 'collection', label: 'Collection', component: CollectionView },
   { id: 'library', label: 'Library', component: LibraryView },
 ];
 

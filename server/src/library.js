@@ -265,3 +265,88 @@ export function libraryRouter(store) {
   });
   return router;
 }
+
+// --- The collection: one file, data/collection.json -------------------------------------------
+//   { "entries": [{ "id", "qty", "addedAt" }], "pets": [ids], "prefs": { ... } }
+// Entries keep the order they were first added. Any number of cards and any quantity.
+
+export const COLLECTION_FILE = path.join(DATA_DIR, 'collection.json');
+export const COLLECTION_LIMITS = { entries: 50000, qty: 99999, pets: 100, showcase: 50 };
+const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
+
+/** A clean collection from untrusted input (pets not in the collection are dropped). */
+export function validateCollection(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new LibraryError('Expected an object');
+  const list = input.entries ?? [];
+  if (!Array.isArray(list)) throw new LibraryError('entries must be a list');
+  if (list.length > COLLECTION_LIMITS.entries) throw new LibraryError(`At most ${COLLECTION_LIMITS.entries} different printings`);
+  const seen = new Set();
+  const entries = list.map((e) => {
+    if (!e || typeof e !== 'object') throw new LibraryError('Bad entry');
+    if (typeof e.id !== 'string' || !ID_RE.test(e.id)) throw new LibraryError('Bad card id in entries');
+    if (seen.has(e.id)) throw new LibraryError(`${e.id} is listed twice`);
+    seen.add(e.id);
+    if (!Number.isInteger(e.qty) || e.qty < 1 || e.qty > COLLECTION_LIMITS.qty) throw new LibraryError(`Bad quantity for ${e.id}`);
+    if (typeof e.addedAt !== 'string' || e.addedAt.length > 40 || Number.isNaN(Date.parse(e.addedAt))) throw new LibraryError(`Bad date for ${e.id}`);
+    return { id: e.id, qty: e.qty, addedAt: e.addedAt };
+  });
+  const petList = input.pets ?? [];
+  if (!Array.isArray(petList) || petList.length > COLLECTION_LIMITS.pets) throw new LibraryError(`pets: at most ${COLLECTION_LIMITS.pets}`);
+  const pets = [...new Set(petList.filter((id) => typeof id === 'string' && seen.has(id)))];
+  const p = input.prefs && typeof input.prefs === 'object' ? input.prefs : {};
+  const count = Number.isInteger(p.showcaseCount) ? Math.max(1, Math.min(COLLECTION_LIMITS.showcase, p.showcaseCount)) : 10;
+  const d = p.showcaseDomains && typeof p.showcaseDomains === 'object' ? p.showcaseDomains : {};
+  const prefs = {
+    showcaseCount: count,
+    showcaseMarket: p.showcaseMarket === 'eur' ? 'eur' : 'usd',
+    showcaseDomains: {
+      values: Array.isArray(d.values) ? [...new Set(d.values.filter((v) => DOMAINS.includes(v)))] : [],
+      mode: d.mode === 'exact' ? 'exact' : 'includes',
+    },
+  };
+  return { entries, pets, prefs };
+}
+
+export function collectionStore(file = COLLECTION_FILE) {
+  return {
+    async get() {
+      try {
+        const [text, info] = await Promise.all([readFile(file, 'utf8'), stat(file)]);
+        return { ...validateCollection(JSON.parse(text)), updatedAt: info.mtime.toISOString() };
+      } catch (err) {
+        if (err.code === 'ENOENT') return { ...validateCollection({}), updatedAt: null };
+        throw err;
+      }
+    },
+    async put(input) {
+      const clean = validateCollection(input);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(`${file}.tmp`, JSON.stringify(clean), 'utf8');
+      await rename(`${file}.tmp`, file); // swap in only once fully written
+      return this.get();
+    },
+  };
+}
+
+/** /api/collection: GET the collection, PUT a whole new version. */
+export function collectionRouter(store = collectionStore()) {
+  const router = express.Router();
+  router.use(express.json({ limit: '8mb' }));
+  const handle = (fn) => async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      if (err instanceof LibraryError) return res.status(err.status).json({ error: err.message });
+      console.error('Collection request failed:', err);
+      res.status(500).json({ error: 'Collection storage failed' });
+    }
+  };
+  router.get('/', handle(async (req, res) => res.json(await store.get())));
+  router.put('/', handle(async (req, res) => res.json(await store.put(req.body))));
+  router.use((err, req, res, next) => {
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON' });
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Too large' });
+    next(err);
+  });
+  return router;
+}

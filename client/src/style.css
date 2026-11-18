@@ -2111,3 +2111,264 @@ input {
 .deck-count.over {
   color: var(--banned-text);
 }
+
+/* ---- Collection page ---- */
+.collection-page {
+  padding-top: 16px;
+  padding-bottom: 24px;
+}
+.collection-head {
+  margin-bottom: 16px;
+}
+.collection-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+.collection-stat b,
+.collection-stats .deck-total b {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.collection-stat small {
+  color: var(--muted);
+}
+.collection-stats .deck-total {
+  gap: 6px;
+}
+.collection-stats .deck-total b {
+  margin-left: 4px;
+}
+.collection-panel {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.showcase-prefs-wrap {
+  position: relative;
+}
+.showcase-prefs-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.showcase-prefs-button:hover,
+.showcase-prefs-button[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.showcase-prefs {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 12px;
+  width: max-content;
+  max-width: min(360px, 86vw);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
+}
+.prefs-row {
+  display: grid;
+  gap: 6px;
+}
+.prefs-row .counter {
+  width: max-content;
+}
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.segmented button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.segmented button:hover {
+  color: var(--text);
+}
+.segmented button.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+.segmented button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Showcase and grids: a little smaller than the Cards gallery */
+.showcase-grid,
+.collection-grid .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 0;
+}
+.pet-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.pets-empty {
+  display: grid;
+  place-items: center;
+  min-height: 90px;
+  margin: 0;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.collection-panel.pets.drop-ok {
+  outline: 2px dashed #3fb950;
+  outline-offset: 2px;
+}
+.card-cell[draggable='true'] .card-tile {
+  cursor: grab;
+}
+/* The sticky search and filters bar */
+.collection-bar {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  margin: 0 -16px 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.collection-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.collection-bar-row .search {
+  flex: 1 1 260px;
+}
+.collection-bar .icon-toggle-control .icon-toggles {
+  grid-template-columns: repeat(7, 32px);
+  gap: 4px;
+}
+.collection-bar .icon-toggle {
+  width: 32px;
+  height: 32px;
+}
+.collection-bar .icon-toggle img {
+  width: 22px;
+  height: 22px;
+}
+.collection-filters {
+  align-items: flex-end;
+  margin-top: 10px;
+}
+.collection-filter {
+  display: grid;
+  gap: 4px;
+}
+.collection-filter.wide {
+  min-width: 180px;
+}
+.collection-filter .stat-row {
+  --stat-h: 40px;
+}
+.collection-filter.results-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.collection-bar .deck-hint {
+  margin: 8px 0 0;
+}
+/* − qty + × under a collection tile */
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.card-actions .tile-action {
+  background: var(--surface-2);
+}
+.card-actions .tile-action.remove {
+  margin-left: 4px;
+}
+.card-actions .tile-action.add {
+  padding: 0 10px;
+}
+.qty-value {
+  min-width: 2ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.card-actions .owned {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.collection-grid .deck-button.more {
+  margin-top: 12px;
+}
+.collection-unknown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+  font-size: 0.8rem;
+}
+.collection-unknown .deck-note {
+  flex-basis: 100%;
+}
+.unknown-entry {
+  color: var(--muted);
+}
+/* The + menu's custom amount */
+.add-menu-custom {
+  display: flex;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+}
+.add-menu-custom input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
