@@ -55,7 +55,7 @@ function say(text) {
 }
 async function copyList() {
   try {
-    await navigator.clipboard.writeText(`${item.value.name}\n\n${sub.value.text(item.value, lookup.value)}`);
+    await navigator.clipboard.writeText(sub.value.text(item.value, lookup.value)); // the list only, starting with the legend
     say('List copied');
   } catch {
     say("Couldn't copy the list");

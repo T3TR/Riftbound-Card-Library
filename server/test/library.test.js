@@ -33,10 +33,12 @@ test('validateDeck keeps only the name and card ids, and enforces section limits
   assert.deepEqual(validateDeck({ name: 'Empty' }), { name: 'Empty', legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] });
   assert.throws(() => validateDeck({ name: '' }), LibraryError);
   assert.throws(() => validateDeck({ name: 'x', main: 'ogn-001' }), /list of card ids/);
-  assert.throws(() => validateDeck({ name: 'x', main: Array(40).fill('ogn-001-298') }), /at most 39/);
-  assert.throws(() => validateDeck({ name: 'x', battlefields: ['a', 'b', 'c', 'd'] }), /at most 3/);
-  assert.throws(() => validateDeck({ name: 'x', runes: Array(13).fill('a') }), /at most 12/);
-  assert.throws(() => validateDeck({ name: 'x', sideboard: Array(11).fill('a') }), /at most 10/);
+  // Sections may be overfilled while building (flagged in the app), up to a storage cap
+  assert.equal(validateDeck({ name: 'x', main: Array(45).fill('ogn-001-298'), battlefields: ['a', 'b', 'c', 'd'] }).main.length, 45);
+  assert.throws(() => validateDeck({ name: 'x', main: Array(201).fill('ogn-001-298') }), /at most 200/);
+  assert.throws(() => validateDeck({ name: 'x', battlefields: Array(31).fill('a') }), /at most 30/);
+  assert.throws(() => validateDeck({ name: 'x', runes: Array(61).fill('a') }), /at most 60/);
+  assert.throws(() => validateDeck({ name: 'x', sideboard: Array(61).fill('a') }), /at most 60/);
   assert.throws(() => validateDeck({ name: 'x', legend: '../etc/passwd' }), /Bad card id/);
   assert.throws(() => validateDeck({ name: 'x'.repeat(101) }), /longer than/);
 });
@@ -105,7 +107,7 @@ test('HTTP routes for decks and synergies', async () => {
     const updated = await call('PUT', '/decks/new-deck', { ...jinx, name: 'Jinx' });
     assert.equal(updated.body.legend, 'ogn-251-298');
     assert.equal((await call('GET', '/decks/new-deck')).body.champion, 'ogn-030a-298');
-    assert.equal((await call('PUT', '/decks/new-deck', { name: 'x', main: Array(40).fill('a') })).status, 400);
+    assert.equal((await call('PUT', '/decks/new-deck', { name: 'x', main: Array(201).fill('a') })).status, 400);
     assert.equal((await call('PUT', '/decks/new-deck', '{bad json')).status, 400);
     assert.equal((await call('PUT', '/decks/missing', jinx)).status, 404);
     assert.equal((await call('DELETE', '/decks/new-deck')).status, 204);

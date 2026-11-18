@@ -16,7 +16,7 @@ import {
   insertSynergy,
   moveCard,
   placeCard,
-  shiftCard,
+  sectionStatus,
   slotProblem,
   withSections,
 } from './deck.js';
@@ -98,18 +98,23 @@ describe('adding and removing', () => {
     deck = add(deck, rune, { sideboard: true }); // runes always go to the runes
     expect(deck.runes).toEqual(['rune', 'rune']);
   });
-  it('enforces section limits and replaces the legend', () => {
+  it('lets sections go past their size (flagged as over), and replaces the legend', () => {
     let deck = emptyDeck();
-    for (const b of battlefields.slice(0, 3)) deck = add(deck, b);
-    expect(addCard(deck, battlefields[3], lookup).error).toMatch(/Battlefields is full/);
-    for (let i = 0; i < 39; i++) deck = { ...deck, main: [...deck.main, 'unit'] };
-    expect(addCard(deck, unit, lookup).error).toMatch(/Main deck is full \(39\)/);
-    for (let i = 0; i < 12; i++) deck = add(deck, rune);
-    expect(addCard(deck, rune, lookup).error).toMatch(/Runes is full \(12\)/);
-    for (let i = 0; i < 10; i++) deck = add(deck, unit, { sideboard: true });
-    expect(addCard(deck, unit, lookup, { sideboard: true }).error).toMatch(/Sideboard is full \(10\)/);
+    for (const b of battlefields) deck = add(deck, b); // 4 of 3
+    for (let i = 0; i < 40; i++) deck = add(deck, unit); // 40 of 39
+    for (let i = 0; i < 13; i++) deck = add(deck, rune); // 13 of 12
+    for (let i = 0; i < 11; i++) deck = add(deck, unit, { sideboard: true }); // 11 of 10
+    expect([deck.battlefields.length, deck.main.length, deck.runes.length, deck.sideboard.length]).toEqual([4, 40, 13, 11]);
     deck = add(deck, legend);
     expect(add(deck, legend).legend).toBe('legend');
+    expect(sectionStatus(deck)).toEqual([
+      { section: 'champion', label: 'Champion', count: 0, limit: 1, state: 'short' },
+      { section: 'battlefields', label: 'Battlefields', count: 4, limit: 3, state: 'over' },
+      { section: 'runes', label: 'Runes', count: 13, limit: 12, state: 'over' },
+      { section: 'main', label: 'Main deck', count: 40, limit: 39, state: 'over' },
+      { section: 'sideboard', label: 'Sideboard', count: 11, limit: 10, state: 'over' },
+    ]);
+    expect(sectionStatus({ ...emptyDeck(), legend: 'legend', champion: 'champ', battlefields: ['bf1', 'bf2', 'bf3'], runes: Array(12).fill('rune'), main: Array(39).fill('unit') })).toEqual([]);
   });
   it('removes one copy, and swaps printings', () => {
     let deck = { ...emptyDeck(), champion: 'champ', main: ['champ', 'unit', 'champ'] };
@@ -191,14 +196,14 @@ describe('drag and drop', () => {
     expect(slotProblem(legend, 'main', base, lookup)).toBe('Legends have their own slot');
     expect(slotProblem(unit, 'champion', base, lookup)).toBe('Only a champion unit goes in the champion slot');
   });
-  it('drops a search result at a position, refusing the wrong slot or a full one', () => {
+  it('drops a search result at a position, refusing the wrong slot', () => {
     expect(placeCard(base, colorless, 'main', 1, lookup).deck.main).toEqual(['unit', 'unit', 'gear', 'champ', 'sig']);
     expect(placeCard(base, unit, 'main', 3, lookup).deck.main).toEqual(['unit', 'unit', 'unit', 'champ', 'sig']); // joins its tile
     expect(placeCard(base, battlefields[2], 'battlefields', 0, lookup).deck.battlefields).toEqual(['bf3', 'bf1', 'bf2']);
     expect(placeCard(base, battlefields[2], 'main', 0, lookup).error).toBe('Battlefields have their own slots');
     expect(placeCard(base, unit, 'champion', 0, lookup).error).toMatch(/champion unit/);
     const full = { ...base, battlefields: ['bf1', 'bf2', 'bf3'] };
-    expect(placeCard(full, battlefields[3], 'battlefields', 0, lookup).error).toBe('Battlefields is full (3)');
+    expect(placeCard(full, battlefields[3], 'battlefields', 0, lookup).deck.battlefields).toEqual(['bf4', 'bf1', 'bf2', 'bf3']); // over 3: allowed, flagged
   });
   it('reorders within a section and moves one copy between sections', () => {
     expect(moveCard(base, { section: 'main', id: 'sig' }, { section: 'main', index: 0 }, lookup).deck.main).toEqual(['sig', 'unit', 'unit', 'champ']);
@@ -211,12 +216,6 @@ describe('drag and drop', () => {
     expect([champion.champion, champion.main]).toEqual(['champ', ['unit', 'unit', 'sig']]);
     expect(moveCard(base, { section: 'main', id: 'unit' }, { section: 'runes', index: 0 }, lookup).error).toBe('Only runes go here');
     expect(moveCard({ ...base, champion: 'champ' }, { section: 'main', id: 'champ' }, { section: 'champion', index: 0 }, lookup).error).toMatch(/Remove the current champion/);
-  });
-  it('moves a tile left or right (keyboard and touch)', () => {
-    expect(shiftCard(base, 'main', 'champ', 1, -1).main).toEqual(['champ', 'unit', 'unit', 'sig']);
-    expect(shiftCard(base, 'main', 'unit', 0, 1).main).toEqual(['champ', 'unit', 'unit', 'sig']);
-    expect(shiftCard(base, 'battlefields', 'bf1', 0, 1).battlefields).toEqual(['bf2', 'bf1']);
-    expect(shiftCard(base, 'main', 'sig', 2, 1).main).toEqual(base.main); // already last
   });
 });
 
@@ -232,11 +231,11 @@ describe('adding a synergy', () => {
     expect(r.skipped).toEqual({ 'battlefield already in the deck': 3, 'legend already in the deck': 2 });
     expect(insertSummary(r)).toBe('Added 7, skipped 5: battlefield already in the deck (3), legend already in the deck (2)');
   });
-  it('reports a full main deck', () => {
+  it('adds past the main deck size (it is flagged, not refused)', () => {
     const deck = { ...emptyDeck(), main: Array(38).fill('gear') };
     const r = insertSynergy(deck, ['unit'], 3, lookup);
-    expect(r.deck.main.length).toBe(39);
-    expect(insertSummary(r)).toBe('Added 1, skipped 2: main deck is full (39)');
+    expect(r.deck.main.length).toBe(41);
+    expect(insertSummary(r)).toBe('Added 3');
   });
   it('old decks without runes get every section', () => {
     expect(withSections({ name: 'Old', main: ['unit'] })).toEqual({ ...emptyDeck('Old'), main: ['unit'] });

@@ -118,12 +118,15 @@ printings are covered.
 The Library has a subheader (sticky and scaled like the Cards filter bar) with two sub-tabs, **Decks** and
 **Synergies** (`#/library/decks`, `#/library/synergies`; the old `#/decks` link still works). Next to them: a picker
 for the saved decks or synergies, **New**, and the open one's name with a **☰** menu (hover or click): Copy list,
-Rename, Delete (asks first).
+Rename, Delete (asks first). Copy list copies just the list, starting with the legend.
 
 ### Decks
 
 - Layout: legend, champion and the energy curve on top; the 12 runes and 3 battlefields below; then the 39-card
   main deck and the 10-card sideboard.
+- Section sizes are targets, not limits: you can overfill the battlefields, runes, main deck and sideboard and cut
+  later. An over-full section gets a red count and flag, and the summary at the top lists it with the rule
+  warnings; sections that are still short show in a muted "Incomplete" line.
 - The **energy curve** stacks the main deck plus the champion by energy cost (0-12; higher costs join 12+) and by
   domain, in Riot's rune colours. A dual-domain card counts once, as a striped segment. Hover a segment for its
   cards.
@@ -131,14 +134,13 @@ Rename, Delete (asks first).
   Colorless cards) are offered.
 - Click a result to add it where it belongs (a matching champion unit fills the empty champion slot; Shift+click or
   **SB** adds to the sideboard), or **drag** it onto a slot. Cards in the deck can be dragged to reorder them within
-  the battlefields, runes, main deck and sideboard, or between sections (one copy moves). ◀ ▶ buttons (shown on hover
-  and keyboard focus, always on touch screens) reorder without dragging. Dragging a deck card back onto the search
-  removes it.
+  the battlefields, runes, main deck and sideboard, or between sections (one copy moves). Dragging a deck card back
+  onto the search removes it.
 - Drops follow the slot rules: legends only in the legend slot, only a champion unit matching the legend in the
   champion slot, battlefields and runes only in their own slots, and none of those in the main deck or sideboard.
-  Full sections refuse more. While dragging, the target turns green or red, and red shows the reason.
+  While dragging, the target turns green or red, and red shows the reason.
 - **+ Add synergy** inserts every card of a saved synergy ×1, ×2 or ×3, each where a click would put it. A second
-  legend or a repeated battlefield is skipped, as is anything that doesn't fit, with a short summary.
+  legend or a repeated battlefield is skipped, with a short summary.
 - Other rules show as warnings: more than 3 copies of a card across the champion and main deck, a champion not
   matching the legend, cards or runes outside the legend's domains, another champion's signature cards, repeated
   battlefields, banned cards, and cards in a section they don't belong in.

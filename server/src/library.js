@@ -17,7 +17,9 @@ const DATA_DIR = path.resolve(__dirname, '../../data');
 export const DECKS_DIR = path.join(DATA_DIR, 'decks');
 export const SYNERGIES_DIR = path.join(DATA_DIR, 'synergies');
 
-export const DECK_LIMITS = { battlefields: 3, runes: 12, main: 39, sideboard: 10 };
+// Storage limits, well above the deck sizes (3 battlefields, 12 runes, 39 main, 10
+// sideboard): sections can be overfilled while building, then cut.
+export const DECK_LIMITS = { battlefields: 30, runes: 60, main: 200, sideboard: 60 };
 export const SYNERGY_LIMIT = 60;
 const ID_RE = /^[a-z0-9][a-z0-9*-]{0,63}$/i; // card ids, e.g. "ogn-301*-298"
 const FILE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/; // file names: slugs only

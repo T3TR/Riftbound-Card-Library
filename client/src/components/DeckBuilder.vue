@@ -4,9 +4,11 @@
 //
 // Cards can be clicked in (they go where they belong), dragged from the search onto a
 // slot, or dragged within and between sections to reorder; drops follow the slot rules
-// (deck.js) and the target highlights green or red while hovering. ◀ ▶ buttons on each
-// tile reorder without a mouse. Dragging a deck card back onto the search removes it.
-// Above the battlefields, the energy curve of the main deck and champion.
+// (deck.js) and the target highlights green or red while hovering. Dragging a deck card
+// back onto the search removes it. Sections can go past their size, to make adding and
+// cutting easy; an over-full section gets a red flag, and the summary at the top lists
+// it with the rule warnings (short sections are listed there too, muted). Beside the
+// legend and champion, the energy curve of the main deck and champion.
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, synergyStore } from '../stores/library.js';
@@ -26,7 +28,7 @@ import {
   placeCard,
   removeCard,
   replacePrinting,
-  shiftCard,
+  sectionStatus,
   slotProblem,
 } from '../library/deck.js';
 import { dragging, endDrag, startDrag } from '../library/drag.js';
@@ -34,6 +36,7 @@ import { formatEur, formatUsd } from '../prices.js';
 import CardSearch from './CardSearch.vue';
 import DeckCurve from './DeckCurve.vue';
 import DeckTile from './DeckTile.vue';
+import FlagIcon from './FlagIcon.vue';
 const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 
 const props = defineProps({
@@ -71,7 +74,6 @@ function addCopy(section, id) {
   if (card) apply(placeCard(deck.value, card, section, Infinity, props.lookup));
 }
 const remove = (section, id, index) => update(removeCard(deck.value, section, id, index));
-const shift = (section, id, index, delta) => update(shiftCard(deck.value, section, id, index, delta));
 
 // --- drag and drop -----------------------------------------------------------------------------
 const over = ref(null); // { section, ok, reason }
@@ -87,8 +89,7 @@ function dropCheck(section) {
   if (SINGLE.has(section)) {
     return d.from === 'search' || !deck.value[section] ? { ok: true } : { ok: false, reason: `Remove the current ${LABEL[section].toLowerCase()} first` };
   }
-  if (slot(section).length >= LIMIT[section]) return { ok: false, reason: `${LABEL[section]} is full (${LIMIT[section]})` };
-  return { ok: true };
+  return { ok: true }; // sections may go past their size (flagged)
 }
 function onOver(section, e) {
   const r = dropCheck(section);
@@ -154,6 +155,20 @@ async function addSynergy(id, times) {
 // --- totals, warnings, list -----------------------------------------------------------------
 const totals = computed(() => (deck.value ? deckTotals(deck.value, props.lookup) : null));
 const warnings = computed(() => (deck.value ? deckWarnings(deck.value, props.lookup) : []));
+const sizes = computed(() => (deck.value ? sectionStatus(deck.value) : []));
+const status = (section) => sizes.value.find((x) => x.section === section)?.state ?? 'ok';
+const overTitle = (section) => {
+  const x = sizes.value.find((y) => y.section === section);
+  return `${x.label} has ${x.count}; it should have ${x.limit}`;
+};
+// Red: over-full sections, then the rule warnings. Muted: what's still missing.
+const problems = computed(() => [
+  ...sizes.value.filter((x) => x.state === 'over').map((x) => `${x.label} has ${x.count}/${x.limit}`),
+  ...warnings.value,
+]);
+const shorts = computed(() =>
+  sizes.value.filter((x) => x.state === 'short').map((x) => (x.limit === 1 ? `no ${x.label.toLowerCase()}` : `${x.label} ${x.count}/${x.limit}`)),
+);
 const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : []));
 </script>
 
@@ -188,99 +203,91 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         </div>
       </div>
 
-      <ul v-if="warnings.length" class="deck-warnings">
-        <li v-for="w in warnings" :key="w">{{ w }}</li>
-      </ul>
+      <!-- Problems first: sections over their size and rule warnings in red, short sections muted -->
+      <div v-if="problems.length || shorts.length" class="deck-summary">
+        <ul v-if="problems.length" class="deck-warnings">
+          <li v-for="p in problems" :key="p"><FlagIcon />{{ p }}</li>
+        </ul>
+        <p v-if="shorts.length" class="deck-incomplete">Incomplete: {{ shorts.join(' · ') }}</p>
+      </div>
 
       <div class="deck-top">
-        <!-- Legend and champion: one slot each -->
-        <div
-          v-for="section in ['legend', 'champion']"
-          :key="section"
-          :class="['deck-section', 'drop-zone', `area-${section}`, dropClass(section)]"
-          @dragover="onOver(section, $event)"
-          @dragleave="onLeave(section, $event)"
-          @drop="onDrop(section, 0, $event)"
-        >
-          <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
-          <div class="deck-slots">
-            <DeckTile
-              v-if="deck[section]"
-              :card="lookup.get(deck[section])"
-              :id="deck[section]"
-              draggable="true"
-              @dragstart="dragTile($event, section, deck[section], 0)"
-              @dragend="onDragEnd"
-              @open="openDetail(lookup.get(deck[section]), section)"
+        <!-- Row 1: legend and champion (one slot each), and the energy curve at the same height -->
+        <div class="deck-row deck-row-1">
+          <div class="deck-pair">
+            <div
+              v-for="section in ['legend', 'champion']"
+              :key="section"
+              :class="['deck-section', 'drop-zone', dropClass(section)]"
+              @dragover="onOver(section, $event)"
+              @dragleave="onLeave(section, $event)"
+              @drop="onDrop(section, 0, $event)"
             >
-              <button type="button" class="tile-action" title="Remove" @click="remove(section, deck[section])">×</button>
-            </DeckTile>
-            <div v-else class="deck-empty">{{ section === 'legend' ? 'Legend' : 'Champion unit' }}</div>
+              <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
+              <div class="deck-slots">
+                <DeckTile
+                  v-if="deck[section]"
+                  :card="lookup.get(deck[section])"
+                  :id="deck[section]"
+                  draggable="true"
+                  @dragstart="dragTile($event, section, deck[section], 0)"
+                  @dragend="onDragEnd"
+                  @open="openDetail(lookup.get(deck[section]), section)"
+                >
+                  <button type="button" class="tile-action" title="Remove" @click="remove(section, deck[section])">×</button>
+                </DeckTile>
+                <div v-else class="deck-empty">{{ section === 'legend' ? 'Legend' : 'Champion unit' }}</div>
+              </div>
+              <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
+            </div>
           </div>
-          <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
+          <DeckCurve :deck="deck" :lookup="lookup" />
         </div>
 
-        <!-- The energy curve, above the battlefields -->
-        <DeckCurve class="area-curve" :deck="deck" :lookup="lookup" />
-
-        <!-- Runes (below the legend and champion), then the battlefields -->
+        <!-- Row 2: runes, then battlefields -->
+        <div class="deck-row deck-row-2">
           <div
-            :class="['deck-section', 'battlefields', 'area-battlefields', 'drop-zone', dropClass('battlefields')]"
-            @dragover="onOver('battlefields', $event)"
-            @dragleave="onLeave('battlefields', $event)"
-            @drop="onDrop('battlefields', Infinity, $event)"
+            v-for="section in ['runes', 'battlefields']"
+            :key="section"
+            :class="['deck-section', section, 'drop-zone', dropClass(section)]"
+            :style="section === 'runes' ? { '--rune-cols': Math.max(1, tiles('runes').length + (empties('runes') ? 1 : 0)) } : null"
+            @dragover="onOver(section, $event)"
+            @dragleave="onLeave(section, $event)"
+            @drop="onDrop(section, Infinity, $event)"
           >
-            <h3>Battlefields <span class="deck-count">{{ slot('battlefields').length }}/3</span></h3>
+            <h3>
+              {{ LABEL[section] }}
+              <span :class="['deck-count', { over: status(section) === 'over' }]">{{ slot(section).length }}/{{ LIMIT[section] }}</span>
+              <FlagIcon v-if="status(section) === 'over'" :title="overTitle(section)" />
+            </h3>
             <div class="deck-slots">
               <DeckTile
-                v-for="(t, i) in tiles('battlefields')"
-                :key="`${t.id}-${i}`"
-                :card="lookup.get(t.id)"
-                :id="t.id"
-                draggable="true"
-                @dragstart="dragTile($event, 'battlefields', t.id, i)"
-                @dragend="onDragEnd"
-                @dragover="onOver('battlefields', $event)"
-                @drop="onDrop('battlefields', i, $event)"
-                @open="openDetail(lookup.get(t.id), 'battlefields')"
-              >
-                <button type="button" class="tile-action move" title="Move left" :disabled="i === 0" @click="shift('battlefields', t.id, i, -1)">◀</button>
-                <button type="button" class="tile-action move" title="Move right" :disabled="i === slot('battlefields').length - 1" @click="shift('battlefields', t.id, i, 1)">▶</button>
-                <button type="button" class="tile-action" title="Remove" @click="remove('battlefields', t.id, i)">×</button>
-              </DeckTile>
-              <div v-for="n in empties('battlefields')" :key="`empty-${n}`" class="deck-empty">Battlefield</div>
-            </div>
-            <p v-if="over?.section === 'battlefields' && over.reason" class="drop-reason">{{ over.reason }}</p>
-          </div>
-
-          <div
-            :class="['deck-section', 'runes', 'area-runes', 'drop-zone', dropClass('runes')]"
-            @dragover="onOver('runes', $event)"
-            @dragleave="onLeave('runes', $event)"
-            @drop="onDrop('runes', Infinity, $event)"
-          >
-            <h3>Runes <span class="deck-count">{{ slot('runes').length }}/12</span></h3>
-            <div class="deck-slots">
-              <DeckTile
-                v-for="(t, i) in tiles('runes')"
-                :key="t.id"
+                v-for="(t, i) in tiles(section)"
+                :key="section === 'runes' ? t.id : `${t.id}-${i}`"
                 :card="lookup.get(t.id)"
                 :id="t.id"
                 :qty="t.qty"
                 draggable="true"
-                @dragstart="dragTile($event, 'runes', t.id, i)"
+                @dragstart="dragTile($event, section, t.id, i)"
                 @dragend="onDragEnd"
-                @dragover="onOver('runes', $event)"
-                @drop="onDrop('runes', i, $event)"
-                @open="openDetail(lookup.get(t.id), 'runes')"
+                @dragover="onOver(section, $event)"
+                @drop="onDrop(section, i, $event)"
+                @open="openDetail(lookup.get(t.id), section)"
               >
-                <button type="button" class="tile-action" title="Remove one" @click="remove('runes', t.id)">−</button>
-                <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy('runes', t.id)">+</button>
+                <template v-if="section === 'runes'">
+                  <button type="button" class="tile-action" title="Remove one" @click="remove(section, t.id)">−</button>
+                  <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy(section, t.id)">+</button>
+                </template>
+                <button v-else type="button" class="tile-action" title="Remove" @click="remove(section, t.id, i)">×</button>
               </DeckTile>
-              <div v-if="empties('runes')" class="deck-empty">{{ empties('runes') }} empty</div>
+              <div v-if="section === 'runes' && empties(section)" class="deck-empty">{{ empties(section) }} empty</div>
+              <template v-if="section === 'battlefields'">
+                <div v-for="n in empties(section)" :key="`empty-${n}`" class="deck-empty">Battlefield</div>
+              </template>
             </div>
-            <p v-if="over?.section === 'runes' && over.reason" class="drop-reason">{{ over.reason }}</p>
+            <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
           </div>
+        </div>
       </div>
 
       <!-- Main deck and sideboard: one tile per card, with copies -->
@@ -292,7 +299,11 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         @dragleave="onLeave(section, $event)"
         @drop="onDrop(section, Infinity, $event)"
       >
-        <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/{{ LIMIT[section] }}</span></h3>
+        <h3>
+          {{ LABEL[section] }}
+          <span :class="['deck-count', { over: status(section) === 'over' }]">{{ slot(section).length }}/{{ LIMIT[section] }}</span>
+          <FlagIcon v-if="status(section) === 'over'" :title="overTitle(section)" />
+        </h3>
         <div class="deck-slots grid">
           <DeckTile
             v-for="(t, i) in tiles(section)"
@@ -307,8 +318,6 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
             @drop="onDrop(section, i, $event)"
             @open="openDetail(lookup.get(t.id), section)"
           >
-            <button type="button" class="tile-action move" title="Move left" :disabled="i === 0" @click="shift(section, t.id, i, -1)">◀</button>
-            <button type="button" class="tile-action move" title="Move right" :disabled="i === tiles(section).length - 1" @click="shift(section, t.id, i, 1)">▶</button>
             <button type="button" class="tile-action" title="Remove one" @click="remove(section, t.id)">−</button>
             <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy(section, t.id)">+</button>
           </DeckTile>

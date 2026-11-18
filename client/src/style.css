@@ -1404,47 +1404,48 @@ input {
   color: var(--banned-text);
   font-size: 0.8rem;
 }
-/* Legend | Champion | curve, then Runes (under legend and champion) | Battlefields */
+/* Row 1: Legend | Champion | energy curve (same height). Row 2: Runes | Battlefields. */
 .deck-top {
   display: grid;
-  grid-template-columns: 1fr 1fr 3fr;
-  grid-template-areas:
-    'legend champion curve'
-    'runes runes battlefields';
-  gap: 12px 16px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.deck-row {
+  display: grid;
+  gap: 16px;
+}
+.deck-row-1 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: stretch;
+}
+/* Runes take the width their tiles need; the battlefields fill the rest of the row,
+   so a full row of three battlefields is about as tall as the runes. */
+.deck-row-2 {
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
 }
-.area-legend {
-  grid-area: legend;
+.deck-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
-.area-champion {
-  grid-area: champion;
-}
-.area-curve {
-  grid-area: curve;
-}
-.area-runes {
-  grid-area: runes;
-}
-.area-battlefields {
-  grid-area: battlefields;
+.deck-top .deck-section {
+  margin-bottom: 0;
 }
 @media (max-width: 900px) {
-  .deck-top {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'legend champion'
-      'curve curve'
-      'runes runes'
-      'battlefields battlefields';
+  .deck-row-1,
+  .deck-row-2 {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* Energy curve */
 .deck-curve {
-  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-height: 150px; /* follows the legend and champion beside it */
   margin: 0;
-  padding: 8px 10px;
+  padding: 8px 10px 6px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
@@ -1458,11 +1459,17 @@ input {
   font-size: 0.9rem;
   font-weight: 700;
 }
+.deck-curve-plot {
+  flex: 1;
+  min-height: 90px;
+  position: relative;
+}
 .deck-curve-svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 220px;
+  height: 100%;
 }
 .deck-curve-axis {
   stroke: var(--border);
@@ -1528,7 +1535,7 @@ input {
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.deck-top .battlefields .deck-slots {
+.deck-section.battlefields .deck-slots {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .deck-slots.grid {
@@ -1644,37 +1651,27 @@ input {
 .deck-tile[draggable='true'] .deck-tile-card {
   cursor: grab;
 }
-/* Move buttons: on hover or keyboard focus; always on touch screens */
-.deck-tile .tile-action.move {
-  display: none;
-}
-.deck-tile:hover .tile-action.move,
-.deck-tile:focus-within .tile-action.move {
-  display: inline-block;
-}
-@media (hover: none) {
-  .deck-tile .tile-action.move {
-    display: inline-block;
-  }
-}
 .deck-tile-actions {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .deck-section.runes .deck-slots {
-  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(var(--rune-cols, 3), clamp(62px, 5.4vw, 84px));
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .deck-section.runes .deck-slots {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
 }
 .deck-section.runes .deck-empty {
-  aspect-ratio: auto;
-  min-height: 60px;
+  aspect-ratio: 744 / 1039;
 }
 .deck-section.runes .tile-action {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  font-size: 0.7rem;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
 }
 .deck-board-bar {
   display: flex;
@@ -1919,4 +1916,35 @@ input {
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
   font-size: 0.9rem;
   transform: translateX(-50%);
+}
+
+/* Deck summary and red flags */
+.deck-summary {
+  margin: 0 0 14px;
+}
+.deck-summary .deck-warnings {
+  margin: 0 0 6px;
+  padding: 8px 12px;
+  list-style: none;
+}
+.deck-summary .deck-warnings li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.deck-summary .deck-warnings .flag-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.deck-incomplete {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.flag-icon {
+  color: var(--banned-text);
+  vertical-align: -2px;
+}
+.deck-count.over {
+  color: var(--banned-text);
 }

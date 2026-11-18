@@ -2,9 +2,11 @@
 //
 // A deck is { name, legend, champion, battlefields, runes, main, sideboard } of
 // printing ids (copies repeat the id; the arrays keep the order shown). Cards are the
-// normalized cards from the card store, looked up by id. Slot rules and limits are
-// enforced when adding or dropping; everything else is a warning, so a deck in
-// progress is never blocked.
+// normalized cards from the card store, looked up by id. Slot rules are enforced when
+// adding or dropping (a legend only in the legend slot, and so on). Section sizes are
+// targets, not limits: cards can be added past them to make cutting easier, and
+// sectionStatus() reports sections that are over (or still short). Everything else
+// is a warning, so a deck in progress is never blocked.
 
 import { printingCodes } from '../filters/printings.js';
 
@@ -16,7 +18,7 @@ export const SECTIONS = [
   { id: 'main', label: 'Main deck', limit: 39 },
   { id: 'sideboard', label: 'Sideboard', limit: 10 },
 ];
-export const LIMIT = Object.fromEntries(SECTIONS.map((s) => [s.id, s.limit]));
+export const LIMIT = Object.fromEntries(SECTIONS.map((s) => [s.id, s.limit])); // the size each section should be
 export const LABEL = Object.fromEntries(SECTIONS.map((s) => [s.id, s.label]));
 export const MAX_COPIES = 3; // copies of one card (any printing) in the main deck plus champion
 
@@ -104,12 +106,11 @@ export function targetSection(card, deck, lookup, { sideboard = false } = {}) {
   return 'main';
 }
 
-const fullMessage = (section) => `${LABEL[section]} is full (${LIMIT[section]})`;
-
 /**
  * Put a card into a section at a position (the tile it was dropped on; for grouped
  * sections the card's tile position). A copy already in a grouped section joins its
- * tile. The legend slot is replaced; a taken champion slot is replaced too.
+ * tile. The legend slot is replaced; a taken champion slot is replaced too. Sections
+ * can go past their size (see sectionStatus).
  * @returns {{ deck } | { error }}
  */
 export function placeCard(deck, card, section, index, lookup) {
@@ -117,7 +118,6 @@ export function placeCard(deck, card, section, index, lookup) {
   if (problem) return { error: problem };
   if (SINGLE.has(section)) return { deck: { ...deck, [section]: card.id } };
   const ids = idsOf(deck, section);
-  if (ids.length >= LIMIT[section]) return { error: fullMessage(section) };
   if (!GROUPED.has(section)) {
     const next = [...ids];
     next.splice(clamp(index, 0, next.length), 0, card.id);
@@ -181,15 +181,6 @@ export function moveCard(deck, from, to, lookup) {
   return placeCard(removed, card, to.section, to.index, lookup);
 }
 
-/** Keyboard/touch reordering: move a tile one place left (-1) or right (+1). */
-export function shiftCard(deck, section, id, index, delta) {
-  const tiles = GROUPED.has(section) ? groupIds(idsOf(deck, section)).map((g) => g.id) : idsOf(deck, section);
-  const at = GROUPED.has(section) ? tiles.indexOf(id) : index;
-  const target = at + delta;
-  if (at < 0 || target < 0 || target >= tiles.length) return deck;
-  return moveCard(deck, { section, id, index: at }, { section, index: delta > 0 ? target + 1 : target }, new Map()).deck;
-}
-
 /** Swap every copy of one printing in a section for another printing. */
 export function replacePrinting(deck, section, fromId, toId) {
   if (SINGLE.has(section)) return deck[section] === fromId ? { ...deck, [section]: toId } : deck;
@@ -242,6 +233,21 @@ export function insertSummary({ added, skipped }) {
 }
 
 // --- Checks ----------------------------------------------------------------------------
+
+/**
+ * Sections whose size is off: `over` (more than the deck should have: flagged red)
+ * or `short` (still being built: shown neutrally). The sideboard is optional, so it
+ * is only ever over. [{ section, label, count, limit, state }]
+ */
+export function sectionStatus(deck) {
+  const out = [];
+  for (const s of SECTIONS) {
+    const count = idsOf(deck, s.id).length;
+    if (count > s.limit) out.push({ section: s.id, label: s.label, count, limit: s.limit, state: 'over' });
+    else if (count < s.limit && s.id !== 'sideboard') out.push({ section: s.id, label: s.label, count, limit: s.limit, state: 'short' });
+  }
+  return out;
+}
 
 /** Rule problems, as short messages (never blocking). */
 export function deckWarnings(deck, lookup) {

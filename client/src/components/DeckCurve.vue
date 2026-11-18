@@ -3,7 +3,7 @@
 // for the main deck plus the champion. Dual-domain cards are a striped segment in both
 // colours. Hover a segment for its cost, domain and cards; a hidden table has the same
 // data for screen readers.
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { DOMAIN_COLORS, energyCurve } from '../library/curve.js';
 import { glyphStore } from '../stores/glyphs.js';
 import GlyphIcon from './GlyphIcon.vue';
@@ -16,29 +16,41 @@ const props = defineProps({
 const uid = `curve-${Math.random().toString(36).slice(2, 8)}`;
 const curve = computed(() => energyCurve(props.deck, props.lookup));
 
-// Geometry (SVG user units; the SVG scales to its box)
-const W = 420;
-const H = 150;
+// Geometry in real pixels: the chart fills its box (as tall as the legend and champion
+// beside it), measured so text never stretches.
+const plot = ref(null);
+const W = ref(420);
+const H = ref(150);
+let observer = null;
+onMounted(() => {
+  observer = new ResizeObserver(([entry]) => {
+    W.value = Math.max(200, Math.round(entry.contentRect.width));
+    H.value = Math.max(100, Math.round(entry.contentRect.height));
+  });
+  observer.observe(plot.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+
 const TOP = 16; // room for the count labels
-const BOTTOM = 20; // room for the cost labels
-const PLOT = H - TOP - BOTTOM;
-const SLOT = W / 13;
-const BAR = 20;
+const BOTTOM = 18; // room for the cost labels
 const GAP = 2; // surface gap between stacked segments
+const PLOT = computed(() => H.value - TOP - BOTTOM);
+const SLOT = computed(() => W.value / 13);
+const BAR = computed(() => Math.min(28, Math.round(SLOT.value * 0.62)));
 
 const scale = computed(() => Math.max(4, curve.value.max)); // a few cards don't fill the height
-const unit = computed(() => PLOT / scale.value);
+const unit = computed(() => PLOT.value / scale.value);
 
 const bars = computed(() =>
   curve.value.bars.map((b, i) => {
-    const x = i * SLOT + (SLOT - BAR) / 2;
-    let y = TOP + PLOT;
+    const x = i * SLOT.value + (SLOT.value - BAR.value) / 2;
+    let y = TOP + PLOT.value;
     const segments = b.segments.map((s) => {
       const h = s.count * unit.value;
       y -= h;
       return { ...s, x, y, h: Math.max(0, h - GAP), fill: fillFor(s) };
     });
-    return { ...b, x, top: TOP + PLOT - b.total * unit.value, segments };
+    return { ...b, x, top: TOP + PLOT.value - b.total * unit.value, segments };
   }),
 );
 
@@ -60,7 +72,8 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
       <span>Energy curve</span>
       <span class="deck-count">main deck + champion · {{ curve.counted }} cards</span>
     </figcaption>
-    <svg :viewBox="`0 0 ${W} ${H}`" class="deck-curve-svg" role="img" :aria-label="`Energy curve: ${curve.counted} cards by energy cost`">
+    <div ref="plot" class="deck-curve-plot">
+    <svg :viewBox="`0 0 ${W} ${H}`" :width="W" :height="H" class="deck-curve-svg" role="img" :aria-label="`Energy curve: ${curve.counted} cards by energy cost`">
       <defs>
         <pattern
           v-for="c in combos"
@@ -93,6 +106,7 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
         <text :x="b.x + BAR / 2" :y="H - 5" text-anchor="middle" class="deck-curve-label">{{ b.label }}</text>
       </g>
     </svg>
+    </div>
 
     <ul v-if="curve.domains.length" class="deck-curve-legend">
       <li v-for="d in curve.domains" :key="d">
