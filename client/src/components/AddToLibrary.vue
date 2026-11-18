@@ -11,11 +11,13 @@ import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
 import { LABEL, addCard, emptyDeck } from '../library/deck.js';
 import { TYPE_LABEL, addToGroup } from '../library/group.js';
+import { collectionStore } from '../stores/collection.js';
 
 const props = defineProps({
   card: { type: Object, required: true },
   anchor: { type: Object, required: true }, // the + button (the menu follows it)
-  decksOnly: { type: Boolean, default: false },
+  decksOnly: { type: Boolean, default: false }, // synergy cards: decks only (no collection, no groups)
+  collection: { type: Boolean, default: false }, // the Cards page: also "add to my collection"
 });
 const emit = defineEmits(['close', 'done']);
 
@@ -42,7 +44,7 @@ const menu = ref(null);
 const picking = ref(null); // 'deck:<id>' or 'group:<id>': the row showing its ×1 ×2 ×3 split
 function onOutside(e) {
   if (!menu.value?.contains(e.target)) emit('close');
-  else if (picking.value && !e.target.closest('.add-menu-split')) picking.value = null; // elsewhere in the menu: back to the list
+  else if (picking.value && !e.target.closest('.add-menu-split, .add-menu-custom')) picking.value = null; // elsewhere in the menu: back to the list
 }
 async function pick(key) {
   picking.value = key;
@@ -58,6 +60,17 @@ async function unpick() {
 const onEscape = () => (picking.value ? unpick() : emit('close'));
 
 const WIDTH = 240;
+
+// The collection: ×1 ×2 ×3, or any number
+const customQty = ref('');
+async function toCollection(n) {
+  const count = Math.floor(Number(n));
+  if (!Number.isFinite(count) || count < 1) return;
+  busy.value = true;
+  const r = await collectionStore.add(props.card.id, count);
+  busy.value = false;
+  emit('done', r.error ? r.error : `Added ${count > 1 ? `${count}× ` : ''}${props.card.name} to your collection (${r.qty} owned)`);
+}
 
 const lookup = computed(() => new Map(cardStore.cards.value.map((c) => [c.id, c])));
 const busy = ref(false);
@@ -136,6 +149,19 @@ async function newGroup(type) {
     <div ref="menu" class="add-menu" :style="style" role="dialog" :aria-label="`Add ${card.name}`" @keydown.esc.stop="onEscape">
       <p class="add-menu-title">Add <b>{{ card.name }}</b> to…</p>
       <div class="add-menu-body">
+      <template v-if="collection && !decksOnly">
+        <p class="add-menu-head">Collection</p>
+        <div v-if="picking === 'collection'" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to your collection`">
+          <span class="add-menu-split-name">My collection</span>
+          <button v-for="n in 3" :key="n" type="button" class="split-count" :disabled="busy" :aria-label="`Add ${n}`" @click="toCollection(n)">×{{ n }}</button>
+        </div>
+        <button v-else type="button" class="add-menu-item" data-pick="collection" :disabled="busy" @click="pick('collection')">My collection</button>
+        <form v-if="picking === 'collection'" class="add-menu-custom" @submit.prevent="toCollection(customQty)">
+          <label class="visually-hidden" for="add-custom-qty">How many</label>
+          <input id="add-custom-qty" v-model="customQty" type="number" min="1" max="9999" inputmode="numeric" placeholder="Other amount" />
+          <button type="submit" class="split-count" :disabled="busy || !(Number(customQty) >= 1)">Add</button>
+        </form>
+      </template>
       <p class="add-menu-head">Decks</p>
       <template v-for="d in deckStore.state.list" :key="d.id">
         <div v-if="picking === `deck:${d.id}`" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to ${d.name}`">

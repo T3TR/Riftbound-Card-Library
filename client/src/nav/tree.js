@@ -2,6 +2,7 @@
 //
 //   RBDB
 //   ├─ Cards                  #/cards
+//   ├─ Collection             #/collection
 //   └─ Library
 //      ├─ Decks               a searchable list: + Add new, then the decks
 //      └─ Groups
@@ -16,6 +17,7 @@ export const NAV = {
   label: 'RBDB',
   children: [
     { id: 'cards', label: 'Cards', href: '#/cards' },
+    { id: 'collection', label: 'Collection', href: '#/collection' },
     {
       id: 'library',
       label: 'Library',

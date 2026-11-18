@@ -3,6 +3,11 @@
 // (reprints) are behind it (card._n.groupSize, set by the printings filter).
 // Variant printings shown through the Printings options get their own tile and one
 // small badge per kind (ALT, SIG, OVN), matching the codes in the Printings dropdown.
+//
+// The Collection reuses it: `countOf` gives the ×N badge (copies owned), the
+// `actions` slot adds controls under each tile's image (− / +), `addButton: false`
+// hides the "+ add to a deck" button, and `draggable` lets tiles be dragged (the
+// `drag` event carries the card).
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import CardBadges from './CardBadges.vue';
 import { imageSrcset, sizedImage } from '../images.js';
@@ -14,7 +19,13 @@ const TILE_SIZES = '(max-width: 520px) 46vw, 200px';
 
 const props = defineProps({
   cards: { type: Array, required: true },
+  countOf: { type: Function, default: null }, // card -> the ×N badge (default: printings behind the tile)
+  countTitle: { type: Function, default: null },
+  addButton: { type: Boolean, default: true },
+  draggable: { type: Boolean, default: false },
 });
+const count = (card) => (props.countOf ? props.countOf(card) : card._n.groupSize ?? 0);
+const countLabel = (card) => (props.countTitle ? props.countTitle(card) : `${card._n.groupSize} printings`);
 
 // Incremental rendering: the first tiles render at once and the rest follow in
 // chunks over the next frames, so showing ~1,100 tiles (e.g. clearing a filter)
@@ -45,12 +56,19 @@ watch(
 );
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 
-defineEmits(['select', 'add']);
+defineEmits(['select', 'add', 'drag', 'dragend']);
 </script>
 
 <template>
   <ul class="card-grid">
-    <li v-for="card in shown" :key="card.id" class="card-cell">
+    <li
+      v-for="card in shown"
+      :key="card.id"
+      class="card-cell"
+      :draggable="draggable ? 'true' : undefined"
+      @dragstart="draggable && $emit('drag', { card, event: $event })"
+      @dragend="draggable && $emit('dragend')"
+    >
       <button type="button" class="card-tile" :aria-label="card.name" @click="$emit('select', card)">
         <span class="card-img-wrap">
           <img
@@ -63,8 +81,9 @@ defineEmits(['select', 'add']);
             decoding="async"
             width="744"
             height="1039"
+            :draggable="draggable ? 'false' : undefined"
           />
-          <CardBadges :card="card" :count="card._n.groupSize ?? 0" :count-title="`${card._n.groupSize} printings`" />
+          <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" />
           <span v-if="card.price" class="price-labels">
             <span v-for="p in tilePrices(card)" :key="p.id" class="price-label" :title="`${p.label} price`">
               <img :src="p.logo" alt="" width="14" height="14" />{{ p.text }}
@@ -72,11 +91,13 @@ defineEmits(['select', 'add']);
           </span>
         </span>
       </button>
+      <span v-if="$slots.actions" class="card-actions"><slot name="actions" :card="card" /></span>
       <button
+        v-if="addButton"
         type="button"
         class="card-add"
-        :aria-label="`Add ${card.name} to a deck or group`"
-        title="Add to a deck or group"
+        :aria-label="`Add ${card.name} to your collection, a deck or a group`"
+        title="Add to your collection, a deck or a group"
         @click="$emit('add', { card, el: $event.currentTarget })"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
