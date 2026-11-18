@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expandForRoute, itemHref, listOfType, nodeAt, pathForRoute, toggleSection, typeOfList } from './tree.js';
+import { NAV, expandForRoute, isLinkActive, itemHref, listOfType, nodeAt, pathForRoute, toggleSection, typeOfList } from './tree.js';
 
 describe('side nav tree', () => {
   it('finds levels by path', () => {
@@ -34,5 +34,20 @@ describe('side nav tree', () => {
     expect(itemHref('decks')).toBe('#/library/decks');
     expect([listOfType('combo'), listOfType('synergy'), listOfType(undefined)]).toEqual(['combos', 'synergies', 'synergies']);
     expect([typeOfList('combos'), typeOfList('synergies')]).toEqual(['combo', 'synergy']);
+  });
+});
+
+describe('side nav order and Meta Analysis', () => {
+  it('has Card Gallery, Library, Collection, then Meta Analysis with Tournaments inside', () => {
+    expect(NAV.children.map((n) => n.label)).toEqual(['Card Gallery', 'Library', 'Collection', 'Meta Analysis']);
+    expect(nodeAt(['meta']).children.map((n) => [n.label, n.href])).toEqual([['Tournaments', '#/meta/tournaments']]);
+  });
+  it('marks Tournaments current on its page and opens Meta Analysis there', () => {
+    const tournaments = nodeAt(['meta', 'tournaments']);
+    expect(isLinkActive(tournaments, 'meta', 'tournaments')).toBe(true);
+    expect(isLinkActive(tournaments, 'meta', '')).toBe(true);
+    expect(isLinkActive(tournaments, 'cards', '')).toBe(false);
+    expect(isLinkActive(nodeAt(['cards']), 'cards', '')).toBe(true);
+    expect(pathForRoute('meta', 'tournaments')).toEqual(['meta']);
   });
 });

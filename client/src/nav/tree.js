@@ -1,14 +1,15 @@
 // The side nav's structure and helpers (plain JS, unit-tested in tree.test.js).
 //
 //   RBDB
-//   ├─ Cards                  #/cards
+//   ├─ Card Gallery           #/cards
+//   ├─ Library
+//   │  ├─ Decks               a searchable list: + Add new, then the decks
+//   │  └─ Groups
+//   │     ├─ Combos           (stored type "combo")
+//   │     └─ Synergies        (stored type "synergy")
 //   ├─ Collection             #/collection
-//   ├─ Tournaments            #/tournaments
-//   └─ Library
-//      ├─ Decks               a searchable list: + Add new, then the decks
-//      └─ Groups
-//         ├─ Combos           (stored type "combo")
-//         └─ Synergies        (stored type "synergy")
+//   └─ Meta Analysis
+//      └─ Tournaments         #/meta/tournaments (#/tournaments still works)
 //
 // Each section is an accordion that opens below itself; `expanded` is the set of open
 // section ids, and the path to the current page opens by itself.
@@ -17,9 +18,7 @@ export const NAV = {
   id: 'root',
   label: 'RBDB',
   children: [
-    { id: 'cards', label: 'Cards', href: '#/cards' },
-    { id: 'collection', label: 'Collection', href: '#/collection' },
-    { id: 'tournaments', label: 'Tournaments', href: '#/tournaments' },
+    { id: 'cards', label: 'Card Gallery', href: '#/cards' },
     {
       id: 'library',
       label: 'Library',
@@ -35,8 +34,17 @@ export const NAV = {
         },
       ],
     },
+    { id: 'collection', label: 'Collection', href: '#/collection' },
+    {
+      id: 'meta',
+      label: 'Meta Analysis',
+      children: [{ id: 'tournaments', label: 'Tournaments', href: '#/meta/tournaments', tab: 'meta', sub: 'tournaments' }],
+    },
   ],
 };
+
+/** Whether a link entry is the current page: its tab (and sub-page, for pages inside a section). */
+export const isLinkActive = (node, tab, sub) => Boolean(node.href) && (node.tab ?? node.id) === tab && (!node.sub || node.sub === (sub || node.sub));
 
 /** The node at a path of ids (the root for []); null if the path doesn't exist. */
 export function nodeAt(path, root = NAV) {
@@ -54,6 +62,7 @@ export const LIST_PATHS = { decks: ['library', 'decks'], combos: ['library', 'gr
 /** The sections leading to the current page: the open library list, else nothing. */
 export function pathForRoute(tab, sub) {
   if (tab === 'library') return LIST_PATHS[sub] ?? ['library'];
+  if (tab === 'meta') return ['meta'];
   return [];
 }
 

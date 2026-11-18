@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemFromHash, subFromHash, tabFromHash, tabHref } from './router.js';
+import { itemFromHash, redirectHash, subFromHash, tabFromHash, tabHref } from './router.js';
 import { DEFAULT_TAB, TABS } from './index.js';
 
 describe('tab router', () => {
@@ -37,5 +37,20 @@ describe('tab router', () => {
 
   it('builds hrefs every registered tab round-trips through', () => {
     for (const tab of TABS) expect(tabFromHash(tabHref(tab.id))).toBe(tab.id);
+  });
+});
+
+describe('Meta Analysis routes', () => {
+  it('opens Tournaments at #/meta/tournaments, and the old #/tournaments still works', () => {
+    expect([tabFromHash('#/meta/tournaments'), subFromHash('#/meta/tournaments')]).toEqual(['meta', 'tournaments']);
+    expect([tabFromHash('#/tournaments'), subFromHash('#/tournaments')]).toEqual(['meta', 'tournaments']);
+    expect(redirectHash('#/tournaments')).toBe('#/meta/tournaments');
+    expect(redirectHash('#/tournaments?x=1')).toBe('#/meta/tournaments?x=1');
+    expect(redirectHash('#/tournamentsx')).toBe('#/tournamentsx');
+    expect(redirectHash('#/cards')).toBe('#/cards');
+  });
+  it('keeps Card Gallery first (the default page)', () => {
+    expect(TABS.map((t) => t.label)).toEqual(['Card Gallery', 'Library', 'Collection', 'Meta Analysis']);
+    expect(DEFAULT_TAB).toBe('cards');
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import SAMPLE from '../../../server/test/fixtures/topdeck-tournament.json';
-import { cardIndex, countryCode, deckText, filterTournaments, flagUrl, leaderInfo, legendIndex, ordinal, parseDeck, record } from './tournaments.js';
+import { cardIndex, countryCode, deckText, filterTournaments, flagUrl, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
 
 let n = 0;
 const card = (name, type = 'Unit', domain = ['Fury'], meta = {}) =>
@@ -57,8 +57,8 @@ describe('legends', () => {
 describe('search and time', () => {
   const day = 86400;
   const now = 2_000_000_000;
-  const t = (tid, daysAgo, extra = {}) => ({ tid, name: `Cup ${tid}`, endDate: now - daysAgo * day, startDate: now - daysAgo * day, country: 'Germany', city: 'Berlin', state: null, top: [{ leader: 'Jinx, Loose Cannon' }], ...extra });
-  const list = [t('recent', 3), t('month', 40, { country: 'France', city: 'Paris', top: [{ leader: 'Ahri, Nine-Tailed Fox' }] }), t('old', 400), t('noend', 5, { endDate: null })];
+  const t = (tid, daysAgo, extra = {}) => ({ tid, name: `Cup ${tid}`, endDate: now - daysAgo * day, startDate: now - daysAgo * day, country: 'Germany', city: 'Berlin', state: null, top: [{ leader: 'Jinx, Loose Cannon', hasDeck: true }], ...extra });
+  const list = [t('recent', 3), t('month', 40, { country: 'France', city: 'Paris', top: [{ leader: 'Ahri, Nine-Tailed Fox', hasDeck: true }] }), t('old', 400), t('noend', 5, { endDate: null })];
   const ids = (f) => filterTournaments(list, f, now).map((x) => x.tid);
   it('filters by end date (start date when there is none)', () => {
     expect(ids({ range: '2w' })).toEqual(['recent', 'noend']);
@@ -137,5 +137,60 @@ describe('a real (anonymised) TopDeck deck', () => {
   it('matches signature spells by their title ("Icathian Rain")', () => {
     expect(index.get('icathian rain')).toBe(ours[5]);
     expect(leaderInfo(first.leader, legendIndex(ours))[0].card.name).toBe('Azir - Emperor of the Sands');
+  });
+});
+
+describe('decklist filter', () => {
+  const now = 2_000_000_000;
+  const t = (tid, top, topCut = 0) => ({ tid, name: tid, endDate: now - 86400, top, topCut });
+  const s = (hasDeck) => ({ leader: hasDeck ? 'Jinx, Loose Cannon' : null, hasDeck });
+  const list = [
+    t('decks', [s(false), s(true)]),
+    t('none', [s(false), s(false)]),
+    t('cut-small', [s(false), s(false), s(true)], 2), // only the top 2 made the cut
+    t('cut-big', [s(false), ...Array(7).fill(s(false)), s(true)], 16), // 9th place doesn't count
+    t('empty', []),
+  ];
+  it('counts a tournament when its top 8 (or a smaller top cut) published a decklist', () => {
+    expect(list.map(hasDecklists)).toEqual([true, false, false, false, false]);
+  });
+  it('hides the rest unless Show no decklist is on', () => {
+    expect(filterTournaments(list, { range: 'all' }, now).map((x) => x.tid)).toEqual(['decks']);
+    expect(filterTournaments(list, { range: 'all', withoutDecks: true }, now).map((x) => x.tid)).toEqual(['decks', 'none', 'cut-small', 'cut-big', 'empty']);
+  });
+});
+
+describe('adding a tournament deck to the Library', () => {
+  const index = cardIndex(cards);
+  it('names it after the legend and the record, and never repeats a name', () => {
+    expect(tournamentDeckName({ leader: 'Riven, The Exile', wins: 9, losses: 0, draws: 2 })).toBe('Riven, The Exile 9-0-2');
+    expect(uniqueName('Riven, The Exile 9-0-2', ['Other'])).toBe('Riven, The Exile 9-0-2');
+    expect(uniqueName('Riven, The Exile 9-0-2', ['riven, the exile 9-0-2', 'Riven, The Exile 9-0-2 (2)'])).toBe('Riven, The Exile 9-0-2 (3)');
+  });
+  it('puts each section in its slot, repeats ids for copies, and lists what has no card', () => {
+    const deck = parseDeck({
+      deckObj: {
+        Legend: { 'Jinx, Loose Cannon': { count: 1 } },
+        Champion: { 'Jinx, Demolitionist': { count: 2 } },
+        Runes: { 'Fury Rune': { count: 3 } },
+        Mainboard: { Cleave: { count: 3 }, Mystery: { count: 2 } },
+        Sideboard: { Cleave: { count: 1 } },
+        Tokens: { Cleave: { count: 1 } },
+        metadata: { game: 'Riftbound' },
+      },
+    }, index);
+    const { deck: out, missing } = toLibraryDeck(deck);
+    expect(out.legend).toBe('c1'); // base printing
+    expect(out.champion).toBe('c4');
+    expect(out.runes).toEqual(['c6', 'c6', 'c6']);
+    expect(out.battlefields).toEqual([]);
+    expect(out.main).toEqual(['c4', 'c5', 'c5', 'c5', 'c5']); // the second champion copy, Cleave x3, and the unknown section's card
+    expect(out.sideboard).toEqual(['c5']);
+    expect(missing).toEqual(['2 Mystery']);
+  });
+  it('falls back to the leader for the legend when the list has none', () => {
+    const { deck: out } = toLibraryDeck({ sections: [] }, cards[0]);
+    expect(out.legend).toBe('c1');
+    expect(toLibraryDeck(null).deck.main).toEqual([]);
   });
 });

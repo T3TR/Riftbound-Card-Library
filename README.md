@@ -126,14 +126,15 @@ Inside are accordion menus that open below themselves:
 
 ```
 RBDB
-Cards                    #/cards
-Collection               #/collection
-Tournaments              #/tournaments
+Card Gallery             #/cards
 Library ▾
   Decks ▾                search · + Add new · the decks       #/library/decks/<id>
   Groups ▾
     Combos ▾             search · + Add new · the combos      #/library/combos/<id>
     Synergies ▾          search · + Add new · the synergies   #/library/synergies/<id>
+Collection               #/collection
+Meta Analysis ▾
+  Tournaments            #/meta/tournaments (the old #/tournaments redirects here)
 ```
 
 Several sections can be open at once; they're remembered for the session, and the path to the current page opens by
@@ -253,17 +254,22 @@ The collection autosaves to `data/collection.json` (git ignores `data/`), at `/a
 
 ## Tournaments (optional)
 
-The **Tournaments** page (side nav › Tournaments, `#/tournaments`) lists Riftbound Constructed results from
+The **Tournaments** page (side nav › Meta Analysis › Tournaments, `#/meta/tournaments`) lists Riftbound Constructed results from
 [TopDeck.gg](https://topdeck.gg). It has no header. From the top:
 
 - **Search:** matches a legend (any of the top 8), a place (country, state or city) or the tournament's name; every
-  word must match. Next to it: **2 weeks** (default) | **6 months** | **All time**, by end date, and the number of
-  tournaments shown. On the right: when the data was last updated, and **Refresh**.
+  word must match. Next to it: **2 weeks** (default) | **6 months** | **All time**, by end date; **Show no decklist**
+  (off by default, kept in the URL as `?nodecks=1`): without it, only tournaments where someone in the top 8 (or the
+  top cut, if smaller) published a decklist are listed; and the number of tournaments shown. On the right: when the data was last updated, and **Refresh**.
 - **The list,** newest first: Date (ended), Country (flag; hover for the place; a globe for online or unknown),
   Tournament, Winner (the 1st-place legend with its domains) and No. Players. 100 rows at a time, then Show more.
 - Click a row to open its **top 8**: place, player, legend with domains, and record (wins-losses-draws). Click a legend
   (the winner's too) for the **decklist**: its sections with our card images, names as text where they don't match a
-  card, and Copy list. Decks published as a link show the link; "No decklist published" when there's none.
+  card, Copy list, and **Add to decks**: a copy in your Library decks named after the legend and the record ("Riven,
+  The Exile 9-0-2"; " (2)" and so on when the name is taken). Legend, Champion, Battlefields, Runes, Main deck and
+  Sideboard go to the same slots (a second legend or champion copy, and any other section, to the main deck), as
+  base printings; names that match none of our cards are left out and listed in the toast, which links to the new
+  deck. Add to decks is off for decks published only as a link. "No decklist published" when there's none.
 
 It needs a free API key from [topdeck.gg/developers](https://topdeck.gg/developers), in `.env`:
 

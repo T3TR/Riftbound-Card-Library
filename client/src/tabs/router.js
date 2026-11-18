@@ -3,7 +3,17 @@
 // Cards use for their own bookmarkable state, and works under file:// for a
 // future Electron build.
 import { computed, ref } from 'vue';
-import { DEFAULT_TAB, TAB_ALIASES, findTab } from './index.js';
+import { DEFAULT_TAB, HASH_REDIRECTS, TAB_ALIASES, findTab } from './index.js';
+
+/** The current form of an old hash ("#/tournaments" -> "#/meta/tournaments"), or the hash itself. */
+export function redirectHash(hash) {
+  for (const [from, to] of HASH_REDIRECTS) if (from.test(hash ?? '')) return String(hash).replace(from, to);
+  return hash;
+}
+function applyRedirect() {
+  const to = redirectHash(window.location.hash);
+  if (to !== window.location.hash) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${to}`);
+}
 
 /** Tab id from a location hash; unknown or empty hashes fall back to the default tab. */
 export function tabFromHash(hash) {
@@ -31,12 +41,14 @@ export function tabHref(id) {
   return `#/${id}`;
 }
 
+if (typeof window !== 'undefined') applyRedirect();
 const activeTabId = ref(typeof window === 'undefined' ? DEFAULT_TAB : tabFromHash(window.location.hash));
 const activeSub = ref(typeof window === 'undefined' ? '' : subFromHash(window.location.hash));
 const activeItem = ref(typeof window === 'undefined' ? '' : itemFromHash(window.location.hash));
 
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
+    applyRedirect();
     activeTabId.value = tabFromHash(window.location.hash);
     activeSub.value = subFromHash(window.location.hash);
     activeItem.value = itemFromHash(window.location.hash);

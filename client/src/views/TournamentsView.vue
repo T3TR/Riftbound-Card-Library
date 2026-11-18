@@ -1,5 +1,5 @@
 <script setup>
-// The Tournaments page (#/tournaments): Riftbound Constructed results from TopDeck.gg,
+// The Tournaments page (#/meta/tournaments, under Meta Analysis; #/tournaments redirects): Riftbound Constructed results from TopDeck.gg,
 // cached by the server. No header: a search (legend or region) with a time toggle
 // (2 weeks, 6 months, all time), then a table-like list: date ended, country, name,
 // winner (legend and domains) and players. A row opens to its top 8, and a legend
@@ -39,10 +39,22 @@ const cardsByName = computed(() => cardIndex(cardStore.cards.value));
 // --- search and time --------------------------------------------------------------------------
 const query = ref('');
 const range = ref('2w');
+// Off by default: only tournaments whose top 8 published decklists. Kept in the URL (?nodecks=1).
+const readNoDecks = () => new URLSearchParams(window.location.search).get('nodecks') === '1';
+const withoutDecks = ref(readNoDecks());
+function writeNoDecks(on) {
+  const params = new URLSearchParams(window.location.search);
+  if (on) params.set('nodecks', '1');
+  else params.delete('nodecks');
+  const search = params.toString();
+  window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
+}
+watch(withoutDecks, writeNoDecks);
+onBeforeUnmount(() => writeNoDecks(false)); // the setting belongs to this page
 const PAGE = 100;
 const shown = ref(PAGE);
-watch([query, range], () => (shown.value = PAGE));
-const results = computed(() => filterTournaments(state.value.tournaments ?? [], { query: query.value, range: range.value }));
+watch([query, range, withoutDecks], () => (shown.value = PAGE));
+const results = computed(() => filterTournaments(state.value.tournaments ?? [], { query: query.value, range: range.value, withoutDecks: withoutDecks.value }));
 const visible = computed(() => results.value.slice(0, shown.value));
 
 const dateLabel = (t) => {
@@ -71,12 +83,24 @@ async function openDeck(t, standing) {
       if (!res.ok) throw new Error(`${res.status}`);
       decks.set(t.tid, await res.json());
     }
-    const entry = decks.get(t.tid).top.find((s) => s.standing === standing) ?? t.top.find((s) => s.standing === standing);
+    // The list row has the record (W-L-D); the decks call adds the decklist
+    const row = t.top.find((s) => s.standing === standing);
+    const entry = { ...row, ...decks.get(t.tid).top.find((s) => s.standing === standing) };
     modal.value = { entry, tournament: t.name };
   } catch (err) {
     modalError.value = `Couldn't load the decklist (${err.message})`;
   }
 }
+// Toast after Add to decks, with a link to the new deck
+const toast = ref(null); // { text, href }
+let toastTimer = 0;
+function onAdded(t) {
+  toast.value = t;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.value = null), 8000);
+}
+onBeforeUnmount(() => clearTimeout(toastTimer));
+
 const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fetchedAt).toLocaleString() : 'not yet'));
 </script>
 
@@ -98,6 +122,9 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             {{ r.label }}
           </button>
         </div>
+        <button type="button" :class="['toggle-button', { active: withoutDecks }]" :aria-pressed="withoutDecks ? 'true' : 'false'" title="Also list tournaments where no top-8 player published a decklist" @click="withoutDecks = !withoutDecks">
+          Show no decklist
+        </button>
         <span class="collection-count" role="status"><b>{{ results.length.toLocaleString() }}</b> tournaments</span>
         <span class="tournaments-updated">
           <template v-if="state.refreshing">Updating from TopDeck…</template>
@@ -111,7 +138,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
       <p v-else-if="!state.tournaments.length" class="status">
         {{ state.refreshing ? 'Fetching tournaments from TopDeck. The first time takes a few minutes (TopDeck allows 5 searches a minute).' : 'No tournaments yet.' }}
       </p>
-      <p v-else-if="!results.length" class="status">No tournaments match. Try a longer time range.</p>
+      <p v-else-if="!results.length" class="status">No tournaments match. Try a longer time range{{ withoutDecks ? '' : ', or Show no decklist' }}.</p>
 
       <div v-else class="t-table" role="table" aria-label="Tournaments">
         <div class="t-head" role="row">
@@ -166,6 +193,10 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
       <p v-if="modalError" class="error">{{ modalError }}</p>
     </template>
 
-    <DeckListModal v-if="modal" :entry="modal.entry" :tournament="modal.tournament" :card-index="cardsByName" :legend-index="legends" @close="modal = null" />
+    <DeckListModal v-if="modal" :entry="modal.entry" :tournament="modal.tournament" :card-index="cardsByName" :legend-index="legends" @close="modal = null" @added="onAdded" />
+    <p v-if="toast" class="toast tournaments-toast" role="status">
+      {{ toast.text }}
+      <a v-if="toast.href" :href="toast.href" @click="modal = null">Open the deck</a>
+    </p>
   </main>
 </template>
