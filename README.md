@@ -127,13 +127,22 @@ With a key:
 - the detail panel has a button per market with the price, linking to the product page (or to a search by name);
 - the footer credits PokéWallet, as its terms require.
 
-How it fits the Free plan (100 requests/hour, 1,000/day): only search and single-card requests return prices, so the
-server runs about 95 searches by card-number prefix (a 2-character search matches numbers starting with it, leading
-zeros ignored), then searches by name for any printing still missing. Each search is cached in `data/prices.json` and
-redone once a day. A run stops at 90 requests (or when the API reports the hourly limit) and the next hourly run
-carries on; a daily cap of 900 keeps under the daily limit. Refreshes run in the background on startup, after
-**Sync now**, and hourly; they never block the app. Prices match our printings by set code and card number
-(`VEN` + `001/166` = `VEN-001/166`), and by name when several products share a number.
+### Scheduled refresh
+
+While the server runs it refreshes shortly after startup and then every 65 minutes (set `REFRESH_INTERVAL_MINUTES`
+in `.env` to change it; 65 is just past the API's hourly window, so each run starts with a fresh allowance). Each run
+re-syncs the card data from Riot, then fetches a batch of prices. Runs never overlap and never block the app; a
+failure is logged and retried at the next run. An open page checks every few minutes (and when its tab becomes
+visible) and reloads the data in the background when it changed. The footer shows when the next refresh is due.
+
+How prices fit the Free plan (100 requests/hour, 1,000/day): only search and single-card requests return prices, so
+the server runs about 95 searches by card-number prefix (a 2-character search matches numbers starting with it,
+leading zeros ignored), then searches by name for any printing the number searches missed (the API truncates some
+of them). Each search is cached in `data/prices.json`. Each run takes the searches never fetched first, then the
+oldest, up to 90 requests (stopping early if the API reports its hourly limit is near), so a full refresh takes a
+couple of runs and then keeps rolling; a daily cap of 900 keeps under the daily limit. Prices match our printings by
+set code and card number (`VEN` + `001/166` = `VEN-001/166`, alternate art `030a`, signature `303*`), and by name
+when several products share a number.
 
 ## Card text icons
 
