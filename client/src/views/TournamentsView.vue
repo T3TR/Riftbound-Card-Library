@@ -49,7 +49,7 @@ const dateLabel = (t) => {
   const s = t.endDate ?? t.startDate;
   return s ? new Date(s * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
 };
-const place = (t) => [t.city, t.state, t.country].filter(Boolean).join(', ') || (t.online ? 'Online' : 'Unknown location');
+const place = (t) => [t.city, t.state, t.country].filter(Boolean).join(', ') || (t.online ? 'Online' : 'Location not given');
 const flagOf = (t) => flagUrl(countryCode(t.country));
 
 // --- rows and decklists -----------------------------------------------------------------------------
@@ -134,14 +134,15 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             <span role="cell" class="t-date">{{ dateLabel(t) }}</span>
             <span role="cell" class="t-country" :title="place(t)">
               <img v-if="flagOf(t)" :src="flagOf(t)" :alt="t.country" width="27" height="18" />
-              <span v-else class="t-globe" :aria-label="t.online ? 'Online' : 'Unknown country'">🌐</span>
+              <span v-else class="t-globe" :aria-label="t.online ? 'Online' : 'Country not given'">🌐</span>
             </span>
             <span role="cell" class="t-name">
               <span class="t-title">{{ t.name }}</span>
               <small>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
-              <button v-if="t.top[0]" type="button" class="t-legend" :title="`${t.top[0].name}'s deck`" @click.stop="openDeck(t, t.top[0].standing)">
+              <span v-if="t.top[0] && !t.top[0].leader && !t.top[0].hasDeck" class="t-legend"><LegendLabel :leader="null" :index="legends" /></span>
+              <button v-else-if="t.top[0]" type="button" class="t-legend" :title="`${t.top[0].name}'s deck`" @click.stop="openDeck(t, t.top[0].standing)">
                 <LegendLabel :leader="t.top[0].leader" :index="legends" />
               </button>
             </span>

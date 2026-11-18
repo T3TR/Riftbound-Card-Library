@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
+import SAMPLE from '../../../server/test/fixtures/topdeck-tournament.json';
 import { cardIndex, countryCode, deckText, filterTournaments, flagUrl, leaderInfo, legendIndex, ordinal, parseDeck, record } from './tournaments.js';
 
 let n = 0;
@@ -28,6 +29,7 @@ buildPrintingGroups(cards);
 describe('countries', () => {
   it('maps TopDeck country names to flags', () => {
     expect(['Germany', 'United States', 'USA', 'United Kingdom', 'England', 'South Korea', 'Czech Republic', 'Türkiye', 'de'].map(countryCode)).toEqual(['DE', 'US', 'US', 'GB', 'GB-ENG', 'KR', 'CZ', 'TR', 'DE']);
+    expect(['Espanya', 'Suomi', 'Deutschland', 'Italia', 'България', 'Ελλάδα', 'México'].map(countryCode)).toEqual(['ES', 'FI', 'DE', 'IT', 'BG', 'GR', 'MX']);
     expect(countryCode('Atlantis')).toBeNull();
     expect(countryCode(null)).toBeNull();
     expect(flagUrl('DE')).toBe('/flags/DE.svg');
@@ -66,6 +68,8 @@ describe('search and time', () => {
   it('searches legends and places', () => {
     expect(ids({ range: 'all', query: 'ahri' })).toEqual(['month']);
     expect(ids({ range: 'all', query: 'france' })).toEqual(['month']);
+    expect(filterTournaments([t('es', 1, { country: 'Espanya', city: 'Girona' }), t('us', 1, { country: 'United States' }), t('usa', 1, { country: 'USA' })], { range: 'all', query: 'spain' }, now).map((x) => x.tid)).toEqual(['es']);
+    expect(filterTournaments([t('us', 1, { country: 'United States' }), t('usa', 1, { country: 'USA' })], { range: 'all', query: 'usa' }, now).map((x) => x.tid)).toEqual(['us', 'usa']);
     expect(ids({ range: 'all', query: 'berlin jinx' })).toEqual(['recent', 'old', 'noend']);
     expect(ids({ range: 'all', query: 'loose cannon' })).toEqual(['recent', 'old', 'noend']);
   });
@@ -92,5 +96,46 @@ describe('decklists', () => {
     expect(parseDeck({ decklist: 'https://example.com/deck/1' })).toEqual({ url: 'https://example.com/deck/1' });
     expect(parseDeck({ decklist: null, deckObj: null })).toBeNull();
     expect(parseDeck({ deckObj: {} })).toBeNull();
+  });
+});
+
+describe('a real (anonymised) TopDeck deck', () => {
+  let m = 0;
+  const real = (name, type, domain, extra = {}) =>
+    normalizeCard({
+      id: `r${++m}`, name, public_code: `SFD-${String(m).padStart(3, '0')}/221`,
+      classification: { type, supertype: extra.supertype ?? null, domain, rarity: 'Common' },
+      attributes: {}, text: { plain: '' }, set: { set_id: 'SFD' }, tags: [],
+      metadata: { alternate_art: false, overnumbered: false, signature: false }, // like /api/cards: no subtitle
+    });
+  const ours = [
+    real('Azir - Emperor of the Sands', 'Legend', ['Calm', 'Order']),
+    real('Azir - Sovereign', 'Unit', ['Calm']),
+    real('Calm Rune', 'Rune', ['Calm']),
+    real('Hall of Legends', 'Battlefield', []),
+    real("Doran's Shield", 'Gear', ['Order']),
+    real('Icathian Rain - Kai\'Sa', 'Spell', ['Fury'], { supertype: 'Signature', subtitle: "Kai'Sa" }),
+  ];
+  buildPrintingGroups(ours);
+  const index = cardIndex(ours);
+  const [first] = SAMPLE.standings;
+  it('reads deckObj: TopDeck section names, {id, count} entries, and metadata as the source link', () => {
+    const deck = parseDeck(first, index);
+    expect(deck.sections.map((s) => s.id)).toEqual(['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard']);
+    expect(deck.source).toBe('https://piltoverarchive.com/decks/view/sample');
+    const rows = Object.fromEntries(deck.sections.flatMap((s) => s.rows.map((r) => [r.name, r])));
+    expect(rows['Azir, Emperor of the Sands'].card.name).toBe('Azir - Emperor of the Sands');
+    expect(rows['Calm Rune'].qty).toBe(7);
+    expect(rows["Doran's Shield"].card).toBe(ours[4]);
+    expect(deck.sections.find((s) => s.id === 'main').rows.reduce((n, r) => n + r.qty, 0)).toBe(39);
+    expect(rows.game).toBeUndefined();
+  });
+  it('reads the text list with its literal \\n escapes the same way', () => {
+    const fromText = parseDeck({ decklist: first.decklist }, index);
+    expect(deckText(fromText)).toBe(deckText(parseDeck({ deckObj: first.deckObj }, index)));
+  });
+  it('matches signature spells by their title ("Icathian Rain")', () => {
+    expect(index.get('icathian rain')).toBe(ours[5]);
+    expect(leaderInfo(first.leader, legendIndex(ours))[0].card.name).toBe('Azir - Emperor of the Sands');
   });
 });

@@ -276,16 +276,31 @@ Without a key the page says how to add one, and nothing else changes. With one, 
 background and caches to `data/tournaments.json`:
 
 - `POST /v2/tournaments` (game Riftbound, format Constructed) in 30-day windows. The first run goes back to July 2025
-  (all time); later runs fetch only the two most recent windows, since results can be published late. TopDeck allows
-  5 searches a minute, so the first run takes a few minutes. Team events and leagues are skipped.
-- `GET /v2/tournaments/{TID}/info` once per tournament, for the end date (up to 300 per run; 50 a minute).
+  (all time); later runs fetch only the two most recent windows, since results can be published late. Team events
+  and leagues are skipped.
+- `GET /v2/tournaments/{TID}/info` once per tournament, for the end date, alongside the searches.
+- TopDeck's limits are per key and per tier, and the tiers are separate: the search is 5 a minute, `/info` is in the
+  100-a-minute tier. Each is paced a little under its limit (4.8 and about 92 a minute), and a 429 pauses only that
+  tier for Retry-After; a timeout or dropped connection is tried again. A full first sync (about 500 tournaments)
+  takes about 6 minutes: the searches finish in under 4, and the end dates set the pace at about 92 a minute.
+  (`GET /v2/tournaments`, the list, has no end dates or countries for past Riftbound events, so it isn't used.)
 - It runs at start-up and every `TOURNAMENT_REFRESH_MINUTES` (default 6 h), and from Refresh
-  (`POST /api/tournaments/refresh`). A 429 waits for Retry-After. Only the top 8 and their decklists are kept.
+  (`POST /api/tournaments/refresh`). Only the top 8 and their decklists are kept.
 - `GET /api/tournaments` gives the list (without decklists); `GET /api/tournaments/:tid/decks` gives one top 8 with
   decklists.
 
-TopDeck names a deck by its legend ("Jinx, Loose Cannon"); it's matched to our legend ("Jinx - Loose Cannon") for
-the domains. The footer credits TopDeck.gg while the key is set, as their terms require.
+What TopDeck's data looks like, and how it's read:
+- Each standing has `leader`, the Legend's name ("Jinx, Loose Cannon"; two as "A / B"), matched to our legend
+  ("Jinx - Loose Cannon") for the domains. There's no leader when no deck was submitted.
+- `deckObj` has sections `Legend`, `Champion`, `Battlefields`, `Runes`, `Mainboard` and `Sideboard`, each
+  `{ "Card Name": { id, count } }`, plus `metadata` (`importedFrom` becomes a "View on piltoverarchive.com" link).
+  Signature spells are named by title ("Icathian Rain"; ours is "Icathian Rain - Kai'Sa"). `decklist` is the same as
+  text with `~~Section~~` headers, and is used when there's no `deckObj`.
+- Many events have no country: it's taken from the address when that ends in one ("…, TN 38401, USA"), and country
+  names in other languages ("Espanya", "Suomi") are recognised. Without one the row shows a globe and "Location not
+  given" (or "Online" for Discord links and online events).
+
+The footer credits TopDeck.gg while the key is set, as their terms require.
 
 ## Card prices (optional)
 

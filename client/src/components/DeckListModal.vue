@@ -16,6 +16,13 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 const deck = computed(() => parseDeck(props.entry, props.cardIndex));
+const host = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'the deck site';
+  }
+};
 const total = (s) => s.rows.reduce((n, r) => n + r.qty, 0);
 const copied = ref('');
 async function copy() {
@@ -43,7 +50,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <header class="deck-modal-head">
         <p class="deck-note">{{ tournament }} · {{ ordinal(entry.standing) }} · {{ entry.name }}</p>
         <h2><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
-        <button v-if="deck?.sections" type="button" class="deck-button" @click="copy">{{ copied || 'Copy list' }}</button>
+        <div v-if="deck?.sections" class="deck-modal-actions">
+          <button type="button" class="deck-button" @click="copy">{{ copied || 'Copy list' }}</button>
+          <a v-if="deck.source" :href="deck.source" target="_blank" rel="noopener noreferrer">View on {{ host(deck.source) }}</a>
+        </div>
       </header>
 
       <p v-if="!deck" class="status">No decklist published.</p>

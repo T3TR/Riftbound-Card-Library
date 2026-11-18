@@ -2675,8 +2675,12 @@ input {
   margin: 0;
   font-size: 1.4rem;
 }
-.deck-modal-head .deck-button {
-  justify-self: start;
+.deck-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 0.85rem;
 }
 .deck-modal-section {
   margin-bottom: 14px;

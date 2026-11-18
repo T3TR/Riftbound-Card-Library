@@ -9,7 +9,9 @@ import { printingKey } from '../filters/normalize.js';
 const FLAGGED = new Set(
   'AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU IC ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW GB-ENG GB-SCT GB-WLS GB-NIR'.split(' '),
 );
-const plain = (s) => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+const plain = (s) => String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
+// TopDeck's addresses often name the country in its own language ("Espanya", "Suomi", "България")
+const LOCALES = ['en', 'es', 'ca', 'eu', 'gl', 'fr', 'de', 'it', 'pt', 'nl', 'sv', 'fi', 'da', 'nb', 'is', 'pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'el', 'ru', 'uk', 'hr', 'sr', 'sl', 'lt', 'lv', 'et', 'tr', 'ja', 'ko', 'zh', 'th', 'vi', 'id', 'ms', 'tl'];
 const ALIASES = {
   usa: 'US', 'united states of america': 'US', us: 'US', america: 'US',
   uk: 'GB', 'great britain': 'GB', england: 'GB-ENG', scotland: 'GB-SCT', wales: 'GB-WLS', 'northern ireland': 'GB-NIR',
@@ -22,10 +24,12 @@ function countryIndex() {
   if (byName) return byName;
   byName = new Map(Object.entries(ALIASES));
   try {
-    const names = new Intl.DisplayNames(['en'], { type: 'region' });
-    for (const code of FLAGGED) {
-      const n = names.of(code);
-      if (n && n !== code) byName.set(plain(n), code);
+    for (const locale of LOCALES) {
+      const names = new Intl.DisplayNames([locale], { type: 'region' });
+      for (const code of FLAGGED) {
+        const n = code.includes('-') ? null : names.of(code);
+        if (n && n !== code && !byName.has(plain(n))) byName.set(plain(n), code);
+      }
     }
   } catch {
     // no Intl.DisplayNames: aliases only
@@ -40,6 +44,19 @@ export function countryCode(country) {
   if (/^[A-Za-z]{2}$/.test(raw) && FLAGGED.has(raw.toUpperCase())) return raw.toUpperCase();
   const code = countryIndex().get(plain(raw)) ?? null;
   return code && FLAGGED.has(code) ? code : null;
+}
+
+/** Other names for a tournament's country, for search: "Espanya" also finds "spain", "United States" also "usa". */
+function countryWords(country) {
+  const code = countryCode(country);
+  if (!code) return [];
+  const words = Object.entries(ALIASES).filter(([, c]) => c === code).map(([w]) => w);
+  try {
+    words.push(new Intl.DisplayNames(['en'], { type: 'region' }).of(code.slice(0, 2)));
+  } catch {
+    // no Intl.DisplayNames
+  }
+  return words;
 }
 
 export const flagUrl = (code) => (code ? `/flags/${code}.svg` : null);
@@ -93,7 +110,7 @@ export function filterTournaments(list, { query = '', range = '2w' } = {}, nowSe
   return list.filter((t) => {
     if (endOf(t) < since) return false;
     if (!q) return true;
-    const hay = [t.name, t.country, t.state, t.city, ...t.top.map((s) => s.leader)].map(plain).join(' | ');
+    const hay = [t.name, t.country, ...countryWords(t.country), t.state, t.city, ...t.top.map((s) => s.leader)].map(plain).join(' | ');
     return q.split(' ').every((word) => hay.includes(word));
   });
 }
@@ -115,7 +132,14 @@ const countOf = (v) => (typeof v === 'number' ? v : Number(v?.count ?? v?.quanti
 /** Our base printings (no tokens) by name key, for matching decklist card names. */
 export function cardIndex(cards) {
   const index = new Map();
-  for (const c of cards) if (c._n.isBase && c._n.supertype !== 'Token' && !index.has(c._n.printingKey)) index.set(c._n.printingKey, c);
+  const put = (key, c) => key && !index.has(key) && index.set(key, c);
+  for (const c of cards) if (c._n.isBase && c._n.supertype !== 'Token') put(c._n.printingKey, c);
+  // Signature spells are "Icathian Rain - Kai'Sa" in our data and "Icathian Rain" on TopDeck
+  // (the card payload has no subtitle field, so the champion is whatever follows the last " - ")
+  for (const c of cards) {
+    const cut = c.name.lastIndexOf(' - ');
+    if (c._n.isBase && c._n.supertype === 'Signature' && cut > 0) put(printingKey(c.name.slice(0, cut)), c);
+  }
   return index;
 }
 
@@ -135,8 +159,13 @@ export function parseDeck({ decklist, deckObj } = {}, index = new Map()) {
     if (clean) sections.get(key).rows.push({ qty, name: clean, card: index.get(printingKey(clean)) ?? null });
   };
   const sections = new Map();
+  let source = null; // deckObj.metadata.importedFrom: where the player built it (e.g. Piltover Archive)
   if (deckObj && typeof deckObj === 'object' && Object.keys(deckObj).length) {
     for (const [label, cards] of Object.entries(deckObj)) {
+      if (label === 'metadata') {
+        if (/^https?:\/\//.test(cards?.importedFrom ?? '')) source = cards.importedFrom;
+        continue;
+      }
       if (cards && typeof cards === 'object') for (const [name, v] of Object.entries(cards)) add(sections, label, name, countOf(v));
     }
   }
@@ -144,7 +173,8 @@ export function parseDeck({ decklist, deckObj } = {}, index = new Map()) {
     const text = decklist.trim();
     if (/^https?:\/\/\S+$/.test(text)) return { url: text };
     let label = 'Main deck';
-    for (const raw of text.split(/\r?\n/)) {
+    // TopDeck's text lists can come with literal "\n" and "\'" escapes
+    for (const raw of text.replace(/\\'/g, "'").split(/\r?\n|\\n/)) {
       const line = raw.trim();
       if (!line) continue;
       const head = line.match(/^~~\s*(.+?)\s*~~$/) ?? line.match(/^#+\s*(.+)$/) ?? line.match(/^([A-Za-z][A-Za-z ]+):$/);
@@ -162,7 +192,7 @@ export function parseDeck({ decklist, deckObj } = {}, index = new Map()) {
   // Deck order on screen: Legend, Champion, Battlefields, Runes, Main deck, Sideboard
   const SCREEN = ['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'];
   list.sort((a, b) => (SCREEN.indexOf(a.id) === -1 ? 99 : SCREEN.indexOf(a.id)) - (SCREEN.indexOf(b.id) === -1 ? 99 : SCREEN.indexOf(b.id)));
-  return { sections: list };
+  return source ? { sections: list, source } : { sections: list };
 }
 
 /** Plain text for copying, like the deck builder's list. */
