@@ -103,12 +103,22 @@ export const endOf = (t) => t.endDate ?? t.startDate ?? 0;
  * Tournaments within the time range (by end date, else start date) that match the
  * search: a legend in the top 8, or the place (country, state, city), or the name.
  */
-export function filterTournaments(list, { query = '', range = '2w' } = {}, nowSec = Date.now() / 1000) {
+/**
+ * Whether any of the tournament's top 8 (or its top cut, when that's smaller)
+ * published a decklist: text, structured, or just a link.
+ */
+export function hasDecklists(t) {
+  const cut = t.topCut > 0 ? Math.min(t.topCut, 8) : 8;
+  return (t.top ?? []).slice(0, cut).some((s) => s.hasDeck);
+}
+
+export function filterTournaments(list, { query = '', range = '2w', withoutDecks = false } = {}, nowSec = Date.now() / 1000) {
   const days = RANGES.find((r) => r.value === range)?.days ?? null;
   const since = days === null ? -Infinity : nowSec - days * 86400;
   const q = plain(query);
   return list.filter((t) => {
     if (endOf(t) < since) return false;
+    if (!withoutDecks && !hasDecklists(t)) return false;
     if (!q) return true;
     const hay = [t.name, t.country, ...countryWords(t.country), t.state, t.city, ...t.top.map((s) => s.leader)].map(plain).join(' | ');
     return q.split(' ').every((word) => hay.includes(word));
@@ -198,3 +208,48 @@ export function parseDeck({ decklist, deckObj } = {}, index = new Map()) {
 /** Plain text for copying, like the deck builder's list. */
 export const deckText = (deck) =>
   (deck?.sections ?? []).map((s) => `${s.label}:\n${s.rows.map((r) => `${r.qty} ${r.card?.name ?? r.name}`).join('\n')}`).join('\n\n');
+
+// --- adding a tournament deck to our Library ------------------------------------------------------
+
+/** "Riven, The Exile 9-0-2": the legend as shown on the page and the player's record. */
+export const tournamentDeckName = (standing) => `${standing.leader ?? 'Tournament deck'} ${record(standing)}`;
+
+/** The name, or "name (2)", "name (3)"... when a deck already has it. */
+export function uniqueName(name, taken) {
+  const names = new Set([...taken].map((n) => String(n).toLowerCase()));
+  if (!names.has(name.toLowerCase())) return name;
+  for (let i = 2; ; i++) if (!names.has(`${name} (${i})`.toLowerCase())) return `${name} (${i})`;
+}
+
+/**
+ * A parsed tournament deck (parseDeck) -> our deck's slots ({ legend, champion,
+ * battlefields, runes, main, sideboard }, printing ids; copies repeat the id), plus
+ * the names that matched none of our cards and so couldn't be added. A second legend
+ * or champion copy goes to the main deck, and so does anything from a section we
+ * don't have.
+ */
+export function toLibraryDeck(deck, leaderCard = null) {
+  const out = { legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] };
+  const missing = [];
+  for (const section of deck?.sections ?? []) {
+    for (const row of section.rows) {
+      if (!row.card) {
+        missing.push(`${row.qty} ${row.name}`);
+        continue;
+      }
+      let qty = row.qty;
+      const id = row.card.id;
+      if (section.id === 'legend' && !out.legend) {
+        out.legend = id;
+        qty--;
+      } else if (section.id === 'champion' && !out.champion) {
+        out.champion = id;
+        qty--;
+      }
+      const slot = { battlefields: 'battlefields', runes: 'runes', sideboard: 'sideboard' }[section.id] ?? 'main';
+      for (let i = 0; i < qty; i++) out[slot].push(id);
+    }
+  }
+  if (!out.legend && leaderCard) out.legend = leaderCard.id;
+  return { deck: out, missing };
+}

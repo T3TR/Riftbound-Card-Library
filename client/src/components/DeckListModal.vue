@@ -1,9 +1,12 @@
 <script setup>
 // A tournament decklist in a popup: the deck's sections (Legend, Champion,
 // Battlefields, Runes, Main deck, Sideboard) with our card images where the names
-// match, names as text where they don't, and a Copy list button.
+// match, names as text where they don't, Copy list, and Add to decks (a copy in our
+// Library named after the legend and the record, e.g. "Riven, The Exile 9-0-2").
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { deckText, ordinal, parseDeck } from '../tournaments/tournaments.js';
+import { deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
+import { deckStore } from '../stores/library.js';
+import { itemHref } from '../nav/tree.js';
 import DeckTile from './DeckTile.vue';
 import LegendLabel from './LegendLabel.vue';
 
@@ -13,7 +16,7 @@ const props = defineProps({
   cardIndex: { type: Map, required: true },
   legendIndex: { type: Map, required: true },
 });
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'added']); // added: { text, href }
 
 const deck = computed(() => parseDeck(props.entry, props.cardIndex));
 const host = (url) => {
@@ -34,6 +37,27 @@ async function copy() {
   }
   setTimeout(() => (copied.value = ''), 2500);
 }
+const adding = ref(false);
+async function addToDecks() {
+  if (adding.value || !deck.value?.sections) return;
+  adding.value = true;
+  try {
+    await deckStore.refreshList();
+    const name = uniqueName(tournamentDeckName(props.entry), deckStore.state.list.map((d) => d.name));
+    const leaderCard = leaderInfo(props.entry.leader, props.legendIndex)[0]?.card ?? null;
+    const { deck: slots, missing } = toLibraryDeck(deck.value, leaderCard);
+    const created = await deckStore.create(name, slots);
+    if (!created) throw new Error(deckStore.state.error ?? 'the deck could not be saved');
+    emit('added', {
+      text: `Added "${created.name}" to your decks.` + (missing.length ? ` Not found in our cards, so left out: ${missing.join(', ')}.` : ''),
+      href: itemHref('decks', created.id),
+    });
+  } catch (err) {
+    emit('added', { text: `Couldn't add the deck: ${err.message}` });
+  } finally {
+    adding.value = false;
+  }
+}
 const onKey = (e) => e.key === 'Escape' && emit('close');
 const panel = ref(null);
 onMounted(() => {
@@ -50,8 +74,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <header class="deck-modal-head">
         <p class="deck-note">{{ tournament }} · {{ ordinal(entry.standing) }} · {{ entry.name }}</p>
         <h2><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
-        <div v-if="deck?.sections" class="deck-modal-actions">
-          <button type="button" class="deck-button" @click="copy">{{ copied || 'Copy list' }}</button>
+        <div v-if="deck" class="deck-modal-actions">
+          <button v-if="deck.sections" type="button" class="deck-button" @click="copy">{{ copied || 'Copy list' }}</button>
+          <button
+            type="button"
+            class="deck-button"
+            :disabled="!deck.sections || adding"
+            :title="deck.sections ? 'Save a copy in your Library decks' : 'Only a link was published, so there are no cards to copy'"
+            @click="addToDecks"
+          >
+            {{ adding ? 'Adding…' : 'Add to decks' }}
+          </button>
           <a v-if="deck.source" :href="deck.source" target="_blank" rel="noopener noreferrer">View on {{ host(deck.source) }}</a>
         </div>
       </header>

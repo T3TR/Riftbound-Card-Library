@@ -1,9 +1,9 @@
 <script setup>
-// One entry of the side nav (see SideNav.vue): a link (Cards), a section that opens
-// below itself to more entries (Library, Groups), or a list section (Decks, Combos,
+// One entry of the side nav (see SideNav.vue): a link (Card Gallery), a section that opens
+// below itself to more entries (Library, Groups, Meta Analysis), or a list section (Decks, Combos,
 // Synergies) that opens to a search box, "+ Add new" and the saved items.
 import { computed, inject } from 'vue';
-import { itemHref } from '../nav/tree.js';
+import { isLinkActive, itemHref } from '../nav/tree.js';
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -13,7 +13,7 @@ const nav = inject('sideNav');
 const isOpen = computed(() => nav.expanded.value.has(props.node.id));
 const panelId = computed(() => `nav-${props.node.id}`);
 const items = computed(() => (props.node.list ? nav.itemsOf(props.node.list) : []));
-const linkActive = computed(() => props.node.href && nav.activeTab.value === props.node.id);
+const linkActive = computed(() => isLinkActive(props.node, nav.activeTab.value, nav.activeSub.value));
 </script>
 
 <template>

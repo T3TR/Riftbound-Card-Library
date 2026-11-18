@@ -102,6 +102,7 @@ provide('sideNav', {
   addNew,
   hide,
   activeTab: router.activeTabId,
+  activeSub: router.activeSub,
 });
 
 // --- keyboard: arrows move between the visible items ---------------------------------------------

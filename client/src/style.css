@@ -2705,3 +2705,35 @@ input {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+.toggle-button {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.toggle-button:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.toggle-button.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+.deck-modal-actions .deck-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.tournaments-toast {
+  z-index: 70; /* above the decklist popup */
+}
+.tournaments-toast a {
+  margin-left: 8px;
+  font-weight: 600;
+}

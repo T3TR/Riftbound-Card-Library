@@ -14,16 +14,21 @@ const CollectionView = defineAsyncComponent(() => import('../views/CollectionVie
 const TournamentsView = defineAsyncComponent(() => import('../views/TournamentsView.vue'));
 
 export const TABS = [
-  { id: 'cards', label: 'Cards', component: CardsView },
-  { id: 'collection', label: 'Collection', component: CollectionView },
-  { id: 'tournaments', label: 'Tournaments', component: TournamentsView },
+  { id: 'cards', label: 'Card Gallery', component: CardsView },
   { id: 'library', label: 'Library', component: LibraryView },
+  { id: 'collection', label: 'Collection', component: CollectionView },
+  // Meta Analysis: Tournaments is its only page so far (#/meta/tournaments)
+  { id: 'meta', label: 'Meta Analysis', component: TournamentsView },
 ];
 
 export const DEFAULT_TAB = TABS[0].id;
 
-// Old tab ids that now live elsewhere (#/decks is the Library's Decks sub-tab).
-export const TAB_ALIASES = { decks: 'library' };
+// Old tab ids that now live elsewhere (#/decks is the Library's Decks sub-tab,
+// #/tournaments is Meta Analysis › Tournaments).
+export const TAB_ALIASES = { decks: 'library', tournaments: 'meta' };
+
+/** Old hashes rewritten to their current form when they're opened. */
+export const HASH_REDIRECTS = [[/^#\/?tournaments(?=$|[/?])/, '#/meta/tournaments']];
 
 export function findTab(id) {
   return TABS.find((t) => t.id === id) ?? null;
