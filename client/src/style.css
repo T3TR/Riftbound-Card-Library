@@ -104,38 +104,6 @@ input {
   outline-offset: 2px;
   border-radius: 4px;
 }
-.side-nav-crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 0;
-  margin: 0;
-  padding: 0;
-  font-size: 0.8rem;
-  list-style: none;
-}
-.side-nav-crumbs li + li::before {
-  content: '›';
-  margin: 0 6px;
-  color: var(--muted);
-}
-.crumb {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.crumb:hover,
-.crumb:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-  outline: none;
-}
-.crumb.current {
-  color: var(--text);
-  font-weight: 700;
-}
 .side-nav-list {
   display: grid;
   gap: 2px;
@@ -143,13 +111,19 @@ input {
   padding: 0;
   list-style: none;
 }
+.side-nav-list.nested {
+  margin: 2px 0 4px 12px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+/* Every entry: hover fills the whole row with the accent colour */
 .side-nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   padding: 8px 10px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 8px;
   background: none;
   color: var(--text);
@@ -158,25 +132,73 @@ input {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.side-nav-item:hover,
+.side-nav-item:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
 .side-nav-item:focus-visible {
-  background: var(--surface-2);
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
-.side-nav-item.active {
-  background: var(--surface-2);
+/* The page you're on: accent text in an accent outline (hover still fills it) */
+.side-nav-item.current {
+  border-color: var(--accent);
   color: var(--accent);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--accent);
+}
+.side-nav-item.current:hover {
+  color: var(--bg);
 }
 .side-nav-item.add {
   color: var(--accent);
   font-weight: 600;
 }
+.side-nav-item.add:hover {
+  color: var(--bg);
+}
+.side-nav-item.toggle {
+  font-weight: 600;
+}
 .side-nav-item .chevron {
   margin-left: auto;
-  color: var(--muted);
+  color: currentColor;
+  opacity: 0.7;
+  transition: transform 0.18s ease;
+}
+.side-nav-item[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+/* Accordion: opens below its toggle with a height animation */
+.accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s ease;
+}
+.accordion.open {
+  grid-template-rows: 1fr;
+}
+.accordion-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .accordion,
+  .side-nav-item .chevron {
+    transition: none;
+  }
+}
+.side-nav-listing {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 6px 12px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.side-nav-scroll {
+  max-height: 240px;
+  overflow-y: auto;
 }
 .side-nav-name {
   overflow: hidden;
@@ -185,15 +207,13 @@ input {
   white-space: nowrap;
 }
 .side-nav-meta {
-  color: var(--muted);
+  color: inherit;
   font-size: 0.75rem;
-}
-.side-nav-listing {
-  display: grid;
-  gap: 8px;
+  opacity: 0.7;
 }
 .side-nav-search {
   width: 100%;
+  margin-top: 2px;
   padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -1713,7 +1733,7 @@ input {
   transition: outline-color 0.1s ease, background 0.1s ease;
 }
 .drop-zone.drop-ok,
-.synergy-board.drop-ok {
+.group-board.drop-ok {
   outline-color: #3fb950;
   background: rgb(63 185 80 / 0.08);
 }
@@ -1771,16 +1791,16 @@ input {
   gap: 12px;
   margin-bottom: 12px;
 }
-.deck-board-bar .synergy-insert {
+.deck-board-bar .combo-insert {
   margin-left: auto;
 }
-.synergy-board .item-header {
+.group-board .item-header {
   margin-bottom: 12px;
 }
-.synergy-insert {
+.combo-insert {
   position: relative;
 }
-.synergy-picker {
+.combo-picker {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -1796,7 +1816,7 @@ input {
   background: var(--surface);
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
 }
-.synergy-pick {
+.combo-pick {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1805,13 +1825,13 @@ input {
   border-radius: 6px;
   font-size: 0.85rem;
 }
-.synergy-pick:hover {
+.combo-pick:hover {
   background: var(--surface-2);
 }
-.synergy-pick small {
+.combo-pick small {
   color: var(--muted);
 }
-.synergy-times {
+.combo-times {
   display: flex;
   gap: 4px;
 }
@@ -1823,65 +1843,65 @@ input {
   font-size: 0.7rem;
 }
 /* Columns by domain, side by side; scroll sideways when there are many */
-.synergy-columns {
+.group-columns {
   display: flex;
   gap: 14px;
   overflow-x: auto;
   padding-bottom: 6px;
 }
-.synergy-column {
+.group-column {
   flex: 0 0 132px;
 }
-.synergy-column .synergy-cards {
+.group-column .group-cards {
   display: grid;
   gap: 10px;
 }
 /* Synergies: one row per domain, cost left to right */
-.synergy-row {
+.group-row {
   margin-bottom: 16px;
 }
-.synergy-row .synergy-cards {
+.group-row .group-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 10px;
 }
-.synergy-column h3,
-.synergy-row h3 {
+.group-column h3,
+.group-row h3 {
   display: flex;
   align-items: center;
   gap: 4px;
   margin: 0 0 8px;
   font-size: 0.85rem;
 }
-.synergy-column-label {
+.group-column-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.synergy-card {
+.group-card {
   position: relative;
 }
-.synergy-card:hover .card-add,
-.synergy-card:focus-within .card-add {
+.group-card:hover .card-add,
+.group-card:focus-within .card-add {
   opacity: 1;
 }
-.synergy-layout {
+.group-layout {
   display: grid;
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 @media (max-width: 760px) {
-  .synergy-layout {
+  .group-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.synergy-board {
+.group-board {
   min-height: 300px;
   padding: 4px;
   border-radius: 10px;
 }
-.synergy-totals {
+.group-totals {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1893,13 +1913,13 @@ input {
   background: var(--surface);
   font-size: 0.85rem;
 }
-.synergy-totals .deck-total {
+.group-totals .deck-total {
   gap: 6px;
 }
-.synergy-totals .deck-total b {
+.group-totals .deck-total b {
   margin-left: 4px;
 }
-.synergy-price {
+.group-price {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1909,12 +1929,12 @@ input {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.synergy-price span {
+.group-price span {
   display: inline-flex;
   align-items: center;
   gap: 3px;
 }
-.synergy-price img {
+.group-price img {
   border-radius: 2px;
 }
 

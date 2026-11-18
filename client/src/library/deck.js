@@ -196,12 +196,12 @@ export function replacePrinting(deck, section, fromId, toId) {
 }
 
 /**
- * Add every card of a synergy `times` times, each where a click would send it. A
+ * Add every card of a combo `times` times, each where a click would send it. A
  * legend is only used if the deck has none, and a battlefield already in the deck
  * isn't added again. What doesn't fit is skipped and counted by reason.
  * @returns {{ deck, added: number, skipped: { [reason]: number } }}
  */
-export function insertSynergy(deck, ids, times, lookup) {
+export function insertCombo(deck, ids, times, lookup) {
   let next = deck;
   let added = 0;
   const skipped = {};

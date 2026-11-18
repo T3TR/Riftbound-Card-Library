@@ -3,33 +3,53 @@
 // it (or focusing it) opens the nav over the page; it closes shortly after the pointer
 // leaves, unless focus is inside, and Escape closes it.
 //
-// It drills down (see nav/tree.js): RBDB > Cards | Library > Decks | Groupings >
-// Combos | Synergies, with breadcrumbs back up. Decks, Combos and Synergies are
-// searchable lists: "+ Add new" first, then the saved items; picking one opens it.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+// Inside, accordion menus (see nav/tree.js): Cards, and Library, which opens below
+// itself to Decks and Groups; Groups opens to Combos and Synergies. Decks, Combos and
+// Synergies open to a search box, "+ Add new" and the saved items (scrolling when
+// long). Several sections can be open at once; the open ones are remembered for the
+// session, and the path to the current page opens by itself.
+import { computed, onBeforeUnmount, provide, reactive, ref, watch } from 'vue';
 import { router } from '../tabs/router.js';
-import { deckStore, pendingRename, synergyStore } from '../stores/library.js';
-import { crumbs, itemHref, nodeAt, pathForRoute, typeOfList } from '../nav/tree.js';
+import { deckStore, groupStore, pendingRename } from '../stores/library.js';
+import { NAV, expandForRoute, itemHref, toggleSection, typeOfList } from '../nav/tree.js';
+import SideNavNode from './SideNavNode.vue';
 
 const CLOSE_DELAY_MS = 300;
+const EXPANDED_KEY = 'rbdb.nav.expanded';
 
 const root = ref(null);
 const open = ref(false);
-const path = ref([]);
-const query = ref('');
 let closeTimer = 0;
 
-const level = computed(() => nodeAt(path.value) ?? nodeAt([]));
-const trail = computed(() => crumbs(path.value));
+// --- which sections are open (remembered for the session) ----------------------------------
+const readExpanded = () => {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(EXPANDED_KEY) ?? '[]'));
+  } catch {
+    return new Set();
+  }
+};
+const expanded = ref(readExpanded());
+watch(
+  expanded,
+  (set) => {
+    try {
+      sessionStorage.setItem(EXPANDED_KEY, JSON.stringify([...set]));
+    } catch {
+      // storage unavailable: just don't remember
+    }
+  },
+  { deep: true },
+);
+const toggle = (id) => (expanded.value = toggleSection(expanded.value, id));
 
 function show() {
   clearTimeout(closeTimer);
   if (open.value) return;
+  expanded.value = expandForRoute(expanded.value, router.activeTabId.value, router.activeSub.value); // the path to the current page
   open.value = true;
-  path.value = pathForRoute(router.activeTabId.value, router.activeSub.value);
-  query.value = '';
   deckStore.refreshList().catch(() => {});
-  synergyStore.refreshList().catch(() => {});
+  groupStore.refreshList().catch(() => {});
 }
 function hide({ refocus = false } = {}) {
   clearTimeout(closeTimer);
@@ -39,7 +59,8 @@ function hide({ refocus = false } = {}) {
 function hideSoon() {
   clearTimeout(closeTimer);
   closeTimer = setTimeout(() => {
-    if (!root.value?.contains(document.activeElement) || document.activeElement === root.value?.querySelector('.side-nav-strip')) hide();
+    const active = document.activeElement;
+    if (!root.value?.contains(active) || active === root.value?.querySelector('.side-nav-strip')) hide();
   }, CLOSE_DELAY_MS);
 }
 function onFocusOut(e) {
@@ -47,35 +68,21 @@ function onFocusOut(e) {
 }
 onBeforeUnmount(() => clearTimeout(closeTimer));
 
-async function go(to) {
-  path.value = to;
-  query.value = '';
-  await nextTick();
-  focusFirst();
-}
-function focusFirst() {
-  root.value?.querySelector('.side-nav-panel [data-nav-item]')?.focus();
-}
-
-// --- lists ------------------------------------------------------------------------------------
-const items = computed(() => {
-  const list = level.value.list;
-  if (!list) return [];
+// --- lists -------------------------------------------------------------------------------------
+const queries = reactive({ decks: '', combos: '', synergies: '' });
+function itemsOf(list) {
   const all =
-    list === 'decks'
-      ? deckStore.state.list
-      : synergyStore.state.list.filter((s) => (list === 'combos' ? s.type === 'combo' : s.type !== 'combo'));
-  const q = query.value.trim().toLowerCase();
+    list === 'decks' ? deckStore.state.list : groupStore.state.list.filter((g) => (list === 'combos' ? g.type === 'combo' : g.type !== 'combo'));
+  const q = queries[list].trim().toLowerCase();
   return q ? all.filter((x) => x.name.toLowerCase().includes(q)) : all;
-});
+}
 const isCurrent = (list, id) => router.activeTabId.value === 'library' && router.activeSub.value === list && router.activeItem.value === id;
-
 function openItem(list, id) {
   window.location.hash = itemHref(list, id);
   hide();
 }
 async function addNew(node) {
-  const store = node.list === 'decks' ? deckStore : synergyStore;
+  const store = node.list === 'decks' ? deckStore : groupStore;
   const created = await store.create(`New ${node.noun}`, node.list === 'decks' ? {} : { type: typeOfList(node.list) });
   if (!created) return;
   pendingRename.value = created.id;
@@ -85,7 +92,19 @@ async function addNew(node) {
 // Close when the page changes underneath (e.g. the browser's back button)
 watch(() => [router.activeTabId.value, router.activeSub.value, router.activeItem.value], () => open.value && hide());
 
-// --- keyboard: arrows move between the panel's items -------------------------------------------
+provide('sideNav', {
+  expanded: computed(() => expanded.value),
+  toggle,
+  queries,
+  itemsOf,
+  isCurrent,
+  openItem,
+  addNew,
+  hide,
+  activeTab: router.activeTabId,
+});
+
+// --- keyboard: arrows move between the visible items ---------------------------------------------
 function onKey(e) {
   if (e.key === 'Escape' && open.value) {
     e.preventDefault();
@@ -95,14 +114,13 @@ function onKey(e) {
   if (!open.value && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && e.target.classList.contains('side-nav-strip')) {
     e.preventDefault();
     show();
-    nextTick(focusFirst);
     return;
   }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-  const all = [...(root.value?.querySelectorAll('.side-nav-panel [data-nav-item]') ?? [])];
-  const at = all.indexOf(document.activeElement);
+  const all = [...(root.value?.querySelectorAll('.side-nav-panel [data-nav-item]') ?? [])].filter((el) => !el.closest('[inert]'));
   if (!all.length) return;
   e.preventDefault();
+  const at = all.indexOf(document.activeElement);
   all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
 }
 </script>
@@ -124,68 +142,9 @@ function onKey(e) {
 
     <div v-if="open" class="side-nav-panel">
       <a class="side-nav-brand" href="#/cards" data-nav-item title="RBDB: Riftbound Database" @click="hide()">RBDB</a>
-
-      <ol v-if="path.length" class="side-nav-crumbs" aria-label="Breadcrumbs">
-        <li v-for="(c, i) in trail" :key="c.id">
-          <button v-if="i < trail.length - 1" type="button" class="crumb" data-nav-item @click="go(c.path)">{{ c.label }}</button>
-          <span v-else class="crumb current" aria-current="location">{{ c.label }}</span>
-        </li>
-      </ol>
-
-      <!-- A level with children: links and drill-downs -->
-      <ul v-if="level.children" class="side-nav-list">
-        <li v-for="node in level.children" :key="node.id">
-          <a
-            v-if="node.href"
-            :href="node.href"
-            :class="['side-nav-item', { active: router.activeTabId.value === node.id }]"
-            :aria-current="router.activeTabId.value === node.id ? 'page' : undefined"
-            data-nav-item
-            @click="hide()"
-          >
-            {{ node.label }}
-          </a>
-          <button
-            v-else
-            type="button"
-            :class="['side-nav-item', 'drill', { active: path.length === 0 && router.activeTabId.value === node.id }]"
-            data-nav-item
-            @click="go([...path, node.id])"
-          >
-            {{ node.label }} <span class="chevron" aria-hidden="true">›</span>
-          </button>
-        </li>
+      <ul class="side-nav-list">
+        <SideNavNode v-for="node in NAV.children" :key="node.id" :node="node" :depth="0" />
       </ul>
-
-      <!-- A list level: search, + Add new, then the saved items -->
-      <div v-else-if="level.list" class="side-nav-listing">
-        <input
-          v-model="query"
-          type="search"
-          class="side-nav-search"
-          :placeholder="`Search ${level.label.toLowerCase()}…`"
-          :aria-label="`Search ${level.label.toLowerCase()}`"
-          data-nav-item
-        />
-        <ul class="side-nav-list">
-          <li>
-            <button type="button" class="side-nav-item add" data-nav-item @click="addNew(level)">+ Add new</button>
-          </li>
-          <li v-for="x in items" :key="x.id">
-            <a
-              :href="itemHref(level.list, x.id)"
-              :class="['side-nav-item', { active: isCurrent(level.list, x.id) }]"
-              :aria-current="isCurrent(level.list, x.id) ? 'page' : undefined"
-              data-nav-item
-              @click.prevent="openItem(level.list, x.id)"
-            >
-              <span class="side-nav-name">{{ x.name }}</span>
-              <small class="side-nav-meta">{{ x.cardCount }}</small>
-            </a>
-          </li>
-          <li v-if="!items.length" class="side-nav-empty">{{ query ? 'No matches' : `No ${level.label.toLowerCase()} yet` }}</li>
-        </ul>
-      </div>
     </div>
   </nav>
 </template>

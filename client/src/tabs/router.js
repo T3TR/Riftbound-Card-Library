@@ -46,7 +46,7 @@ if (typeof window !== 'undefined') {
 export const router = {
   activeTabId,
   activeSub, // a tab's own sub-page, e.g. the Library's "decks", "combos" or "synergies"
-  activeItem, // the open item on that page (a deck or grouping id)
+  activeItem, // the open item on that page (a deck or group id)
 
   activeTab: computed(() => findTab(activeTabId.value)),
   /** Switch tabs programmatically (links in the tab bar use plain hrefs). */

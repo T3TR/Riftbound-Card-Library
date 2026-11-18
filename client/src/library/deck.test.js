@@ -13,7 +13,7 @@ import {
   searchDeckCards,
   targetSection,
   insertSummary,
-  insertSynergy,
+  insertCombo,
   moveCard,
   placeCard,
   sectionStatus,
@@ -231,10 +231,10 @@ describe('drag and drop', () => {
   });
 });
 
-describe('adding a synergy', () => {
+describe('adding a combo', () => {
   it('adds each card x times where it belongs, skipping what does not fit', () => {
     const deck = { ...emptyDeck(), legend: 'legend', battlefields: ['bf1'] };
-    const r = insertSynergy(deck, ['unit', 'champ', 'bf1', 'bf2', 'legend', 'rune'], 2, lookup);
+    const r = insertCombo(deck, ['unit', 'champ', 'bf1', 'bf2', 'legend', 'rune'], 2, lookup);
     expect(r.deck.main).toEqual(['unit', 'unit', 'champ']);
     expect(r.deck.champion).toBe('champ');
     expect(r.deck.battlefields).toEqual(['bf1', 'bf2']); // one of each battlefield
@@ -245,7 +245,7 @@ describe('adding a synergy', () => {
   });
   it('adds past the main deck size (it is flagged, not refused)', () => {
     const deck = { ...emptyDeck(), main: Array(38).fill('gear') };
-    const r = insertSynergy(deck, ['unit'], 3, lookup);
+    const r = insertCombo(deck, ['unit'], 3, lookup);
     expect(r.deck.main.length).toBe(41);
     expect(insertSummary(r)).toBe('Added 3');
   });

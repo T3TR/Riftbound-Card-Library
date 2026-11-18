@@ -1,26 +1,27 @@
-// The Library: saved decks and synergies, one JSON file each (git-ignored with the
-// rest of data/):
-//   data/decks/<id>.json      { "name", "legend", "champion", "battlefields": [], "runes": [], "main": [], "sideboard": [] }
-//   data/synergies/<id>.json  { "name", "type": "combo" | "mechanical", "cards": [] }
+// The Library: saved decks and groups, one JSON file each (git-ignored with the rest
+// of data/):
+//   data/decks/<id>.json   { "name", "legend", "champion", "battlefields": [], "runes": [], "main": [], "sideboard": [] }
+//   data/groups/<id>.json  { "name", "type": "combo" | "synergy", "cards": [] }
 // Only a name and card ids. Copies repeat the id; ids are printing ids, so the chosen
 // printing (alternate art, overnumbered, signature) is kept. A deck groups its ids by
 // section because the same unit can be the chosen champion or a main-deck card, and
 // any card can be in the sideboard. Card details come from the card data in the client.
 
 import express from 'express';
-import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rename, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../../data');
 export const DECKS_DIR = path.join(DATA_DIR, 'decks');
-export const SYNERGIES_DIR = path.join(DATA_DIR, 'synergies');
+export const GROUPS_DIR = path.join(DATA_DIR, 'groups');
+const OLD_GROUPS_DIR = path.join(DATA_DIR, 'synergies'); // before groups had their name
 
 // Storage limits, well above the deck sizes (3 battlefields, 12 runes, 39 main, 10
 // sideboard): sections can be overfilled while building, then cut.
 export const DECK_LIMITS = { battlefields: 30, runes: 60, main: 200, sideboard: 60 };
-export const SYNERGY_LIMIT = 60;
+export const GROUP_LIMIT = 60;
 const ID_RE = /^[a-z0-9][a-z0-9*-]{0,63}$/i; // card ids, e.g. "ogn-301*-298"
 const FILE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/; // file names: slugs only
 const MAX_NAME = 100;
@@ -77,29 +78,33 @@ export function validateDeck(input) {
   };
 }
 
-export const SYNERGY_TYPES = ['combo', 'mechanical'];
+export const GROUP_TYPES = ['combo', 'synergy'];
 export const MAX_COMBO_COPIES = 3;
 
+/** A group's type, reading older files: "mechanical" (the old name) or no type is a synergy. */
+export const groupType = (type) => (type === 'combo' ? 'combo' : 'synergy');
+
 /**
- * A clean synergy. A combo holds up to 3 copies of a card, a mechanical synergy one.
- * (The client also counts other printings of the same card; ids are all we have here.)
- * Synergies saved before types existed are mechanical.
+ * A clean group. A combo holds up to 3 copies of a card, a synergy one. (The client
+ * also counts other printings of the same card; ids are all we have here.)
  */
-export function validateSynergy(input) {
+export function validateGroup(input) {
   const name = checkName(input);
-  const type = input.type ?? 'mechanical';
-  if (!SYNERGY_TYPES.includes(type)) throw new LibraryError('type must be "combo" or "mechanical"');
-  const cards = checkList(input.cards, 'cards', SYNERGY_LIMIT);
+  if (input.type !== undefined && !GROUP_TYPES.includes(input.type) && input.type !== 'mechanical') {
+    throw new LibraryError('type must be "combo" or "synergy"');
+  }
+  const type = groupType(input.type);
+  const cards = checkList(input.cards, 'cards', GROUP_LIMIT);
   const counts = new Map();
   for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   const most = Math.max(0, ...counts.values());
-  if (type === 'mechanical' && most > 1) throw new LibraryError('A mechanical synergy holds each card once');
+  if (type === 'synergy' && most > 1) throw new LibraryError('A synergy holds each card once');
   if (type === 'combo' && most > MAX_COMBO_COPIES) throw new LibraryError(`A combo holds at most ${MAX_COMBO_COPIES} copies of a card`);
   return { name, type, cards };
 }
 
 const deckSummary = (d) => ({ legend: d.legend, cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0) });
-const synergySummary = (s) => ({ type: s.type ?? 'mechanical', cardCount: s.cards.length });
+const groupSummary = (g) => ({ type: groupType(g.type), cardCount: g.cards.length });
 
 // --- storage ----------------------------------------------------------------------------------
 
@@ -166,8 +171,68 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
 
 export const deckStore = (dir = DECKS_DIR) =>
   libraryStore({ dir, validate: validateDeck, summary: deckSummary, normalize: (d) => ({ ...d, runes: d.runes ?? [] }) });
-export const synergyStore = (dir = SYNERGIES_DIR) =>
-  libraryStore({ dir, validate: validateSynergy, summary: synergySummary, normalize: (s) => ({ ...s, type: s.type ?? 'mechanical' }) });
+export const groupStore = (dir = GROUPS_DIR) =>
+  libraryStore({ dir, validate: validateGroup, summary: groupSummary, normalize: (g) => ({ ...g, type: groupType(g.type) }) });
+
+/**
+ * One-off move to the current layout, run at startup: groups saved in data/synergies/
+ * move to data/groups/, and the old type "mechanical" (or no type) becomes "synergy".
+ * Names, ids (file names) and card order are kept. Before changing anything, the
+ * affected folders are copied to data/backup-<date>/. Safe to run every time: once
+ * migrated, it does nothing.
+ * @returns {Promise<{ backup: string|null, moved: string[], converted: string[] }>}
+ */
+export async function migrateGroups({ dataDir = DATA_DIR, now = new Date() } = {}) {
+  const oldDir = path.join(dataDir, 'synergies');
+  const newDir = path.join(dataDir, 'groups');
+  const jsonIn = async (dir) => {
+    try {
+      return (await readdir(dir)).filter((n) => n.endsWith('.json'));
+    } catch (err) {
+      if (err.code === 'ENOENT') return [];
+      throw err;
+    }
+  };
+  const read = async (file) => JSON.parse(await readFile(file, 'utf8'));
+  const oldFiles = await jsonIn(oldDir);
+  const stale = [];
+  for (const name of await jsonIn(newDir)) {
+    const g = await read(path.join(newDir, name)).catch(() => null);
+    if (g && g.type !== 'combo' && g.type !== 'synergy') stale.push(name);
+  }
+  if (!oldFiles.length && !stale.length) return { backup: null, moved: [], converted: [] };
+
+  // Back up first
+  const stamp = now.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const backup = path.join(dataDir, `backup-${stamp}`);
+  if (oldFiles.length) await cp(oldDir, path.join(backup, 'synergies'), { recursive: true });
+  if (stale.length) await cp(newDir, path.join(backup, 'groups'), { recursive: true });
+
+  await mkdir(newDir, { recursive: true });
+  const moved = [];
+  const converted = [];
+  const save = async (file, g) => {
+    await writeFile(`${file}.tmp`, JSON.stringify(g, null, 2), 'utf8');
+    await rename(`${file}.tmp`, file);
+  };
+  for (const name of oldFiles) {
+    const g = await read(path.join(oldDir, name));
+    let target = path.join(newDir, name);
+    for (let i = 2; await stat(target).then(() => true, () => false); i++) target = path.join(newDir, name.replace(/\.json$/, `-${i}.json`));
+    if (groupType(g.type) !== g.type) converted.push(name);
+    await save(target, { ...g, type: groupType(g.type) });
+    await unlink(path.join(oldDir, name));
+    moved.push(path.basename(target));
+  }
+  for (const name of stale) {
+    const file = path.join(newDir, name);
+    const g = await read(file);
+    await save(file, { ...g, type: groupType(g.type) });
+    converted.push(name);
+  }
+  if (oldFiles.length) await rmdir(oldDir).catch(() => {}); // only if now empty
+  return { backup, moved, converted };
+}
 
 /** REST routes for a store: GET list, POST create, GET/PUT/DELETE /:id. */
 export function libraryRouter(store) {

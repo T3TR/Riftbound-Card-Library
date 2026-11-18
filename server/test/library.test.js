@@ -1,11 +1,12 @@
-// Tests for the Library: deck and synergy validation, file storage and the REST routes.
+// Tests for the Library: deck and group validation, file storage, the REST routes and
+// the move of older saved groups.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import express from 'express';
-import { LibraryError, deckStore, libraryRouter, slugify, synergyStore, validateDeck, validateSynergy } from '../src/library.js';
+import { LibraryError, deckStore, groupStore, libraryRouter, migrateGroups, slugify, validateDeck, validateGroup } from '../src/library.js';
 
 const jinx = {
   name: 'Jinx: Loose Cannon!',
@@ -43,14 +44,48 @@ test('validateDeck keeps only the name and card ids, and enforces section limits
   assert.throws(() => validateDeck({ name: 'x'.repeat(101) }), /longer than/);
 });
 
-test('validateSynergy: a type, and copies by type', () => {
-  assert.deepEqual(validateSynergy({ name: 'Burn', cards: ['a-1', 'b-2'], other: 1 }), { name: 'Burn', type: 'mechanical', cards: ['a-1', 'b-2'] }); // no type: mechanical
-  assert.deepEqual(validateSynergy({ name: 'Empty', type: 'combo' }), { name: 'Empty', type: 'combo', cards: [] });
-  assert.throws(() => validateSynergy({ name: 'Dup', type: 'mechanical', cards: ['a-1', 'a-1'] }), /each card once/);
-  assert.deepEqual(validateSynergy({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'b-2'] }).cards.length, 4);
-  assert.throws(() => validateSynergy({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'a-1'] }), /at most 3 copies/);
-  assert.throws(() => validateSynergy({ name: 'X', type: 'other' }), /type must be/);
-  assert.throws(() => validateSynergy({ name: 'Big', cards: Array.from({ length: 61 }, (_, i) => `c-${i}`) }), /at most 60/);
+test('validateGroup: a type, and copies by type', () => {
+  assert.deepEqual(validateGroup({ name: 'Burn', cards: ['a-1', 'b-2'], other: 1 }), { name: 'Burn', type: 'synergy', cards: ['a-1', 'b-2'] }); // no type: synergy
+  assert.deepEqual(validateGroup({ name: 'Old', type: 'mechanical', cards: [] }).type, 'synergy'); // the old name
+  assert.deepEqual(validateGroup({ name: 'Empty', type: 'combo' }), { name: 'Empty', type: 'combo', cards: [] });
+  assert.throws(() => validateGroup({ name: 'Dup', type: 'synergy', cards: ['a-1', 'a-1'] }), /each card once/);
+  assert.deepEqual(validateGroup({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'b-2'] }).cards.length, 4);
+  assert.throws(() => validateGroup({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'a-1'] }), /at most 3 copies/);
+  assert.throws(() => validateGroup({ name: 'X', type: 'other' }), /type must be/);
+  assert.throws(() => validateGroup({ name: 'Big', cards: Array.from({ length: 61 }, (_, i) => `c-${i}`) }), /at most 60/);
+});
+
+test('migrateGroups: data/synergies moves to data/groups, "mechanical" becomes "synergy", after a backup', async () => {
+  const { dir, done } = temp();
+  try {
+    mkdirSync(path.join(dir, 'synergies'));
+    const combo = { name: 'Orianna Hold', type: 'combo', cards: ['a-1', 'a-1', 'b-2'] };
+    const mech = { name: 'Test', type: 'mechanical', cards: ['c-3', 'd-4'] };
+    const untyped = { name: 'Old', cards: ['e-5'] };
+    writeFileSync(path.join(dir, 'synergies', 'new-synergy.json'), JSON.stringify(combo));
+    writeFileSync(path.join(dir, 'synergies', 'new-synergy-2.json'), JSON.stringify(mech));
+    writeFileSync(path.join(dir, 'synergies', 'old.json'), JSON.stringify(untyped));
+    const r = await migrateGroups({ dataDir: dir, now: new Date('2026-11-18T10:00:00Z') });
+    assert.equal(path.basename(r.backup), 'backup-2026-11-18-10-00-00');
+    assert.deepEqual(r.moved.sort(), ['new-synergy-2.json', 'new-synergy.json', 'old.json']);
+    assert.deepEqual(r.converted.sort(), ['new-synergy-2.json', 'old.json']);
+    const read = (f) => JSON.parse(readFileSync(path.join(dir, 'groups', f), 'utf8'));
+    assert.deepEqual(read('new-synergy.json'), combo); // untouched apart from the folder
+    assert.deepEqual(read('new-synergy-2.json'), { ...mech, type: 'synergy' });
+    assert.deepEqual(read('old.json'), { ...untyped, type: 'synergy' });
+    assert.equal(existsSync(path.join(dir, 'synergies')), false);
+    assert.deepEqual(readdirSync(path.join(r.backup, 'synergies')).sort(), ['new-synergy-2.json', 'new-synergy.json', 'old.json']);
+    assert.deepEqual(JSON.parse(readFileSync(path.join(r.backup, 'synergies', 'new-synergy-2.json'), 'utf8')), mech);
+    // Nothing left to do the second time
+    assert.deepEqual(await migrateGroups({ dataDir: dir }), { backup: null, moved: [], converted: [] });
+    // A stray old type in data/groups is fixed (with a backup too)
+    writeFileSync(path.join(dir, 'groups', 'stray.json'), JSON.stringify({ name: 'Stray', type: 'mechanical', cards: [] }));
+    const again = await migrateGroups({ dataDir: dir, now: new Date('2026-11-18T11:00:00Z') });
+    assert.deepEqual(again.converted, ['stray.json']);
+    assert.equal(read('stray.json').type, 'synergy');
+  } finally {
+    done();
+  }
 });
 
 test('deck store: create, list, get, rename (same id), delete; old decks without runes load', async () => {
@@ -86,11 +121,11 @@ test('deck store: create, list, get, rename (same id), delete; old decks without
   }
 });
 
-test('HTTP routes for decks and synergies', async () => {
+test('HTTP routes for decks and groups', async () => {
   const { dir, done } = temp();
   const app = express()
     .use('/api/decks', libraryRouter(deckStore(path.join(dir, 'decks'))))
-    .use('/api/synergies', libraryRouter(synergyStore(path.join(dir, 'synergies'))));
+    .use('/api/groups', libraryRouter(groupStore(path.join(dir, 'groups'))));
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const call = async (method, url, body) => {
@@ -116,16 +151,16 @@ test('HTTP routes for decks and synergies', async () => {
     assert.equal((await call('DELETE', '/decks/new-deck')).status, 204);
     assert.equal((await call('GET', '/decks/new-deck')).status, 404);
 
-    const syn = await call('POST', '/synergies', { name: 'Burn', type: 'combo', cards: ['ogn-001-298', 'ogn-001-298'] });
-    assert.equal(syn.status, 201);
-    assert.equal(syn.body.id, 'burn');
-    assert.equal((await call('PUT', '/synergies/burn', { name: 'Burn', type: 'mechanical', cards: ['a-1', 'a-1'] })).status, 400);
-    assert.deepEqual((await call('GET', '/synergies')).body.map((s) => [s.id, s.type, s.cardCount]), [['burn', 'combo', 2]]);
-    // Saved before types existed: mechanical
-    writeFileSync(path.join(dir, 'synergies', 'old.json'), JSON.stringify({ name: 'Old', cards: ['a-1'] }));
-    assert.equal((await call('GET', '/synergies/old')).body.type, 'mechanical');
-    assert.equal((await call('DELETE', '/synergies/old')).status, 204);
-    assert.equal((await call('DELETE', '/synergies/burn')).status, 204);
+    const group = await call('POST', '/groups', { name: 'Burn', type: 'combo', cards: ['ogn-001-298', 'ogn-001-298'] });
+    assert.equal(group.status, 201);
+    assert.equal(group.body.id, 'burn');
+    assert.equal((await call('PUT', '/groups/burn', { name: 'Burn', type: 'synergy', cards: ['a-1', 'a-1'] })).status, 400);
+    assert.deepEqual((await call('GET', '/groups')).body.map((g) => [g.id, g.type, g.cardCount]), [['burn', 'combo', 2]]);
+    // Older files: "mechanical" or no type read as a synergy
+    writeFileSync(path.join(dir, 'groups', 'old.json'), JSON.stringify({ name: 'Old', type: 'mechanical', cards: ['a-1'] }));
+    assert.equal((await call('GET', '/groups/old')).body.type, 'synergy');
+    assert.equal((await call('DELETE', '/groups/old')).status, 204);
+    assert.equal((await call('DELETE', '/groups/burn')).status, 204);
   } finally {
     server.close();
     done();

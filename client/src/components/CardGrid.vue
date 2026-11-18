@@ -75,8 +75,8 @@ defineEmits(['select', 'add']);
       <button
         type="button"
         class="card-add"
-        :aria-label="`Add ${card.name} to a deck or synergy`"
-        title="Add to a deck or synergy"
+        :aria-label="`Add ${card.name} to a deck or group`"
+        title="Add to a deck or group"
         @click="$emit('add', { card, rect: $event.currentTarget.getBoundingClientRect() })"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">

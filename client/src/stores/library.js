@@ -1,9 +1,10 @@
-// Library stores: saved decks (/api/decks) and synergies (/api/synergies). Each has
+// Library stores: saved decks (/api/decks) and groups (/api/groups: combos and
+// synergies). Each has
 // a list, an open item, autosave after a short pause and a status for the "Saved"
 // indicator. `editById` changes an item that may not be open (the Cards tab's +).
 import { reactive, readonly, ref } from 'vue';
 import { emptyDeck, withSections } from '../library/deck.js';
-import { emptySynergy, withCards } from '../library/synergy.js';
+import { emptyGroup, withCards } from '../library/group.js';
 
 const SAVE_DELAY_MS = 600;
 
@@ -38,7 +39,7 @@ const storage = {
 };
 
 /**
- * @param {string} kind     'decks' | 'synergies' (the API path)
+ * @param {string} kind     'decks' | 'groups' (the API path)
  * @param {object} options  { noun, empty(name), normalize(item), fields }
  */
 function createCollection(kind, { noun, empty, normalize, fields }) {
@@ -201,9 +202,9 @@ export const deckStore = createCollection('decks', {
   fields: ['name', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'],
 });
 
-export const synergyStore = createCollection('synergies', {
-  noun: 'synergy',
-  empty: emptySynergy,
+export const groupStore = createCollection('groups', {
+  noun: 'group',
+  empty: emptyGroup,
   normalize: withCards,
   fields: ['name', 'type', 'cards'],
 });

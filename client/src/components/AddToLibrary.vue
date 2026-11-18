@@ -7,9 +7,9 @@
 // Emits `done` with a message for the toast.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
-import { deckStore, synergyStore } from '../stores/library.js';
+import { deckStore, groupStore } from '../stores/library.js';
 import { LABEL, addCard, emptyDeck } from '../library/deck.js';
-import { TYPE_LABEL, addToSynergy } from '../library/synergy.js';
+import { TYPE_LABEL, addToGroup } from '../library/group.js';
 
 const props = defineProps({
   card: { type: Object, required: true },
@@ -20,16 +20,16 @@ const emit = defineEmits(['close', 'done']);
 
 onMounted(() => {
   deckStore.init();
-  synergyStore.init();
+  groupStore.init();
   deckStore.refreshList().catch(() => {});
-  synergyStore.refreshList().catch(() => {});
+  groupStore.refreshList().catch(() => {});
   document.addEventListener('pointerdown', onOutside);
   menu.value?.querySelector('button')?.focus();
 });
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
 
 const menu = ref(null);
-const picking = ref(null); // 'deck:<id>' or 'synergy:<id>': the row showing its ×1 ×2 ×3 split
+const picking = ref(null); // 'deck:<id>' or 'group:<id>': the row showing its ×1 ×2 ×3 split
 function onOutside(e) {
   if (!menu.value?.contains(e.target)) emit('close');
   else if (picking.value && !e.target.closest('.add-menu-split')) picking.value = null; // elsewhere in the menu: back to the list
@@ -81,19 +81,19 @@ async function toDeck(id, times) {
   const note = skipped.length ? `; ${skipped.length} not added: ${[...new Set(skipped)].join(', ')}` : '';
   emit('done', `Added ${added}× ${props.card.name} to ${r.name} (${[...sections].join(', ')})${note}`);
 }
-async function toSynergy(id, times = 1) {
+async function toGroup(id, times = 1) {
   busy.value = true;
   let added = 0;
   let stop = null;
-  const r = await synergyStore.editById(id, (syn) => {
+  const r = await groupStore.editById(id, (syn) => {
     let next = syn;
     for (let i = 0; i < times; i++) {
-      const res = addToSynergy(next, props.card, lookup.value);
+      const res = addToGroup(next, props.card, lookup.value);
       if (res.error) {
         stop = res.error;
         break;
       }
-      next = res.synergy;
+      next = res.group;
       added++;
     }
     return added ? { item: next } : { error: stop };
@@ -103,15 +103,15 @@ async function toSynergy(id, times = 1) {
   const note = added < times ? ` (${stop})` : '';
   emit('done', `Added ${added > 1 ? `${added}× ` : ''}${props.card.name} to ${r.name}${note}`);
 }
-// Groupings by kind: combos ("combo") and synergies (stored as "mechanical")
-const groupings = computed(() => [
-  { key: 'combos', label: 'Combos', type: 'combo', items: synergyStore.state.list.filter((s) => s.type === 'combo') },
-  { key: 'synergies', label: 'Synergies', type: 'mechanical', items: synergyStore.state.list.filter((s) => s.type !== 'combo') },
+// Groups by kind: combos and synergies
+const groups = computed(() => [
+  { key: 'combos', label: 'Combos', type: 'combo', items: groupStore.state.list.filter((s) => s.type === 'combo') },
+  { key: 'synergies', label: 'Synergies', type: 'synergy', items: groupStore.state.list.filter((s) => s.type !== 'combo') },
 ]);
 const comboRoom = (s) => (s.type === 'combo' ? 3 : 1);
-function onSynergy(s) {
-  if (s.type === 'combo') pick(`synergy:${s.id}`);
-  else toSynergy(s.id);
+function onGroup(s) {
+  if (s.type === 'combo') pick(`group:${s.id}`);
+  else toGroup(s.id);
 }
 async function newDeck() {
   busy.value = true;
@@ -120,9 +120,9 @@ async function newDeck() {
   busy.value = false;
   emit('done', created ? `Added ${props.card.name} to a new deck, "${created.name}"` : "Couldn't create the deck");
 }
-async function newSynergy(type) {
+async function newGroup(type) {
   busy.value = true;
-  const created = await synergyStore.create(`${props.card.name} ${TYPE_LABEL[type].toLowerCase()}`, { type, cards: [props.card.id] });
+  const created = await groupStore.create(`${props.card.name} ${TYPE_LABEL[type].toLowerCase()}`, { type, cards: [props.card.id] });
   busy.value = false;
   emit('done', created ? `Added ${props.card.name} to a new ${TYPE_LABEL[type].toLowerCase()}, "${created.name}"` : `Couldn't create the ${TYPE_LABEL[type].toLowerCase()}`);
 }
@@ -142,18 +142,19 @@ async function newSynergy(type) {
       </template>
       <button type="button" class="add-menu-item new" :disabled="busy" @click="newDeck">+ New deck</button>
       <template v-if="!decksOnly">
-        <template v-for="g in groupings" :key="g.key">
+        <template v-for="g in groups" :key="g.key">
           <p class="add-menu-head">{{ g.label }}</p>
           <template v-for="s in g.items" :key="s.id">
-            <div v-if="picking === `synergy:${s.id}`" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to ${s.name}`">
+            <div v-if="picking === `group:${s.id}`" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to ${s.name}`">
               <span class="add-menu-split-name">{{ s.name }}</span>
-              <button v-for="n in comboRoom(s)" :key="n" type="button" class="split-count" :disabled="busy" :aria-label="`Add ${n}`" @click="toSynergy(s.id, n)">×{{ n }}</button>
+              <button v-for="n in comboRoom(s)" :key="n" type="button" class="split-count" :disabled="busy" :aria-label="`Add ${n}`" @click="toGroup(s.id, n)">×{{ n }}</button>
             </div>
-            <button v-else type="button" class="add-menu-item" :data-pick="`synergy:${s.id}`" :disabled="busy" @click="onSynergy(s)">{{ s.name }}</button>
+            <button v-else type="button" class="add-menu-item" :data-pick="`group:${s.id}`" :disabled="busy" @click="onGroup(s)">{{ s.name }}</button>
           </template>
-          <button type="button" class="add-menu-item new" :disabled="busy" @click="newSynergy(g.type)">+ New {{ g.type === 'combo' ? 'combo' : 'synergy' }}</button>
+          <button type="button" class="add-menu-item new" :disabled="busy" @click="newGroup(g.type)">+ New {{ g.type === 'combo' ? 'combo' : 'synergy' }}</button>
         </template>
       </template>
     </div>
   </Teleport>
 </template>
+ 

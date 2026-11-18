@@ -11,7 +11,7 @@
 // legend and champion, the energy curve of the main deck and champion.
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
-import { deckStore, synergyStore } from '../stores/library.js';
+import { deckStore, groupStore } from '../stores/library.js';
 import {
   GROUPED,
   LABEL,
@@ -23,7 +23,7 @@ import {
   groupIds,
   idsOf,
   insertSummary,
-  insertSynergy,
+  insertCombo,
   moveCard,
   placeCard,
   removeCard,
@@ -81,7 +81,7 @@ const SINGLE = new Set(['legend', 'champion']);
 
 function dropCheck(section) {
   const d = dragging.value;
-  if (!d || !deck.value || d.from === 'synergy') return { ok: false };
+  if (!d || !deck.value || d.from === 'group') return { ok: false };
   const card = props.lookup.get(d.id);
   const problem = slotProblem(card, section, deck.value, props.lookup);
   if (problem) return { ok: false, reason: problem };
@@ -135,24 +135,24 @@ function choosePrinting(p) {
   detail.value = { ...d, card: p, id: p.id };
 }
 
-// --- add a synergy ------------------------------------------------------------------------------
-const synergyPicker = ref(false);
-const combos = computed(() => synergyStore.state.list.filter((s) => s.type === 'combo')); // synergies aren't added whole
-function toggleSynergies() {
-  synergyPicker.value = !synergyPicker.value;
-  if (synergyPicker.value) synergyStore.init().then(() => synergyStore.refreshList()).catch(() => {});
+// --- add a combo ------------------------------------------------------------------------------
+const comboPicker = ref(false);
+const combos = computed(() => groupStore.state.list.filter((s) => s.type === 'combo')); // synergies are added card by card, not whole
+function toggleCombos() {
+  comboPicker.value = !comboPicker.value;
+  if (comboPicker.value) groupStore.init().then(() => groupStore.refreshList()).catch(() => {});
 }
-async function addSynergy(id, times) {
-  synergyPicker.value = false;
-  let synergy = synergyStore.state.item?.id === id ? synergyStore.state.item : null;
+async function addCombo(id, times) {
+  comboPicker.value = false;
+  let combo = groupStore.state.item?.id === id ? groupStore.state.item : null;
   try {
-    synergy ??= await (await fetch(`/api/synergies/${id}`)).json();
+    combo ??= await (await fetch(`/api/groups/${id}`)).json();
   } catch {
-    return say("Couldn't load the synergy");
+    return say("Couldn't load the combo");
   }
-  const r = insertSynergy(deck.value, synergy.cards ?? [], times, props.lookup);
+  const r = insertCombo(deck.value, combo.cards ?? [], times, props.lookup);
   update(r.deck);
-  say(`${synergy.name} ×${times}: ${insertSummary(r)}`);
+  say(`${combo.name} ×${times}: ${insertSummary(r)}`);
 }
 
 // --- totals, warnings, list -----------------------------------------------------------------
@@ -193,14 +193,14 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
     <section class="deck-board" aria-label="Deck">
       <div class="deck-board-bar">
         <slot name="header" />
-        <div class="synergy-insert">
-          <button type="button" class="deck-button" :aria-expanded="synergyPicker ? 'true' : 'false'" @click="toggleSynergies">+ Add synergy</button>
-          <div v-if="synergyPicker" class="synergy-picker" role="dialog" aria-label="Add a combo synergy" @keydown.esc="synergyPicker = false">
-            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Library › Groupings › Combos).</p>
-            <div v-for="s in combos" :key="s.id" class="synergy-pick">
+        <div class="combo-insert">
+          <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
+          <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
+            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Library › Groups › Combos).</p>
+            <div v-for="s in combos" :key="s.id" class="combo-pick">
               <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
-              <span class="synergy-times">
-                <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addSynergy(s.id, n)">×{{ n }}</button>
+              <span class="combo-times">
+                <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addCombo(s.id, n)">×{{ n }}</button>
               </span>
             </div>
           </div>

@@ -3,7 +3,7 @@
 // drop is allowed while hovering.
 import { ref } from 'vue';
 
-/** null, or { id, from: 'search' | <deck section> | 'synergy', index? } */
+/** null, or { id, from: 'search' | <deck section> | 'group', index? } */
 export const dragging = ref(null);
 
 export function startDrag(event, info) {

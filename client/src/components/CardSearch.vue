@@ -23,7 +23,7 @@ watch([query, () => props.limitTo], () => (shown.value = PAGE));
 const results = computed(() => searchDeckCards(props.cards, query.value, props.limitTo));
 const visible = computed(() => results.value.slice(0, shown.value));
 
-// A card dragged out of the deck or synergy and dropped here is removed.
+// A card dragged out of a deck or group and dropped here is removed.
 const dropping = ref(false);
 const fromLibrary = () => dragging.value && dragging.value.from !== 'search';
 function onOver(e) {

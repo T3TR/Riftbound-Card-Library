@@ -1,22 +1,22 @@
 <script setup>
 // The Library: decks, combos and synergies (#/library/decks/<id>, #/library/combos/<id>,
-// #/library/synergies/<id>). There is no header: decks and groupings are picked and
+// #/library/synergies/<id>). There is no header: decks and groups are picked and
 // created in the side nav, and the open one's name and ☰ menu sit in the display
-// (ItemHeader). Combos and synergies share the groupings store; the stored type
-// ("combo" / "mechanical") decides which list a grouping is in.
+// (ItemHeader). Combos and synergies share the groups store; the stored type
+// ("combo" / "synergy") decides which list a group is in.
 import { computed, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
-import { deckStore, pendingRename, synergyStore } from '../stores/library.js';
+import { deckStore, pendingRename, groupStore } from '../stores/library.js';
 import { router } from '../tabs/router.js';
 import { itemHref, listOfType, typeOfList } from '../nav/tree.js';
 import DeckBuilder from '../components/DeckBuilder.vue';
 import ItemHeader from '../components/ItemHeader.vue';
-import SynergyBuilder from '../components/SynergyBuilder.vue';
+import GroupBuilder from '../components/GroupBuilder.vue';
 
 const KINDS = { decks: 'deck', combos: 'combo', synergies: 'synergy' };
 const kind = computed(() => (KINDS[router.activeSub.value] ? router.activeSub.value : 'decks'));
 const isDeck = computed(() => kind.value === 'decks');
-const store = computed(() => (isDeck.value ? deckStore : synergyStore));
+const store = computed(() => (isDeck.value ? deckStore : groupStore));
 const fits = (x) => x && (isDeck.value || listOfType(x.type) === kind.value);
 const item = computed(() => {
   const x = store.value.state.item;
@@ -67,8 +67,8 @@ const label = computed(() => ({ decks: 'Decks', combos: 'Combos', synergies: 'Sy
     <DeckBuilder v-else-if="isDeck" :key="item.id" :lookup="lookup">
       <template #header><ItemHeader kind="decks" :lookup="lookup" /></template>
     </DeckBuilder>
-    <SynergyBuilder v-else :key="item.id" :lookup="lookup">
+    <GroupBuilder v-else :key="item.id" :lookup="lookup">
       <template #header><ItemHeader :kind="kind" :lookup="lookup" /></template>
-    </SynergyBuilder>
+    </GroupBuilder>
   </main>
 </template>

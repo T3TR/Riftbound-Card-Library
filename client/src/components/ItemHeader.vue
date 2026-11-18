@@ -1,11 +1,11 @@
 <script setup>
-// The open deck's or grouping's name (large), its ☰ menu (Copy list, Rename, Change
-// type for groupings, Delete) and the save status. It sits at the top of the deck or
-// grouping display, since the Library has no header.
+// The open deck's or group's name (large), its ☰ menu (Copy list, Rename, Change
+// type for groups, Delete) and the save status. It sits at the top of the deck or
+// group display, since the Library has no header.
 import { computed, nextTick, ref, watch } from 'vue';
 import { deckText } from '../library/deck.js';
-import { TYPE_LABEL, hasCopies, setSynergyType, synergyText } from '../library/synergy.js';
-import { deckStore, pendingRename, synergyStore } from '../stores/library.js';
+import { TYPE_LABEL, hasCopies, setGroupType, groupText } from '../library/group.js';
+import { deckStore, pendingRename, groupStore } from '../stores/library.js';
 import { itemHref, listOfType } from '../nav/tree.js';
 import ItemMenu from './ItemMenu.vue';
 
@@ -15,9 +15,9 @@ const props = defineProps({
 });
 
 const isDeck = computed(() => props.kind === 'decks');
-const store = computed(() => (isDeck.value ? deckStore : synergyStore));
+const store = computed(() => (isDeck.value ? deckStore : groupStore));
 const item = computed(() => store.value.state.item);
-const noun = computed(() => (isDeck.value ? 'deck' : TYPE_LABEL[item.value?.type]?.toLowerCase() ?? 'grouping'));
+const noun = computed(() => (isDeck.value ? 'deck' : TYPE_LABEL[item.value?.type]?.toLowerCase() ?? 'group'));
 
 // --- rename ----------------------------------------------------------------------------------
 const renaming = ref(false);
@@ -56,7 +56,7 @@ function say(text) {
   noticeTimer = setTimeout(() => (notice.value = ''), 3000);
 }
 async function copyList() {
-  const text = (isDeck.value ? deckText : synergyText)(item.value, props.lookup); // the list only
+  const text = (isDeck.value ? deckText : groupText)(item.value, props.lookup); // the list only
   try {
     await navigator.clipboard.writeText(text);
     say('List copied');
@@ -66,9 +66,9 @@ async function copyList() {
 }
 function changeType() {
   const s = item.value;
-  const to = s.type === 'combo' ? 'mechanical' : 'combo';
-  if (to === 'mechanical' && hasCopies(s, props.lookup) && !window.confirm(`A synergy holds one copy of each card. Make "${s.name}" a synergy and keep one copy of each?`)) return;
-  synergyStore.update(setSynergyType(s, to, props.lookup));
+  const to = s.type === 'combo' ? 'synergy' : 'combo';
+  if (to === 'synergy' && hasCopies(s, props.lookup) && !window.confirm(`A synergy holds one copy of each card. Make "${s.name}" a synergy and keep one copy of each?`)) return;
+  groupStore.update(setGroupType(s, to, props.lookup));
   window.location.hash = itemHref(listOfType(to), s.id); // it now lives in the other list
 }
 function remove() {

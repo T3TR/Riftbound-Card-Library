@@ -11,7 +11,7 @@
 //   isActive      (value) => boolean: changed from its default. Inactive filters are skipped,
 //   alwaysApply   optional: ...unless this is set, because the default value itself filters
 //   test          (card, value) => boolean; pure. `card._n` holds precomputed fields (normalize.js)
-//   transform     optional (cards, value) => cards; runs after all tests (e.g. grouping)
+//   transform     optional (cards, value) => cards; runs after all tests (e.g. group)
 //   options       optional (ctx) => option list (dropdown/icons) or { min, max } (stat)
 //   chips         (value, options) => [{ key, label, value }]; `value` is the filter's value with that chip removed
 //   toQuery       (value, URLSearchParams) => void;  fromQuery (URLSearchParams) => value

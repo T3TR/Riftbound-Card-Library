@@ -4,12 +4,12 @@
 //   ├─ Cards                  #/cards
 //   └─ Library
 //      ├─ Decks               a searchable list: + Add new, then the decks
-//      └─ Groupings
+//      └─ Groups
 //         ├─ Combos           (stored type "combo")
-//         └─ Synergies        (stored type "mechanical", the old name)
+//         └─ Synergies        (stored type "synergy")
 //
-// The nav drills down: `path` is the ids from the root to the open level, and the
-// breadcrumbs trace back up it.
+// Each section is an accordion that opens below itself; `expanded` is the set of open
+// section ids, and the path to the current page opens by itself.
 
 export const NAV = {
   id: 'root',
@@ -22,8 +22,8 @@ export const NAV = {
       children: [
         { id: 'decks', label: 'Decks', list: 'decks', noun: 'deck' },
         {
-          id: 'groupings',
-          label: 'Groupings',
+          id: 'groups',
+          label: 'Groups',
           children: [
             { id: 'combos', label: 'Combos', list: 'combos', noun: 'combo' },
             { id: 'synergies', label: 'Synergies', list: 'synergies', noun: 'synergy' },
@@ -44,29 +44,32 @@ export function nodeAt(path, root = NAV) {
   return node;
 }
 
-/** Breadcrumbs for a path: [{ id, label, path }] from the root down to the open level. */
-export function crumbs(path, root = NAV) {
-  const out = [{ id: root.id, label: root.label, path: [] }];
-  let node = root;
-  path.forEach((id, i) => {
-    node = node.children?.find((c) => c.id === id);
-    if (node) out.push({ id, label: node.label, path: path.slice(0, i + 1) });
-  });
-  return out;
-}
-
 /** The library lists and where they live in the nav. */
-export const LIST_PATHS = { decks: ['library', 'decks'], combos: ['library', 'groupings', 'combos'], synergies: ['library', 'groupings', 'synergies'] };
+export const LIST_PATHS = { decks: ['library', 'decks'], combos: ['library', 'groups', 'combos'], synergies: ['library', 'groups', 'synergies'] };
 
-/** Where the nav opens for the current page: the list of the open library page, else the top. */
+/** The sections leading to the current page: the open library list, else nothing. */
 export function pathForRoute(tab, sub) {
   if (tab === 'library') return LIST_PATHS[sub] ?? ['library'];
   return [];
 }
 
+/** The open sections plus the path to the current page (a new Set; the same one if nothing changes). */
+export function expandForRoute(expanded, tab, sub) {
+  const path = pathForRoute(tab, sub);
+  return path.every((id) => expanded.has(id)) ? expanded : new Set([...expanded, ...path]);
+}
+
+/** Open or close one section (a new Set). */
+export function toggleSection(expanded, id) {
+  const next = new Set(expanded);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
 /** The hash for a library item ("#/library/combos/burn"), or the list page without an id. */
 export const itemHref = (list, id) => `#/library/${list}${id ? `/${encodeURIComponent(id)}` : ''}`;
 
-/** Which groupings list a synergy belongs to, from its stored type. */
+/** Which groups list a synergy belongs to, from its stored type. */
 export const listOfType = (type) => (type === 'combo' ? 'combos' : 'synergies');
-export const typeOfList = (list) => (list === 'combos' ? 'combo' : 'mechanical');
+export const typeOfList = (list) => (list === 'combos' ? 'combo' : 'synergy');

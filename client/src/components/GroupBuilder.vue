@@ -1,16 +1,16 @@
 <script setup>
-// The grouping builder (Library > Groupings > Combos / Synergies): name search (no
+// The group builder (Library > Groups > Combos / Synergies): name search (no
 // domain limit) on the left; the cards grouped by domain, sorted by energy then might,
 // with their prices and the total at the top. Click or drag a card in.
 //   Combo: domain columns (cost top to bottom); up to 3 copies of a card (− / +).
-//   Synergy (stored type "mechanical"): domain rows (cost left to right); one copy of
+//   Synergy: domain rows (cost left to right); one copy of
 //   each, and each card has a + to add it to a deck.
 // Drag a card back onto the search to remove a copy.
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
-import { synergyStore } from '../stores/library.js';
-import { MAX_COMBO_COPIES, addToSynergy, removeFromSynergy, replaceInSynergy, roomFor, synergyColumns, synergyTotals } from '../library/synergy.js';
+import { groupStore } from '../stores/library.js';
+import { MAX_COMBO_COPIES, addToGroup, removeFromGroup, replaceInGroup, roomFor, groupColumns, groupTotals } from '../library/group.js';
 import { dragging, endDrag, startDrag } from '../library/drag.js';
 import { formatEur, formatUsd } from '../prices.js';
 import CardSearch from './CardSearch.vue';
@@ -24,8 +24,8 @@ const props = defineProps({
 });
 
 const { cards } = cardStore;
-const synergy = computed(() => synergyStore.state.item);
-const combo = computed(() => synergy.value?.type === 'combo');
+const group = computed(() => groupStore.state.item);
+const combo = computed(() => group.value?.type === 'combo');
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 
 const message = ref('');
@@ -37,15 +37,15 @@ function say(text) {
 }
 
 function add(card) {
-  const r = addToSynergy(synergy.value, card, props.lookup);
+  const r = addToGroup(group.value, card, props.lookup);
   if (r.error) say(r.error);
-  else synergyStore.update(r.synergy);
+  else groupStore.update(r.group);
 }
-const remove = (id) => synergyStore.update(removeFromSynergy(synergy.value, id));
-const canAddCopy = (card) => card && roomFor(synergy.value, card, props.lookup) > 0;
+const remove = (id) => groupStore.update(removeFromGroup(group.value, id));
+const canAddCopy = (card) => card && roomFor(group.value, card, props.lookup) > 0;
 
-const columns = computed(() => (synergy.value ? synergyColumns(synergy.value, props.lookup) : []));
-const totals = computed(() => (synergy.value ? synergyTotals(synergy.value, props.lookup) : null));
+const columns = computed(() => (group.value ? groupColumns(group.value, props.lookup) : []));
+const totals = computed(() => (group.value ? groupTotals(group.value, props.lookup) : null));
 const hint = computed(() =>
   combo.value
     ? `Click or drag a card to add it (up to ${MAX_COMBO_COPIES} copies in a combo).`
@@ -70,10 +70,10 @@ function onDrop(e) {
   if (card) add(card);
 }
 
-const detail = ref(null); // { card, inSynergy }
+const detail = ref(null); // { card, inGroup }
 function choosePrinting(p) {
   const d = detail.value;
-  if (d.inSynergy && p.id !== d.card.id) synergyStore.update(replaceInSynergy(synergy.value, d.card.id, p.id));
+  if (d.inGroup && p.id !== d.card.id) groupStore.update(replaceInGroup(group.value, d.card.id, p.id));
   detail.value = { ...d, card: p };
 }
 
@@ -90,25 +90,25 @@ function added(text) {
 </script>
 
 <template>
-  <div v-if="synergy" class="synergy-layout">
+  <div v-if="group" class="group-layout">
     <CardSearch
       :cards="cards"
       :hint="hint"
       :message="message"
       @add="add"
-      @details="detail = { card: $event, inSynergy: false }"
+      @details="detail = { card: $event, inGroup: false }"
       @remove="(d) => remove(d.id)"
     />
 
     <section
-      :class="['synergy-board', { 'drop-ok': dropping }]"
-      aria-label="Synergy"
+      :class="['group-board', { 'drop-ok': dropping }]"
+      :aria-label="combo ? 'Combo' : 'Synergy'"
       @dragover="onOver"
       @dragleave="(e) => !e.currentTarget.contains(e.relatedTarget) && (dropping = false)"
       @drop="onDrop"
     >
       <slot name="header" />
-      <div v-if="totals?.count" class="synergy-totals">
+      <div v-if="totals?.count" class="group-totals">
         <span class="deck-count">{{ totals.count }} card{{ totals.count === 1 ? '' : 's' }}</span>
         <template v-if="pricesOn">
           <span class="deck-total"><img src="/brand/tcgplayer.png" alt="" width="18" height="18" />TCGplayer <small>market</small> <b>{{ formatUsd(totals.usd) }}</b></span>
@@ -121,23 +121,23 @@ function added(text) {
 
       <p v-if="!columns.length" class="status">Search for cards and click or drag them here. They're grouped by domain.</p>
 
-      <div v-else :class="combo ? 'synergy-columns' : 'synergy-rows'">
-        <div v-for="col in columns" :key="col.key" :class="combo ? 'synergy-column' : 'synergy-row'">
+      <div v-else :class="combo ? 'group-columns' : 'group-rows'">
+        <div v-for="col in columns" :key="col.key" :class="combo ? 'group-column' : 'group-row'">
           <h3>
             <GlyphIcon v-for="d in col.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />
-            <span class="synergy-column-label">{{ col.label }}</span>
+            <span class="group-column-label">{{ col.label }}</span>
             <span class="deck-count">{{ col.items.reduce((n, i) => n + i.qty, 0) }}</span>
           </h3>
-          <div class="synergy-cards">
-          <div v-for="item in col.items" :key="item.id" class="synergy-card">
+          <div class="group-cards">
+          <div v-for="item in col.items" :key="item.id" class="group-card">
             <DeckTile
               :card="item.card"
               :id="item.id"
               :qty="item.qty"
               :draggable="item.card ? 'true' : undefined"
-              @dragstart="startDrag($event, { id: item.id, from: 'synergy' })"
+              @dragstart="startDrag($event, { id: item.id, from: 'group' })"
               @dragend="endDrag"
-              @open="item.card && (detail = { card: item.card, inSynergy: true })"
+              @open="item.card && (detail = { card: item.card, inGroup: true })"
             >
               <template v-if="combo">
                 <button type="button" class="tile-action" title="Remove one" @click="remove(item.id)">−</button>
@@ -157,7 +157,7 @@ function added(text) {
                 <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
               </svg>
             </button>
-            <p v-if="pricesOn && item.card" class="synergy-price">
+            <p v-if="pricesOn && item.card" class="group-price">
               <span :title="item.qty > 1 ? `TCGplayer market: ${item.qty} × ${formatUsd(item.card.price?.usd) ?? '–'}` : 'TCGplayer market'">
                 <img src="/brand/tcgplayer.png" alt="TCGplayer" width="12" height="12" />{{ formatUsd(item.card.price?.usd == null ? null : item.card.price.usd * item.qty) ?? '–' }}
               </span>
@@ -175,7 +175,7 @@ function added(text) {
       v-if="detail"
       :card="detail.card"
       :printings="cardStore.printingsOf(detail.card)"
-      :printings-note="detail.inSynergy ? 'Choosing a printing swaps it in your synergy.' : ''"
+      :printings-note="detail.inGroup ? `Choosing a printing swaps it in your ${combo ? 'combo' : 'synergy'}.` : ''"
       @select="choosePrinting"
       @close="detail = null"
     />

@@ -44,10 +44,10 @@ client/                Vue 3 + Vite frontend
   src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
-  src/components/      Side nav, footer, filter bar, card grid, detail panel, deck and grouping builders
+  src/components/      Side nav, footer, filter bar, card grid, detail panel, deck and group builders
   src/library/         Deck and synergy rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
   src/views/           The pages: Cards, Library
-  src/nav/tree.js      The side nav's structure, breadcrumbs and routes (+ tree.test.js)
+  src/nav/tree.js      The side nav's structure, open sections and routes (+ tree.test.js)
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
@@ -57,7 +57,7 @@ server/                Express API
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
-  src/library.js       Saved decks and synergies (data/decks/, data/synergies/) and their routes
+  src/library.js       Saved decks and groups (data/decks/, data/groups/), their routes and the move of older files
   src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/synergies
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
@@ -119,22 +119,23 @@ printings are covered.
 
 There is no header. A **side nav** sits on the left edge as a thin strip with three dots; hovering it (or focusing
 it with the keyboard) opens it over the page, and it closes shortly after the pointer leaves (Escape closes it too).
-It drills down, with breadcrumbs back up:
+Inside are accordion menus that open below themselves:
 
 ```
 RBDB
-├─ Cards                 #/cards
-└─ Library
-   ├─ Decks              #/library/decks/<id>
-   └─ Groupings
-      ├─ Combos          #/library/combos/<id>
-      └─ Synergies       #/library/synergies/<id>
+Cards                    #/cards
+Library ▾
+  Decks ▾                search · + Add new · the decks       #/library/decks/<id>
+  Groups ▾
+    Combos ▾             search · + Add new · the combos      #/library/combos/<id>
+    Synergies ▾          search · + Add new · the synergies   #/library/synergies/<id>
 ```
 
-Decks, Combos and Synergies are searchable lists: **+ Add new** first, then the saved items (the open one is
-highlighted). Old links (`#/decks`) still work. The Cards page's filter bar is its top bar; Library pages have no top
-bar at all: the open item's name (large) and its **☰** menu sit in the display. ☰ has Copy list (just the list,
-starting with the legend), Rename, Change type (groupings) and Delete (asks first).
+Several sections can be open at once; they're remembered for the session, and the path to the current page opens by
+itself. Long lists scroll within the menu. Hovering an entry fills it with the accent colour; the current page has an
+accent outline. Old links (`#/decks`) still work. The Cards page's filter bar is its top bar; Library pages have no
+top bar at all: the open item's name (large) and its **☰** menu sit in the display. ☰ has Copy list (just the list,
+starting with the legend), Rename, Change type (groups) and Delete (asks first).
 
 ## Library: decks, combos and synergies
 
@@ -168,9 +169,9 @@ starting with the legend), Rename, Change type (groupings) and Delete (asks firs
 - The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at
   the top (from the chosen printings).
 
-### Groupings: combos and synergies
+### Groups: combos and synergies
 
-Two kinds, each with its own list in the side nav (Library › Groupings):
+Two kinds, each with its own list in the side nav (Library › Groups):
 
 - **Combos:** cards played together; up to 3 copies of a card (any printing), shown as ×N with − / +. Cards show in
   **columns by domain**, sorted top to bottom. The deck builder's **+ Add synergy** lists combos and inserts one ×1,
@@ -178,8 +179,7 @@ Two kinds, each with its own list in the side nav (Library › Groupings):
 - **Synergies:** cards that share a mechanic, one copy each. Cards show in **rows by domain**, sorted left to right.
   Each card has a **+** to add it to a deck (with ×1 ×2 ×3).
 
-Groupings are stored with `"type": "combo"` or `"type": "mechanical"` (synergies kept their original stored name, so
-older files still load; groupings saved before types existed are synergies). Change a grouping's type from ☰.
+Groups are stored with `"type": "combo"` or `"type": "synergy"`. Change a group's type from ☰.
 
 Search is by name, with no domain limit; click or drag a card in. Cards are grouped by domain, one group per domain
 and one per combination for multi-domain cards ("Fury + Chaos"); a group only appears when it holds a card. Within a
@@ -196,8 +196,8 @@ combo holds at most 3); picking a synergy adds the card (once).
 
 ### Storage
 
-Decks and groupings autosave (a "Saved" note shows) to `data/decks/<id>.json` and `data/synergies/<id>.json` (git
-ignores `data/`), with REST routes at `/api/decks` and `/api/synergies` (list, get, create, update/rename, delete).
+Decks and groups autosave (a "Saved" note shows) to `data/decks/<id>.json` and `data/groups/<id>.json` (git
+ignores `data/`), with REST routes at `/api/decks` and `/api/groups` (list, get, create, update/rename, delete).
 Each file is only a name and card ids:
 
 ```json
@@ -206,6 +206,9 @@ Each file is only a name and card ids:
   "main": ["ogn-030-298", "ogn-030-298"], "sideboard": ["ogn-008-298"] }
 { "name": "Burn", "type": "combo", "cards": ["ogn-004-298", "ogn-004-298", "ogn-252-298"] }
 ```
+
+Older saved groups (in `data/synergies/`, or with the type `"mechanical"` or none) are moved to `data/groups/` as
+synergies when the server starts, after a copy is saved in `data/backup-<date>/`.
 
 Ids are printing ids, so the chosen printing is kept; copies repeat the id, in the order shown. Deck ids are grouped
 by section because the same unit can be the chosen champion or a main-deck card, and any card can be in the

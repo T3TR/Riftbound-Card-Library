@@ -61,7 +61,7 @@ const chips = computed(() => activeChips(filterValues, optionsById.value));
 
 const selected = ref(null);
 
-// The tiles' "+": add a card to a deck or synergy
+// The tiles' "+": add a card to a deck or group
 const adding = ref(null); // { card, rect }
 const toast = ref('');
 let toastTimer = 0;
