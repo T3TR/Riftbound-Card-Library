@@ -122,8 +122,11 @@ Rename, Delete (asks first).
 
 ### Decks
 
-- Sections: 1 legend, 1 champion unit, 3 battlefields, 12 runes (below the battlefields), the 39-card main deck and
-  the 10-card sideboard.
+- Layout: legend, champion and the energy curve on top; the 12 runes and 3 battlefields below; then the 39-card
+  main deck and the 10-card sideboard.
+- The **energy curve** stacks the main deck plus the champion by energy cost (0-12; higher costs join 12+) and by
+  domain, in Riot's rune colours. A dual-domain card counts once, as a striped segment. Hover a segment for its
+  cards.
 - Search is by card name only, one result per card. Once a legend is chosen, only cards within its domains (and
   Colorless cards) are offered.
 - Click a result to add it where it belongs (a matching champion unit fills the empty champion slot; Shift+click or
@@ -156,8 +159,8 @@ Rename, Delete (asks first).
 ### Adding from the Cards tab
 
 Hovering a card in the Cards tab (or focusing it) shows a **+** in its top-right corner; on touch screens it's
-always shown. It opens a menu of your decks and synergies (plus New deck / New synergy) and adds that printing:
-to a deck where a click would put it, to a synergy once.
+always shown. It opens a menu of your decks and synergies (plus New deck / New synergy). Picking a deck shows
+**×1 ×2 ×3** for how many copies to add, each where a click would put it; picking a synergy adds the card (once).
 
 ### Storage
 

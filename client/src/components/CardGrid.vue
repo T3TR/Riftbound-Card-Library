@@ -79,7 +79,9 @@ defineEmits(['select', 'add']);
         title="Add to a deck or synergy"
         @click="$emit('add', { card, rect: $event.currentTarget.getBoundingClientRect() })"
       >
-        +
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
       </button>
     </li>
   </ul>

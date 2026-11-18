@@ -6,6 +6,7 @@
 // slot, or dragged within and between sections to reorder; drops follow the slot rules
 // (deck.js) and the target highlights green or red while hovering. ◀ ▶ buttons on each
 // tile reorder without a mouse. Dragging a deck card back onto the search removes it.
+// Above the battlefields, the energy curve of the main deck and champion.
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, synergyStore } from '../stores/library.js';
@@ -31,6 +32,7 @@ import {
 import { dragging, endDrag, startDrag } from '../library/drag.js';
 import { formatEur, formatUsd } from '../prices.js';
 import CardSearch from './CardSearch.vue';
+import DeckCurve from './DeckCurve.vue';
 import DeckTile from './DeckTile.vue';
 const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 
@@ -195,7 +197,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         <div
           v-for="section in ['legend', 'champion']"
           :key="section"
-          :class="['deck-section', 'drop-zone', dropClass(section)]"
+          :class="['deck-section', 'drop-zone', `area-${section}`, dropClass(section)]"
           @dragover="onOver(section, $event)"
           @dragleave="onLeave(section, $event)"
           @drop="onDrop(section, 0, $event)"
@@ -218,10 +220,12 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
           <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
         </div>
 
-        <!-- Battlefields, and the runes below them -->
-        <div class="deck-side">
+        <!-- The energy curve, above the battlefields -->
+        <DeckCurve class="area-curve" :deck="deck" :lookup="lookup" />
+
+        <!-- Runes (below the legend and champion), then the battlefields -->
           <div
-            :class="['deck-section', 'battlefields', 'drop-zone', dropClass('battlefields')]"
+            :class="['deck-section', 'battlefields', 'area-battlefields', 'drop-zone', dropClass('battlefields')]"
             @dragover="onOver('battlefields', $event)"
             @dragleave="onLeave('battlefields', $event)"
             @drop="onDrop('battlefields', Infinity, $event)"
@@ -250,7 +254,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
           </div>
 
           <div
-            :class="['deck-section', 'runes', 'drop-zone', dropClass('runes')]"
+            :class="['deck-section', 'runes', 'area-runes', 'drop-zone', dropClass('runes')]"
             @dragover="onOver('runes', $event)"
             @dragleave="onLeave('runes', $event)"
             @drop="onDrop('runes', Infinity, $event)"
@@ -277,7 +281,6 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
             </div>
             <p v-if="over?.section === 'runes' && over.reason" class="drop-reason">{{ over.reason }}</p>
           </div>
-        </div>
       </div>
 
       <!-- Main deck and sideboard: one tile per card, with copies -->
