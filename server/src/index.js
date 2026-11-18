@@ -64,17 +64,20 @@ function priceMeta(c, index) {
 // Scheduled refresh: shortly after startup and then every REFRESH_INTERVAL_MINUTES
 // (default 65: just past the API's hourly window, so each run starts with a fresh
 // allowance). Each run re-syncs the card data, then fetches a batch of prices
-// (missing first, then the oldest; at most 90 requests, 900 a day). Runs never
+// (missing first, then those over a day old; at most 90 requests, 900 a day). Runs never
 // overlap or block requests; a failure is logged and retried at the next run.
 const REFRESH_INTERVAL_MS = (Number(process.env.REFRESH_INTERVAL_MINUTES) || 65) * 60 * 1000;
 const FIRST_REFRESH_DELAY_MS = 15 * 1000;
-const PRICE_MAX_AGE_MS = REFRESH_INTERVAL_MS - 5 * 60 * 1000; // what the previous run fetched is due again
+// Prices are kept in data/prices.json across restarts; a search is fetched again
+// only once it is a day old (PokéWallet updates prices daily), so restarting the
+// app doesn't refetch them. Runs fill in anything missing first.
+const PRICE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 let nextRefreshAt = null;
 let refreshing = null;
 
 async function refreshPricesNow({ force = false } = {}) {
   if (!PRICES_ENABLED) return;
-  const result = await refreshPrices({ cards: cache.cards, force, maxAge: Math.max(PRICE_MAX_AGE_MS, 60_000) });
+  const result = await refreshPrices({ cards: cache.cards, force, maxAge: PRICE_MAX_AGE_MS });
   if (result.requests) {
     prices = await loadPrices();
     const s = priceMeta(cache, buildPriceIndex(prices));

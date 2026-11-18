@@ -293,3 +293,23 @@ test('rolling refresh: name searches never fetched go before re-fetching old num
     done();
   }
 });
+
+test('restart with a fresh cache: zero requests, and the daily count carries over', async () => {
+  const { file, done } = tempFile();
+  try {
+    const cards = [ours('VEN-001/166', 'Baccai Sandspinner')];
+    const api = fakeApi({ '00': [sandspinner] });
+    const opts = { key: 'k', cards, maxAge: 24 * 3600e3, fetchImpl: api.fetchImpl, file, gapMs: 0, log: quiet };
+    await refreshPrices({ ...opts, now: () => T0 });
+    assert.equal(api.calls.length, 1);
+    // "Restart" an hour later: the same file is read again; nothing is due.
+    const restarted = await refreshPrices({ ...opts, now: () => T0 + 3600e3 });
+    assert.equal(restarted.requests, 0);
+    assert.equal(api.calls.length, 1);
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    assert.deepEqual(saved.usage, { day: '2026-11-17', requests: 1 });
+    assert.equal(saved.queries['00'].rows[0].usd, 0.03);
+  } finally {
+    done();
+  }
+});

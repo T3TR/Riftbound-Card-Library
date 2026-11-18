@@ -80,22 +80,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <div class="detail-body">
         <h2>{{ card.name }}</h2>
         <p v-if="legality.banned" class="banned-line">Banned</p>
-        <div v-if="pricesOn" class="market-links">
-          <a
-            v-for="m in markets"
-            :key="m.id"
-            :href="m.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="market-link"
-            :title="m.price ? `${m.label}${m.finish ? ` (${m.finish})` : ''} price - opens ${m.label}` : `Search ${m.label}`"
-          >
-            <img :src="m.logo" alt="" width="20" height="20" />
-            <span class="market-name">{{ m.label }}</span>
-            <span class="market-price">{{ m.price ?? 'Search' }}</span>
-          </a>
-          <p v-if="pricesDate" class="market-note">Prices from PokéWallet, updated {{ pricesDate }}</p>
-        </div>
         <dl class="detail-fields">
           <template v-for="field in fields" :key="field.label">
             <dt>{{ field.label }}</dt>
@@ -110,6 +94,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </dl>
         <CardText v-if="card.text?.rich || card.text?.plain" :rich="card.text.rich" :plain="card.text.plain" />
         <p v-if="card.text?.flavour" class="flavour">{{ card.text.flavour }}</p>
+
+        <div v-if="pricesOn" class="market-links">
+          <a
+            v-for="m in markets"
+            :key="m.id"
+            :href="m.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="market-link"
+            :title="m.price ? `${m.label}${m.finish ? ` (${m.finish})` : ''} price - opens ${m.label}` : `Search ${m.label}`"
+          >
+            <img :src="m.logo" alt="" width="20" height="20" />
+            <span class="market-name">{{ m.label }}</span>
+            <span class="market-price">{{ m.price ?? 'Search' }}</span>
+          </a>
+          <p v-if="pricesDate" class="market-note">Prices updated {{ pricesDate }}</p>
+        </div>
 
         <section v-if="printings.length > 1" class="printings">
           <h3>Printings ({{ printings.length }})</h3>
@@ -128,6 +129,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                     <span v-if="p._n?.isBase" class="base-tag">Base</span>
                   </span>
                   {{ printingLabel(p) }}
+                </span>
+                <span v-if="pricesOn" class="printing-prices">
+                  <span v-for="m in marketLinks(p)" :key="m.id" :title="`${m.label} price`" :aria-label="`${m.label}: ${m.price ?? 'no price'}`">
+                    <img :src="m.logo" alt="" width="14" height="14" />{{ m.price ?? '–' }}
+                  </span>
                 </span>
               </button>
             </li>

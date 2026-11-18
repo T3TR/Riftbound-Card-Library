@@ -23,6 +23,11 @@ const nextRefreshLabel = computed(() => {
   return min <= 1 ? 'Next refresh in under a minute' : `Next refresh in ${min} min`;
 });
 
+const pricesUpdated = computed(() => {
+  const at = props.meta?.prices?.fetchedAt;
+  return at ? new Date(at).toLocaleString() : null;
+});
+
 const syncedLabel = computed(() => (props.syncedAt ? new Date(props.syncedAt).toLocaleString() : 'never'));
 // Shown when the last sync couldn't reach the source and used a saved copy instead.
 const offlineNote = computed(() => {
@@ -46,8 +51,8 @@ const offlineNote = computed(() => {
         </button>
       </div>
       <p v-if="meta?.prices?.enabled" class="footer-credit">
-        Card prices: Data by <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a>
-        (TCGplayer and Cardmarket).
+        Card prices (TCGplayer and Cardmarket): Data by
+        <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a><template v-if="pricesUpdated">, updated {{ pricesUpdated }}</template>.
       </p>
       <p class="footer-credit">
         Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot
