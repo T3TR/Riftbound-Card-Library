@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
+import { decksRouter } from './decks.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -157,6 +158,8 @@ app.post('/api/sync', async (req, res) => {
     res.status(502).json({ error: 'Sync failed', detail: err.message });
   }
 });
+
+app.use('/api/decks', decksRouter()); // saved decks in data/decks/
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

@@ -12,6 +12,7 @@ import GlyphIcon from './GlyphIcon.vue';
 const props = defineProps({
   card: { type: Object, required: true },
   printings: { type: Array, default: () => [] }, // every printing of this card, best first
+  printingsNote: { type: String, default: '' }, // e.g. in the deck builder: what choosing a printing does
 });
 const emit = defineEmits(['close', 'select']);
 
@@ -114,6 +115,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
         <section v-if="printings.length > 1" class="printings">
           <h3>Printings ({{ printings.length }})</h3>
+          <p v-if="printingsNote" class="printings-note">{{ printingsNote }}</p>
           <ul>
             <li v-for="p in printings" :key="p.id">
               <button

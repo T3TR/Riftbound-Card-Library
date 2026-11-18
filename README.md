@@ -43,7 +43,9 @@ client/                Vue 3 + Vite frontend
   src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
-  src/components/      Header, footer, filter bar, card grid, detail panel
+  src/components/      Header, footer, filter bar, card grid, detail panel, deck tiles
+  src/decks/rules.js   Deck rules: sections, limits, warnings, totals, text list (+ rules.test.js)
+  src/views/           The tabs: Cards, Decks
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
@@ -53,7 +55,8 @@ server/                Express API
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
-  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync
+  src/decks.js         Saved decks (data/decks/) and the /api/decks routes
+  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
 vendor/riftbound-card-data/  The scraper (git submodule)
@@ -109,6 +112,32 @@ printings are covered.
   "Legal in Standard Constructed · Banned in 2v2 Constructed", or an announced ban with its start date.
 - Announced bans switch on by themselves on their effective date. When Riot updates the list, edit the file and run
   `npm run sync`; the sync log names any ban that matches no card.
+
+## Deck builder (Decks tab)
+
+- Sections: 1 legend, 1 champion unit, 3 battlefields, 39 main deck cards and 10 sideboard cards. Section limits
+  are enforced; other rules show as warnings (more than 3 copies of a card across the champion and main deck, a
+  champion that doesn't match the legend, cards outside the legend's domains, another champion's signature cards,
+  repeated battlefields, banned cards).
+- Search is by card name only, one result per card. Once a legend is chosen, only cards within its domains (and
+  Colorless cards) are offered. Click a result to add it (a matching champion unit fills the empty champion slot);
+  Shift+click or **SB** adds it to the sideboard. Runes aren't part of the deck yet.
+- Click a card in the deck to open its details; choosing another printing there (alternate art, overnumbered,
+  signature) swaps it in the deck, and the prices follow.
+- The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at
+  the top (from the chosen printings), and can be copied.
+- Decks autosave to `data/decks/<id>.json` (git ignores `data/`). A deck file is only its name and card ids,
+  grouped by section, with repeated ids for copies:
+
+  ```json
+  { "name": "Jinx", "legend": "ogn-251-298", "champion": "ogn-030a-298",
+    "battlefields": ["ogn-275-298", "ogn-276-298", "ogn-277-298"],
+    "main": ["ogn-030-298", "ogn-030-298"], "sideboard": ["ogn-008-298"] }
+  ```
+
+  Ids are printing ids, so the chosen printing is kept. Sections are stored because the same unit can be the chosen
+  champion or a main-deck card, and any card can be in the sideboard. Ids no longer in the card data stay in the deck
+  and show as "Unknown card".
 
 ## Card prices (optional)
 
