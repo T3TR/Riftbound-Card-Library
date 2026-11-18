@@ -1,0 +1,171 @@
+<script setup>
+// The Tournaments page (#/tournaments): Riftbound Constructed results from TopDeck.gg,
+// cached by the server. No header: a search (legend or region) with a time toggle
+// (2 weeks, 6 months, all time), then a table-like list: date ended, country, name,
+// winner (legend and domains) and players. A row opens to its top 8, and a legend
+// opens that deck's list.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { cardStore } from '../stores/cards.js';
+import { RANGES, cardIndex, countryCode, filterTournaments, flagUrl, legendIndex, ordinal, record } from '../tournaments/tournaments.js';
+import DeckListModal from '../components/DeckListModal.vue';
+import LegendLabel from '../components/LegendLabel.vue';
+
+const state = ref({ loading: true, enabled: true, error: null, fetchedAt: null, refreshing: false, tournaments: [] });
+let poll = 0;
+
+async function load() {
+  try {
+    const res = await fetch('/api/tournaments');
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    const body = await res.json();
+    state.value = { loading: false, error: null, ...body };
+  } catch (err) {
+    state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
+  }
+  clearTimeout(poll);
+  if (state.value.refreshing) poll = setTimeout(load, 10_000); // a refresh is running: show progress
+}
+async function refresh() {
+  await fetch('/api/tournaments/refresh', { method: 'POST' }).catch(() => {});
+  state.value = { ...state.value, refreshing: true };
+  poll = setTimeout(load, 3000);
+}
+onMounted(load);
+onBeforeUnmount(() => clearTimeout(poll));
+
+const legends = computed(() => legendIndex(cardStore.cards.value));
+const cardsByName = computed(() => cardIndex(cardStore.cards.value));
+
+// --- search and time --------------------------------------------------------------------------
+const query = ref('');
+const range = ref('2w');
+const PAGE = 100;
+const shown = ref(PAGE);
+watch([query, range], () => (shown.value = PAGE));
+const results = computed(() => filterTournaments(state.value.tournaments ?? [], { query: query.value, range: range.value }));
+const visible = computed(() => results.value.slice(0, shown.value));
+
+const dateLabel = (t) => {
+  const s = t.endDate ?? t.startDate;
+  return s ? new Date(s * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+};
+const place = (t) => [t.city, t.state, t.country].filter(Boolean).join(', ') || (t.online ? 'Online' : 'Location not given');
+const flagOf = (t) => flagUrl(countryCode(t.country));
+
+// --- rows and decklists -----------------------------------------------------------------------------
+const open = ref(new Set());
+function toggle(tid) {
+  const next = new Set(open.value);
+  if (next.has(tid)) next.delete(tid);
+  else next.add(tid);
+  open.value = next;
+}
+const decks = new Map(); // tid -> top 8 with decklists (fetched once)
+const modal = ref(null); // { entry, tournament }
+const modalError = ref('');
+async function openDeck(t, standing) {
+  modalError.value = '';
+  try {
+    if (!decks.has(t.tid)) {
+      const res = await fetch(`/api/tournaments/${encodeURIComponent(t.tid)}/decks`);
+      if (!res.ok) throw new Error(`${res.status}`);
+      decks.set(t.tid, await res.json());
+    }
+    const entry = decks.get(t.tid).top.find((s) => s.standing === standing) ?? t.top.find((s) => s.standing === standing);
+    modal.value = { entry, tournament: t.name };
+  } catch (err) {
+    modalError.value = `Couldn't load the decklist (${err.message})`;
+  }
+}
+const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fetchedAt).toLocaleString() : 'not yet'));
+</script>
+
+<template>
+  <main class="container tournaments-page">
+    <h1 class="visually-hidden">Tournaments</h1>
+
+    <div v-if="!state.loading && !state.enabled" class="tournaments-setup">
+      <p><b>Tournament results come from TopDeck.gg.</b> To load them, add your free TopDeck API key to the <code>.env</code> file:</p>
+      <pre>TOPDECK_API_KEY=your-key-here</pre>
+      <p>Get a key at <a href="https://topdeck.gg/developers" target="_blank" rel="noopener noreferrer">topdeck.gg/developers</a>, then restart the server.</p>
+    </div>
+
+    <template v-else>
+      <div class="tournaments-bar">
+        <input v-model="query" type="search" class="search" placeholder="Search a legend or a place…" aria-label="Search tournaments by legend or region" />
+        <div class="segmented" role="group" aria-label="Time">
+          <button v-for="r in RANGES" :key="r.value" type="button" :class="{ active: range === r.value }" :aria-pressed="range === r.value" @click="range = r.value">
+            {{ r.label }}
+          </button>
+        </div>
+        <span class="collection-count" role="status"><b>{{ results.length.toLocaleString() }}</b> tournaments</span>
+        <span class="tournaments-updated">
+          <template v-if="state.refreshing">Updating from TopDeck…</template>
+          <template v-else>Updated {{ updated }}</template>
+          <button type="button" class="link-button" :disabled="state.refreshing" @click="refresh">Refresh</button>
+        </span>
+      </div>
+
+      <p v-if="state.error" class="error">{{ state.error }}</p>
+      <p v-else-if="state.loading" class="status">Loading tournaments…</p>
+      <p v-else-if="!state.tournaments.length" class="status">
+        {{ state.refreshing ? 'Fetching tournaments from TopDeck. The first time takes a few minutes (TopDeck allows 5 searches a minute).' : 'No tournaments yet.' }}
+      </p>
+      <p v-else-if="!results.length" class="status">No tournaments match. Try a longer time range.</p>
+
+      <div v-else class="t-table" role="table" aria-label="Tournaments">
+        <div class="t-head" role="row">
+          <span role="columnheader">Date</span>
+          <span role="columnheader">Country</span>
+          <span role="columnheader">Tournament</span>
+          <span role="columnheader">Winner</span>
+          <span role="columnheader" class="num">No. Players</span>
+        </div>
+        <div v-for="t in visible" :key="t.tid" :class="['t-row', { open: open.has(t.tid) }]" role="rowgroup">
+          <div
+            class="t-main"
+            role="row"
+            tabindex="0"
+            :aria-expanded="open.has(t.tid) ? 'true' : 'false'"
+            @click="toggle(t.tid)"
+            @keydown.enter.self.prevent="toggle(t.tid)"
+            @keydown.space.self.prevent="toggle(t.tid)"
+          >
+            <span role="cell" class="t-date">{{ dateLabel(t) }}</span>
+            <span role="cell" class="t-country" :title="place(t)">
+              <img v-if="flagOf(t)" :src="flagOf(t)" :alt="t.country" width="27" height="18" />
+              <span v-else class="t-globe" :aria-label="t.online ? 'Online' : 'Country not given'">🌐</span>
+            </span>
+            <span role="cell" class="t-name">
+              <span class="t-title">{{ t.name }}</span>
+              <small>{{ place(t) }}</small>
+            </span>
+            <span role="cell" class="t-winner">
+              <span v-if="t.top[0] && !t.top[0].leader && !t.top[0].hasDeck" class="t-legend"><LegendLabel :leader="null" :index="legends" /></span>
+              <button v-else-if="t.top[0]" type="button" class="t-legend" :title="`${t.top[0].name}'s deck`" @click.stop="openDeck(t, t.top[0].standing)">
+                <LegendLabel :leader="t.top[0].leader" :index="legends" />
+              </button>
+            </span>
+            <span role="cell" class="num t-players">{{ t.players }}</span>
+          </div>
+          <div v-if="open.has(t.tid)" class="t-top" role="row">
+            <ol class="t-standings" :aria-label="`${t.name}: top ${t.top.length}`">
+              <li v-for="s in t.top" :key="s.standing" class="t-standing">
+                <span class="t-place">{{ ordinal(s.standing) }}</span>
+                <span class="t-player">{{ s.name }}</span>
+                <button type="button" class="t-legend" :disabled="!s.hasDeck && !s.leader" :title="s.hasDeck ? `${s.name}'s deck` : 'No decklist published'" @click="openDeck(t, s.standing)">
+                  <LegendLabel :leader="s.leader" :index="legends" />
+                </button>
+                <span class="t-record" :title="'Wins - losses - draws'">{{ record(s) }}</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <button v-if="results.length > shown" type="button" class="deck-button more" @click="shown += PAGE">Show more ({{ results.length - shown }})</button>
+      </div>
+      <p v-if="modalError" class="error">{{ modalError }}</p>
+    </template>
+
+    <DeckListModal v-if="modal" :entry="modal.entry" :tournament="modal.tournament" :card-index="cardsByName" :legend-index="legends" @close="modal = null" />
+  </main>
+</template>

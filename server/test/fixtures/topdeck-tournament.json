@@ -1,0 +1,178 @@
+{
+ "_note": "One real POST /v2/tournaments result (Riftbound, Constructed), anonymised: names, ids and venue replaced. Note the literal \\n in decklist and the metadata key in deckObj.",
+ "TID": "sample-tid",
+ "tournamentName": "Sample Riftbound Store Championship",
+ "swissNum": 5,
+ "startDate": 1760000000,
+ "game": "Riftbound",
+ "format": "Constructed",
+ "topCut": 8,
+ "eventData": {
+  "lat": 36.0,
+  "lng": -87.0,
+  "city": "Columbia",
+  "state": "Tennessee",
+  "address": "1 Sample St, Columbia, TN 38401, USA",
+  "headerImage": null
+ },
+ "standings": [
+  {
+   "name": "Player One",
+   "id": "player-1",
+   "decklist": "~~Legend~~\\n1 Azir, Emperor of the Sands\\n\\n~~Champion~~\\n1 Azir, Sovereign\\n\\n~~Runes~~\\n7 Calm Rune\\n5 Order Rune\\n\\n~~Battlefields~~\\n1 Hall of Legends\\n1 Seat of Power\\n1 Trifarian War Camp\\n\\n~~Mainboard~~\\n3 Arise!\\n3 B.F. Sword\\n2 Back Off\\n3 Brutalizer\\n3 Deathgrip\\n3 Defy\\n3 Discipline\\n3 Doran\\'s Shield\\n3 En Garde\\n3 Eye of the Herald\\n2 Guards!\\n3 Hidden Blade\\n1 Scuttle Crab\\n3 Soul Sword\\n1 Vi, Peacekeeper\\n\\n~~Sideboard~~\\n2 Ashe, Focused\\n2 Charm\\n2 Disarming Rake\\n1 Salvage\\n2 Shadow\\'s Call\\n1 Vi, Peacekeeper\\n",
+   "deckObj": {
+    "Legend": {
+     "Azir, Emperor of the Sands": {
+      "id": "card-0",
+      "count": 1
+     }
+    },
+    "Champion": {
+     "Azir, Sovereign": {
+      "id": "card-0",
+      "count": 1
+     }
+    },
+    "Runes": {
+     "Calm Rune": {
+      "id": "card-0",
+      "count": 7
+     },
+     "Order Rune": {
+      "id": "card-1",
+      "count": 5
+     }
+    },
+    "Battlefields": {
+     "Hall of Legends": {
+      "id": "card-0",
+      "count": 1
+     },
+     "Seat of Power": {
+      "id": "card-1",
+      "count": 1
+     },
+     "Trifarian War Camp": {
+      "id": "card-2",
+      "count": 1
+     }
+    },
+    "Mainboard": {
+     "Arise!": {
+      "id": "card-0",
+      "count": 3
+     },
+     "B.F. Sword": {
+      "id": "card-1",
+      "count": 3
+     },
+     "Back Off": {
+      "id": "card-2",
+      "count": 2
+     },
+     "Brutalizer": {
+      "id": "card-3",
+      "count": 3
+     },
+     "Deathgrip": {
+      "id": "card-4",
+      "count": 3
+     },
+     "Defy": {
+      "id": "card-5",
+      "count": 3
+     },
+     "Discipline": {
+      "id": "card-6",
+      "count": 3
+     },
+     "Doran's Shield": {
+      "id": "card-7",
+      "count": 3
+     },
+     "En Garde": {
+      "id": "card-8",
+      "count": 3
+     },
+     "Eye of the Herald": {
+      "id": "card-9",
+      "count": 3
+     },
+     "Guards!": {
+      "id": "card-10",
+      "count": 2
+     },
+     "Hidden Blade": {
+      "id": "card-11",
+      "count": 3
+     },
+     "Scuttle Crab": {
+      "id": "card-12",
+      "count": 1
+     },
+     "Soul Sword": {
+      "id": "card-13",
+      "count": 3
+     },
+     "Vi, Peacekeeper": {
+      "id": "card-14",
+      "count": 1
+     }
+    },
+    "Sideboard": {
+     "Ashe, Focused": {
+      "id": "card-0",
+      "count": 2
+     },
+     "Charm": {
+      "id": "card-1",
+      "count": 2
+     },
+     "Disarming Rake": {
+      "id": "card-2",
+      "count": 2
+     },
+     "Salvage": {
+      "id": "card-3",
+      "count": 1
+     },
+     "Shadow's Call": {
+      "id": "card-4",
+      "count": 2
+     },
+     "Vi, Peacekeeper": {
+      "id": "card-5",
+      "count": 1
+     }
+    },
+    "metadata": {
+     "game": "Riftbound",
+     "format": "Constructed",
+     "importedFrom": "https://piltoverarchive.com/decks/view/sample"
+    }
+   },
+   "wins": 5,
+   "losses": 1,
+   "draws": 2,
+   "leader": "Azir, Emperor of the Sands"
+  },
+  {
+   "name": "Player Two",
+   "id": "player-2",
+   "decklist": null,
+   "deckObj": null,
+   "wins": 4,
+   "losses": 1,
+   "draws": 0
+  },
+  {
+   "name": "Player Three",
+   "id": "player-3",
+   "decklist": null,
+   "deckObj": null,
+   "wins": 3,
+   "losses": 2,
+   "draws": 0
+  }
+ ]
+}

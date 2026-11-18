@@ -54,6 +54,9 @@ const offlineNote = computed(() => {
         Card prices (TCGplayer and Cardmarket): Data by
         <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a><template v-if="pricesUpdated">, updated {{ pricesUpdated }}</template>.
       </p>
+      <p v-if="meta?.tournaments?.enabled" class="footer-credit">
+        Tournament data by <a href="https://topdeck.gg" target="_blank" rel="noopener noreferrer">TopDeck.gg</a>.
+      </p>
       <p class="footer-credit">
         RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot
         Games. Riot Games does not endorse or sponsor this project.

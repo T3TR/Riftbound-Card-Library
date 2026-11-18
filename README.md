@@ -46,7 +46,8 @@ client/                Vue 3 + Vite frontend
   src/urlState.js      Filter/sort state <-> URL query string
   src/components/      Side nav, footer, filter bar, card grid, detail panel, deck and group builders
   src/library/         Deck, group and collection rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
-  src/views/           The pages: Cards, Collection, Library
+  src/views/           The pages: Cards, Collection, Tournaments, Library
+  src/tournaments/     Tournament rules: country flags, legend matching, search and time, decklist parsing (+ tests)
   src/nav/tree.js      The side nav's structure, open sections and routes (+ tree.test.js)
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
@@ -54,13 +55,15 @@ server/                Express API
   src/sources/riftcodex.js     Old Riftcodex API client (CARD_SOURCE=riftcodex)
   src/catalog.js       Builds the index lists (domains, types, ...) from the cards
   src/sources/prices.js        Card prices from PokéWallet (optional; needs POKEWALLET_API_KEY)
+  src/sources/topdeck.js       Tournament results from TopDeck.gg (optional; needs TOPDECK_API_KEY)
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
   src/library.js       Saved decks, groups and the collection (data/decks/, data/groups/, data/collection.json) and their routes
-  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/groups, /api/collection
+  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/groups, /api/collection, /api/tournaments
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
+client/public/flags/   Country flags (country-flag-icons, MIT)
 vendor/riftbound-card-data/  The scraper (git submodule)
 samples/riot-scraper/  Example scraper output and mapped cards (test fixtures)
 samples/riftcodex/     Example Riftcodex responses, for reference
@@ -125,6 +128,7 @@ Inside are accordion menus that open below themselves:
 RBDB
 Cards                    #/cards
 Collection               #/collection
+Tournaments              #/tournaments
 Library ▾
   Decks ▾                search · + Add new · the decks       #/library/decks/<id>
   Groups ▾
@@ -246,6 +250,57 @@ The collection autosaves to `data/collection.json` (git ignores `data/`), at `/a
   "pets": ["ogn-030-298"],
   "prefs": { "showcaseCount": 10, "showcaseMarket": "usd", "showcaseDomains": { "values": [], "mode": "includes" } } }
 ```
+
+## Tournaments (optional)
+
+The **Tournaments** page (side nav › Tournaments, `#/tournaments`) lists Riftbound Constructed results from
+[TopDeck.gg](https://topdeck.gg). It has no header. From the top:
+
+- **Search:** matches a legend (any of the top 8), a place (country, state or city) or the tournament's name; every
+  word must match. Next to it: **2 weeks** (default) | **6 months** | **All time**, by end date, and the number of
+  tournaments shown. On the right: when the data was last updated, and **Refresh**.
+- **The list,** newest first: Date (ended), Country (flag; hover for the place; a globe for online or unknown),
+  Tournament, Winner (the 1st-place legend with its domains) and No. Players. 100 rows at a time, then Show more.
+- Click a row to open its **top 8**: place, player, legend with domains, and record (wins-losses-draws). Click a legend
+  (the winner's too) for the **decklist**: its sections with our card images, names as text where they don't match a
+  card, and Copy list. Decks published as a link show the link; "No decklist published" when there's none.
+
+It needs a free API key from [topdeck.gg/developers](https://topdeck.gg/developers), in `.env`:
+
+```
+TOPDECK_API_KEY=your-key
+# TOURNAMENT_REFRESH_MINUTES=360
+```
+
+Without a key the page says how to add one, and nothing else changes. With one, the server fetches in the
+background and caches to `data/tournaments.json`:
+
+- `POST /v2/tournaments` (game Riftbound, format Constructed) in 30-day windows. The first run goes back to July 2025
+  (all time); later runs fetch only the two most recent windows, since results can be published late. Team events
+  and leagues are skipped.
+- `GET /v2/tournaments/{TID}/info` once per tournament, for the end date, alongside the searches.
+- TopDeck's limits are per key and per tier, and the tiers are separate: the search is 5 a minute, `/info` is in the
+  100-a-minute tier. Each is paced a little under its limit (4.8 and about 92 a minute), and a 429 pauses only that
+  tier for Retry-After; a timeout or dropped connection is tried again. A full first sync (about 500 tournaments)
+  takes about 6 minutes: the searches finish in under 4, and the end dates set the pace at about 92 a minute.
+  (`GET /v2/tournaments`, the list, has no end dates or countries for past Riftbound events, so it isn't used.)
+- It runs at start-up and every `TOURNAMENT_REFRESH_MINUTES` (default 6 h), and from Refresh
+  (`POST /api/tournaments/refresh`). Only the top 8 and their decklists are kept.
+- `GET /api/tournaments` gives the list (without decklists); `GET /api/tournaments/:tid/decks` gives one top 8 with
+  decklists.
+
+What TopDeck's data looks like, and how it's read:
+- Each standing has `leader`, the Legend's name ("Jinx, Loose Cannon"; two as "A / B"), matched to our legend
+  ("Jinx - Loose Cannon") for the domains. There's no leader when no deck was submitted.
+- `deckObj` has sections `Legend`, `Champion`, `Battlefields`, `Runes`, `Mainboard` and `Sideboard`, each
+  `{ "Card Name": { id, count } }`, plus `metadata` (`importedFrom` becomes a "View on piltoverarchive.com" link).
+  Signature spells are named by title ("Icathian Rain"; ours is "Icathian Rain - Kai'Sa"). `decklist` is the same as
+  text with `~~Section~~` headers, and is used when there's no `deckObj`.
+- Many events have no country: it's taken from the address when that ends in one ("…, TN 38401, USA"), and country
+  names in other languages ("Espanya", "Suomi") are recognised. Without one the row shows a globe and "Location not
+  given" (or "Online" for Discord links and online events).
+
+The footer credits TopDeck.gg while the key is set, as their terms require.
 
 ## Card prices (optional)
 

@@ -5,6 +5,7 @@ import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
+import { deckRows, getTopdeckKey, listRows, loadTournaments, refreshTournaments } from './sources/topdeck.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -31,6 +32,10 @@ const PRICES_ENABLED = Boolean(getApiKey());
 if (!PRICES_ENABLED) console.log('Prices: no POKEWALLET_API_KEY set (see .env.example), so prices are off.');
 let prices = PRICES_ENABLED ? await loadPrices().catch((err) => (console.error('Could not read prices:', err.message), null)) : null;
 
+// Tournaments (optional): TopDeck.gg results, cached in data/tournaments.json.
+const TOURNAMENTS_ENABLED = Boolean(getTopdeckKey());
+if (!TOURNAMENTS_ENABLED) console.log('Tournaments: no TOPDECK_API_KEY set (see .env.example), so tournaments are off.');
+
 // API bodies are serialised and compressed once per (re)load, not per request.
 function buildBodies(c) {
   const index = prices ? buildPriceIndex(prices) : null;
@@ -44,6 +49,7 @@ function buildBodies(c) {
   const meta = {
     ...c.meta,
     prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
+    tournaments: { enabled: TOURNAMENTS_ENABLED },
     dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
     nextRefreshAt,
     refreshIntervalMinutes: REFRESH_INTERVAL_MS / 60000,
@@ -172,6 +178,55 @@ app.use('/api/groups', groupsRouter);
 app.use('/api/synergies', groupsRouter); // the old path, for pages opened before the update
 app.use('/api/collection', collectionRouter()); // data/collection.json
 
+// Tournaments: the cached list (no decklists), one tournament's top-8 decklists, and a manual refresh
+let tournamentsBody = null; // rebuilt after each refresh
+let tournamentRefresh = null;
+async function tournamentsPayload() {
+  if (!TOURNAMENTS_ENABLED) return prepareJson({ enabled: false, tournaments: [] });
+  const cache = await loadTournaments();
+  return prepareJson({ enabled: true, fetchedAt: cache.fetchedAt, refreshing: Boolean(tournamentRefresh), tournaments: listRows(cache) });
+}
+function runTournamentRefresh() {
+  if (!TOURNAMENTS_ENABLED || tournamentRefresh) return tournamentRefresh;
+  tournamentsBody = null;
+  tournamentRefresh = refreshTournaments()
+    .then((r) => {
+      if (r.status === 'error') console.error('Tournament refresh failed:', r.message);
+      return r;
+    })
+    .catch((err) => console.error('Tournament refresh failed:', err.message))
+    .finally(() => {
+      tournamentRefresh = null;
+      tournamentsBody = null;
+    });
+  return tournamentRefresh;
+}
+app.get('/api/tournaments', async (req, res, next) => {
+  try {
+    tournamentsBody ??= await tournamentsPayload();
+    sendPrepared(req, res, tournamentsBody);
+  } catch (err) {
+    next(err);
+  }
+});
+app.get('/api/tournaments/:tid/decks', async (req, res, next) => {
+  try {
+    const decks = deckRows(await loadTournaments(), req.params.tid);
+    if (!decks) return res.status(404).json({ error: 'Tournament not found' });
+    res.json(decks);
+  } catch (err) {
+    next(err);
+  }
+});
+app.post('/api/tournaments/refresh', (req, res) => {
+  if (!TOURNAMENTS_ENABLED) return res.status(400).json({ error: 'Add TOPDECK_API_KEY to .env to load tournaments' });
+  runTournamentRefresh();
+  tournamentsBody = null;
+  res.status(202).json({ refreshing: true });
+});
+// TOURNAMENT_REFRESH_MINUTES (default 360): TopDeck allows 5 searches a minute, and results change slowly
+const TOURNAMENT_REFRESH_MS = (Number(process.env.TOURNAMENT_REFRESH_MINUTES) || 360) * 60 * 1000;
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Glyph SVGs (Vite serves these itself in dev; this covers production and
@@ -192,6 +247,10 @@ app.listen(PORT, () => {
   setTimeout(() => {
     scheduledRefresh();
     setInterval(scheduledRefresh, REFRESH_INTERVAL_MS).unref();
+    if (TOURNAMENTS_ENABLED) {
+      runTournamentRefresh();
+      setInterval(runTournamentRefresh, TOURNAMENT_REFRESH_MS).unref();
+    }
   }, FIRST_REFRESH_DELAY_MS).unref();
   nextRefreshAt = new Date(Date.now() + FIRST_REFRESH_DELAY_MS).toISOString();
   bodies = buildBodies(cache);
