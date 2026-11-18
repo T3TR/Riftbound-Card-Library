@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
-import { buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
+import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
@@ -58,15 +58,15 @@ function buildBodies(c) {
 const latestSearch = (p) => Object.values(p?.queries ?? {}).map((q) => q.fetchedAt).filter(Boolean).sort().pop() ?? null;
 function priceMeta(c, index) {
   const stats = matchStats(c.cards, index);
-  return { enabled: true, source: 'PokéWallet', sourceUrl: 'https://pokewallet.io', fetchedAt: prices?.fetchedAt ?? latestSearch(prices), ...stats };
+  return { enabled: true, fields: PRICE_FIELDS, source: 'PokéWallet', sourceUrl: 'https://pokewallet.io', fetchedAt: prices?.fetchedAt ?? latestSearch(prices), ...stats };
 }
 
 // Scheduled refresh: shortly after startup and then every REFRESH_INTERVAL_MINUTES
-// (default 65: just past the API's hourly window, so each run starts with a fresh
-// allowance). Each run re-syncs the card data, then fetches a batch of prices
+// (default 180: 8 runs a day, at most 8 x 90 = 720 requests, under the Free plan's
+// 1,000/day). Each run re-syncs the card data, then fetches a batch of prices
 // (missing first, then those over a day old; at most 90 requests, 900 a day). Runs never
 // overlap or block requests; a failure is logged and retried at the next run.
-const REFRESH_INTERVAL_MS = (Number(process.env.REFRESH_INTERVAL_MINUTES) || 65) * 60 * 1000;
+const REFRESH_INTERVAL_MS = (Number(process.env.REFRESH_INTERVAL_MINUTES) || 180) * 60 * 1000;
 const FIRST_REFRESH_DELAY_MS = 15 * 1000;
 // Prices are kept in data/prices.json across restarts; a search is fetched again
 // only once it is a day old (PokéWallet updates prices daily), so restarting the

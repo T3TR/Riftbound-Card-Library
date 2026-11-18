@@ -13,6 +13,7 @@ import {
   numberQueries,
   priceFields,
   refreshPrices,
+  rowPrices,
 } from '../src/sources/prices.js';
 
 // --- Fixtures --------------------------------------------------------------------
@@ -60,32 +61,27 @@ const ours = (public_code, name) => ({ id: public_code.toLowerCase(), public_cod
 
 // --- Pure helpers ----------------------------------------------------------------
 
-test('normalizeResult picks Normal market price (TCGplayer) and normal trend (Cardmarket)', () => {
-  assert.deepEqual(normalizeResult(sandspinner), {
-    key: 'VEN-001/166',
-    name: 'Baccai Sandspinner',
-    usd: 0.03,
-    usdFinish: 'Normal',
-    eur: 0.04,
-    eurFinish: 'normal',
-    tcgplayerUrl: 'https://www.tcgplayer.com/product/707613/riftbound-league-of-legends-trading-card-game-vendetta-baccai-sandspinner',
-    cardmarketUrl: 'https://www.cardmarket.com/en/Riftbound/Products/Singles/Vendetta/Baccai-Sandspinner',
-    updatedAt: '2026-11-07T15:14:05.101094+00:00',
-  });
+test('rows keep every price field; shown prices: TCGplayer market (Normal), Cardmarket low (normal)', () => {
+  const row = normalizeResult(sandspinner);
+  assert.equal(row.key, 'VEN-001/166');
+  assert.equal(row.tcgplayerUrl, 'https://www.tcgplayer.com/product/707613/riftbound-league-of-legends-trading-card-game-vendetta-baccai-sandspinner');
+  assert.equal(row.cardmarketUrl, 'https://www.cardmarket.com/en/Riftbound/Products/Singles/Vendetta/Baccai-Sandspinner');
+  assert.equal(row.updatedAt, '2026-11-07T15:14:05.101094+00:00');
+  assert.deepEqual(row.tcg[1], { finish: 'Foil', market: 0.15, low: 0.01, mid: 0.22, high: 4.99 });
+  assert.deepEqual(row.cm[0], { finish: 'normal', low: 0.02, trend: 0.04, avg: 0.04, avg1: 0.02, avg7: 0.05, avg30: 0.04 });
+  assert.deepEqual(rowPrices(row), { usd: 0.03, usdFinish: 'Normal', eur: 0.02, eurFinish: 'normal' });
 });
 
-test('normalizeResult falls back to the foil price, the Cardmarket average, and handles missing markets', () => {
-  const sig = normalizeResult(signature);
-  assert.equal(sig.key, 'OGN-303*/298');
-  assert.equal(sig.usd, 92.5);
-  assert.equal(sig.usdFinish, 'Foil');
-  assert.equal(sig.eur, 88.4);
+test('prices fall back to the foil finish, and handle missing markets and products', () => {
+  assert.deepEqual(rowPrices(normalizeResult(signature)), { usd: 92.5, usdFinish: 'Foil', eur: 70, eurFinish: 'foil' });
 
   const cm = normalizeResult(cmOnly);
-  assert.equal(cm.usd, null);
+  assert.deepEqual(rowPrices(cm), { usd: null, usdFinish: null, eur: 30, eurFinish: 'normal' });
   assert.equal(cm.tcgplayerUrl, null);
-  assert.equal(cm.eur, 40); // trend is null: average
   assert.equal(cm.cardmarketUrl, null);
+
+  // Rows cached before raw fields were kept still show their stored price.
+  assert.deepEqual(rowPrices({ usd: 1, usdFinish: 'Normal', eur: 2, eurFinish: 'normal' }), { usd: 1, usdFinish: 'Normal', eur: 2, eurFinish: 'normal' });
 
   assert.equal(normalizeResult(result({ name: 'Booster Box', number: 'BOX', productType: 'sealed' })), null);
   assert.equal(normalizeResult({ card_info: { name: 'No number' } }), null);
@@ -124,7 +120,7 @@ test('prices match our printings by set + number, case-insensitively, and by nam
   assert.equal(priceFields(ours('VEN-001/166', 'Baccai Sandspinner'), index).usd, 0.03);
   assert.equal(priceFields(ours('VEN-001/166', 'Other Card'), index).usd, 9);
   assert.equal(priceFields(ours('OGN-030a/298', 'Annie, Fiery (Alternate Art)'), index).usd, 3.5);
-  assert.equal(priceFields(ours('RAD-SP1/005', 'Ahri, Confident'), index).eur, 40);
+  assert.equal(priceFields(ours('RAD-SP1/005', 'Ahri, Confident'), index).eur, 30);
   assert.equal(priceFields(ours('OGN-999/298', 'Nobody'), index), null);
 
   const stats = matchStats([ours('VEN-001/166', 'Baccai Sandspinner'), ours('OGN-999/298', 'Nobody')], index);
@@ -133,7 +129,7 @@ test('prices match our printings by set + number, case-insensitively, and by nam
 
 test('fresher searches win when two searches return the same product', () => {
   const old = normalizeResult(sandspinner);
-  const fresh = { ...old, usd: 0.5 };
+  const fresh = { ...old, tcg: [{ finish: 'Normal', market: 0.5 }] };
   const index = buildPriceIndex({
     queries: {
       'Baccai Sandspinner': { fetchedAt: '2026-11-15T00:00:00Z', rows: [old] },
@@ -308,7 +304,27 @@ test('restart with a fresh cache: zero requests, and the daily count carries ove
     assert.equal(api.calls.length, 1);
     const saved = JSON.parse(readFileSync(file, 'utf8'));
     assert.deepEqual(saved.usage, { day: '2026-11-17', requests: 1 });
-    assert.equal(saved.queries['00'].rows[0].usd, 0.03);
+    assert.equal(saved.queries['00'].rows[0].tcg[0].market, 0.03);
+  } finally {
+    done();
+  }
+});
+
+test('searches cached in the old format (no raw price fields) are fetched again once', async () => {
+  const { file, done } = tempFile();
+  try {
+    const { writeFileSync } = await import('node:fs');
+    const fresh = new Date(T0 - 3600e3).toISOString();
+    writeFileSync(file, JSON.stringify({ version: 1, fetchedAt: fresh, queries: { 10: { fetchedAt: fresh, rows: [{ key: 'VEN-010/166', name: 'x', usd: 1, eur: 2 }] } } }));
+    const cards = [ours('VEN-010/166', 'x')];
+    const api = fakeApi({ 10: [result({ name: 'x', number: '010/166', tcg: [{ market_price: 3, sub_type_name: 'Normal' }], cm: [{ variant_type: 'normal', low: 4, trend: 5 }] })] });
+    const opts = { key: 'k', cards, fetchImpl: api.fetchImpl, file, gapMs: 0, log: quiet };
+    const first = await refreshPrices({ ...opts, now: () => T0 });
+    assert.deepEqual(first.refreshed, ['10']);
+    const index = buildPriceIndex(JSON.parse(readFileSync(file, 'utf8')));
+    assert.deepEqual([priceFields(cards[0], index).usd, priceFields(cards[0], index).eur], [3, 4]);
+    const second = await refreshPrices({ ...opts, now: () => T0 + 60e3 });
+    assert.equal(second.requests, 0);
   } finally {
     done();
   }

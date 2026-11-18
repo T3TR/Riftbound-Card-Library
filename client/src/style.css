@@ -249,6 +249,11 @@ input {
 .market-name {
   font-size: 0.85rem;
 }
+.market-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
 .market-price {
   margin-left: auto;
   font-weight: 700;
@@ -353,12 +358,29 @@ input {
 }
 
 /* ---- Filter bar: slim sticky row + hover panel over the grid ---- */
+/* Everything in the bar (and its dropdowns) is drawn at --filter-scale, one knob
+   for its size. CSS zoom scales lengths inside, so outside measurements (the
+   sticky offset, viewport heights) are divided by it. */
+:root {
+  --filter-scale: 0.85;
+}
+@media (max-width: 520px) {
+  :root {
+    --filter-scale: 0.9; /* keep touch targets usable on phones */
+  }
+}
 .filter-bar {
+  zoom: var(--filter-scale);
   position: sticky;
-  top: var(--header-h);
+  top: calc(var(--header-h) / var(--filter-scale));
   z-index: 12;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+}
+/* Same content edges as the header and the grid, despite the zoom. */
+.filter-bar .container {
+  max-width: calc(1400px / var(--filter-scale));
+  padding-inline: calc(16px / var(--filter-scale));
 }
 .filter-bar.expanded {
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
@@ -472,7 +494,7 @@ input {
   top: 100%;
   left: 0;
   right: 0;
-  max-height: calc(100vh - var(--header-h) - 120px);
+  max-height: calc((100vh - var(--header-h) - 120px) / var(--filter-scale));
   overflow-y: auto;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -784,6 +806,7 @@ input {
   color: var(--muted);
 }
 .msd-panel {
+  zoom: var(--filter-scale); /* drawn at the filter bar's size; positioned in MultiSelectDropdown.vue */
   position: fixed;
   z-index: 40;
   display: flex;

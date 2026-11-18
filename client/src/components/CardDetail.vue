@@ -103,10 +103,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             target="_blank"
             rel="noopener noreferrer"
             class="market-link"
-            :title="m.price ? `${m.label}${m.finish ? ` (${m.finish})` : ''} price - opens ${m.label}` : `Search ${m.label}`"
+            :title="m.price ? `${m.label} ${m.kind} price${m.finish ? ` (${m.finish})` : ''} - opens ${m.label}` : `Search ${m.label}`"
           >
             <img :src="m.logo" alt="" width="20" height="20" />
-            <span class="market-name">{{ m.label }}</span>
+            <span class="market-name">{{ m.label }} <small>{{ m.kind }}</small></span>
             <span class="market-price">{{ m.price ?? 'Search' }}</span>
           </a>
           <p v-if="pricesDate" class="market-note">Prices updated {{ pricesDate }}</p>
@@ -131,7 +131,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                   {{ printingLabel(p) }}
                 </span>
                 <span v-if="pricesOn" class="printing-prices">
-                  <span v-for="m in marketLinks(p)" :key="m.id" :title="`${m.label} price`" :aria-label="`${m.label}: ${m.price ?? 'no price'}`">
+                  <span v-for="m in marketLinks(p)" :key="m.id" :title="`${m.label} ${m.kind} price`" :aria-label="`${m.label} ${m.kind}: ${m.price ?? 'no price'}`">
                     <img :src="m.logo" alt="" width="14" height="14" />{{ m.price ?? '–' }}
                   </span>
                 </span>

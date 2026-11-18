@@ -15,6 +15,9 @@ export const formatEur = (v) => (isPrice(v) ? eur.format(v) : null);
 const TCGPLAYER_SEARCH = 'https://www.tcgplayer.com/search/riftbound-league-of-legends-trading-card-game/product?q=';
 const CARDMARKET_SEARCH = 'https://www.cardmarket.com/en/Riftbound/Products/Search?searchString=';
 
+// What the numbers are (the server's PRICE_FIELDS): TCGplayer market price, Cardmarket low.
+export const PRICE_KIND = { tcgplayer: 'market', cardmarket: 'low' };
+
 /**
  * The two market links for the detail panel: the product page when PokéWallet has
  * one, else a search for the card's name on that market.
@@ -26,6 +29,7 @@ export function marketLinks(card) {
     {
       id: 'tcgplayer',
       label: 'TCGplayer',
+      kind: PRICE_KIND.tcgplayer,
       logo: '/brand/tcgplayer.png',
       price: formatUsd(p.usd),
       finish: p.usdFinish ?? null,
@@ -34,6 +38,7 @@ export function marketLinks(card) {
     {
       id: 'cardmarket',
       label: 'Cardmarket',
+      kind: PRICE_KIND.cardmarket,
       logo: '/brand/cardmarket.png',
       price: formatEur(p.eur),
       finish: p.eurFinish ?? null,
@@ -47,7 +52,7 @@ export function tilePrices(card) {
   const p = card?.price;
   if (!p) return [];
   return [
-    { id: 'tcgplayer', label: 'TCGplayer', logo: '/brand/tcgplayer.png', text: formatUsd(p.usd) },
-    { id: 'cardmarket', label: 'Cardmarket', logo: '/brand/cardmarket.png', text: formatEur(p.eur) },
+    { id: 'tcgplayer', label: `TCGplayer ${PRICE_KIND.tcgplayer}`, logo: '/brand/tcgplayer.png', text: formatUsd(p.usd) },
+    { id: 'cardmarket', label: `Cardmarket ${PRICE_KIND.cardmarket}`, logo: '/brand/cardmarket.png', text: formatEur(p.eur) },
   ].filter((b) => b.text);
 }

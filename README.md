@@ -113,7 +113,8 @@ printings are covered.
 ## Card prices (optional)
 
 Prices come from the [PokéWallet API](https://pokewallet.io/api-docs/riftbound): TCGplayer market price in USD and
-Cardmarket trend price in EUR, refreshed daily upstream. They need a free API key:
+Cardmarket low price in EUR, refreshed daily upstream. (PokéWallet has no 7-day average for TCGplayer, only for
+Cardmarket; TCGplayer's market price is its own figure from recent sales.) They need a free API key:
 
 1. Get a key at [pokewallet.io](https://pokewallet.io) ("Get API key").
 2. Copy `.env.example` to `.env` (git ignores it) and set `POKEWALLET_API_KEY=pk_live_…`.
@@ -129,8 +130,8 @@ With a key:
 
 ### Scheduled refresh
 
-While the server runs it refreshes shortly after startup and then every 65 minutes (set `REFRESH_INTERVAL_MINUTES`
-in `.env` to change it; 65 is just past the API's hourly window, so each run starts with a fresh allowance). Each run
+While the server runs it refreshes shortly after startup and then every 3 hours (set `REFRESH_INTERVAL_MINUTES` in
+`.env` to change it): 8 runs a day of at most 90 requests each stay under the API's 1,000 requests a day. Each run
 re-syncs the card data from Riot, then fetches a batch of prices. Runs never overlap and never block the app; a
 failure is logged and retried at the next run. An open page checks every few minutes (and when its tab becomes
 visible) and reloads the data in the background when it changed. The footer shows when the next refresh is due.
@@ -138,9 +139,9 @@ visible) and reloads the data in the background when it changed. The footer show
 How prices fit the Free plan (100 requests/hour, 1,000/day): only search and single-card requests return prices, so
 the server runs about 95 searches by card-number prefix (a 2-character search matches numbers starting with it,
 leading zeros ignored), then searches by name for any printing the number searches missed (the API truncates some
-of them). Each search is cached in `data/prices.json`. Each run takes the searches never fetched first, then the
-oldest, up to 90 requests (stopping early if the API reports its hourly limit is near), so a full refresh takes a
-couple of runs and then keeps rolling; a daily cap of 900 keeps under the daily limit. Prices match our printings by
+of them). Each search is cached in `data/prices.json` with every price field, so restarts reuse it. Each run takes the
+searches never fetched first, then those over a day old, up to 90 requests (stopping early if the API reports its hourly limit is near), so a full refresh takes a
+couple of runs; a daily cap of 900 keeps under the daily limit. Prices match our printings by
 set code and card number (`VEN` + `001/166` = `VEN-001/166`, alternate art `030a`, signature `303*`), and by name
 when several products share a number.
 

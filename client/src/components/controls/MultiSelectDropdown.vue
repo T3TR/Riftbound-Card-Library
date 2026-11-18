@@ -44,11 +44,15 @@ function position() {
   const maxHeight = Math.max(140, Math.min(MAX_HEIGHT, up ? above : below));
   const width = Math.max(r.width, 220);
   const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
+  // The popover is zoomed like the filter bar (--filter-scale), so its own lengths
+  // are in zoomed pixels: convert the viewport measurements.
+  const z = Number(getComputedStyle(document.documentElement).getPropertyValue('--filter-scale')) || 1;
+  const px = (v) => `${v / z}px`;
   popoverStyle.value = {
-    left: `${left}px`,
-    width: `${width}px`,
-    maxHeight: `${maxHeight}px`,
-    ...(up ? { bottom: `${window.innerHeight - r.top + GAP}px` } : { top: `${r.bottom + GAP}px` }),
+    left: px(left),
+    width: px(width),
+    maxHeight: px(maxHeight),
+    ...(up ? { bottom: px(window.innerHeight - r.top + GAP) } : { top: px(r.bottom + GAP) }),
   };
 }
 

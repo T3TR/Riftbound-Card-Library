@@ -80,46 +80,63 @@ export const codeKey = (publicCode) => String(publicCode ?? '').toUpperCase().re
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** TCGplayer: the Normal finish's market price, else another finish's; then mid, then low. */
-function pickTcg(prices = []) {
-  const normal = prices.find((p) => String(p.sub_type_name).toLowerCase() === 'normal');
-  const candidates = [normal, ...prices].filter(Boolean);
-  for (const field of ['market_price', 'mid_price', 'low_price']) {
-    const p = candidates.find((x) => num(x[field]) !== null);
-    if (p) return { price: num(p[field]), finish: p.sub_type_name ?? null, updatedAt: p.updated_at ?? null };
+// Which prices are shown. PokéWallet's TCGplayer data has low, mid, high and market
+// prices only (no 7-day average; only Cardmarket has avg1/avg7/avg30), so TCGplayer
+// uses its market price, which TCGplayer works out from recent sales. Cardmarket
+// uses its low price. Normal finish first, else foil.
+export const PRICE_FIELDS = { tcgplayer: 'market', cardmarket: 'low' };
+
+const isFinish = (f) => (p) => String(p.finish).toLowerCase() === f;
+function pick(prices = [], field) {
+  for (const p of [prices.find(isFinish('normal')), prices.find(isFinish('foil')), ...prices]) {
+    if (p && num(p[field]) !== null) return { price: num(p[field]), finish: p.finish ?? null };
   }
-  return null;
+  return { price: null, finish: null };
 }
 
-/** Cardmarket: the normal finish's trend price (else average, else low), else the foil's. */
-function pickCm(prices = []) {
-  const byFinish = (f) => prices.find((p) => String(p.variant_type).toLowerCase() === f);
-  for (const p of [byFinish('normal'), byFinish('foil'), ...prices].filter(Boolean)) {
-    for (const field of ['trend', 'avg', 'low']) {
-      if (num(p[field]) !== null) return { price: num(p[field]), finish: p.variant_type ?? null, updatedAt: p.updated_at ?? null };
-    }
-  }
-  return null;
-}
-
-/** One API result -> the compact row we cache (null for sealed products and odd rows). */
+/**
+ * One API result -> the compact row we cache (null for sealed products and odd
+ * rows). Every price field is kept, so the choice of field can change without
+ * fetching again.
+ */
 export function normalizeResult(result) {
   const info = result?.card_info ?? {};
   if (!info.set_code || !info.card_number) return null;
   if (info.product_type && info.product_type !== 'card') return null;
-  const tcg = result.tcgplayer ? pickTcg(result.tcgplayer.prices) : null;
-  const cm = result.cardmarket ? pickCm(result.cardmarket.prices) : null;
+  const tcg = (result.tcgplayer?.prices ?? []).map((p) => ({
+    finish: p.sub_type_name ?? null,
+    market: num(p.market_price),
+    low: num(p.low_price),
+    mid: num(p.mid_price),
+    high: num(p.high_price),
+  }));
+  const cm = (result.cardmarket?.prices ?? []).map((p) => ({
+    finish: p.variant_type ?? null,
+    low: num(p.low),
+    trend: num(p.trend),
+    avg: num(p.avg),
+    avg1: num(p.avg1),
+    avg7: num(p.avg7),
+    avg30: num(p.avg30),
+  }));
+  const updated = [...(result.tcgplayer?.prices ?? []), ...(result.cardmarket?.prices ?? [])].map((p) => p.updated_at).filter(Boolean);
   return {
     key: priceKey(info.set_code, info.card_number),
     name: info.name ?? null,
-    usd: tcg?.price ?? null,
-    usdFinish: tcg?.finish ?? null,
-    eur: cm?.price ?? null,
-    eurFinish: cm?.finish ?? null,
+    tcg,
+    cm,
     tcgplayerUrl: result.tcgplayer?.url ?? null,
     cardmarketUrl: result.cardmarket?.product_url ?? null,
-    updatedAt: [tcg?.updatedAt, cm?.updatedAt].filter(Boolean).sort().pop() ?? null,
+    updatedAt: updated.sort().pop() ?? null,
   };
+}
+
+/** The shown prices of a cached row (rows cached before raw fields were kept: their stored pick). */
+export function rowPrices(row) {
+  if (!row.tcg && !row.cm) return { usd: row.usd ?? null, usdFinish: row.usdFinish ?? null, eur: row.eur ?? null, eurFinish: row.eurFinish ?? null };
+  const t = pick(row.tcg, PRICE_FIELDS.tcgplayer);
+  const c = pick(row.cm, PRICE_FIELDS.cardmarket);
+  return { usd: t.price, usdFinish: t.finish, eur: c.price, eurFinish: c.finish };
 }
 
 /** Map(key -> rows) from the cached searches (all of them, or `only` these), fresh rows first. */
@@ -154,9 +171,10 @@ export function matchPrice(card, index) {
 /** The price fields merged into the card payload, or null. */
 export function priceFields(card, index) {
   const row = matchPrice(card, index);
-  if (!row || (row.usd === null && row.eur === null && !row.tcgplayerUrl && !row.cardmarketUrl)) return null;
-  const { usd, usdFinish, eur, eurFinish, tcgplayerUrl, cardmarketUrl } = row;
-  return { usd, usdFinish, eur, eurFinish, tcgplayerUrl, cardmarketUrl };
+  if (!row) return null;
+  const { usd, usdFinish, eur, eurFinish } = rowPrices(row);
+  if (usd === null && eur === null && !row.tcgplayerUrl && !row.cardmarketUrl) return null;
+  return { usd, usdFinish, eur, eurFinish, tcgplayerUrl: row.tcgplayerUrl, cardmarketUrl: row.cardmarketUrl };
 }
 
 /** How many of our printings matched a product and how many have a price (logs, /api/meta). */
@@ -179,7 +197,7 @@ export async function loadPrices(file = PRICES_FILE) {
   try {
     return JSON.parse(await readFile(file, 'utf8'));
   } catch (err) {
-    if (err.code === 'ENOENT') return { version: 1, fetchedAt: null, queries: {} };
+    if (err.code === 'ENOENT') return { version: CACHE_VERSION, fetchedAt: null, queries: {} };
     throw err;
   }
 }
@@ -191,7 +209,10 @@ async function savePrices(cache, file) {
   await rename(tmp, file);
 }
 
-const isStale = (s, now, maxAge) => !s?.fetchedAt || now - Date.parse(s.fetchedAt) > maxAge;
+// Searches cached before rows kept every price field (version 1) are due again, so
+// the shown price fields can be derived; their old prices show until then.
+const CACHE_VERSION = 2;
+const isStale = (s, now, maxAge) => !s?.fetchedAt || s.stale || now - Date.parse(s.fetchedAt) > maxAge;
 
 /** The searches due: never fetched first, then the oldest; only those older than maxAge. */
 export function dueQueries(cache, queries, now = Date.now(), { force = false, maxAge = MAX_AGE_MS } = {}) {
@@ -242,6 +263,10 @@ export async function refreshPrices({
   if (!key) return { status: 'disabled', requests: 0, refreshed: [] };
   const cache = await loadPrices(file);
   cache.queries ??= {};
+  if ((cache.version ?? 1) < CACHE_VERSION) {
+    for (const s of Object.values(cache.queries)) s.stale = true;
+    cache.version = CACHE_VERSION;
+  }
   if (cache.usage?.day !== utcDay(now())) cache.usage = { day: utcDay(now()), requests: 0 };
 
   let requests = 0;
