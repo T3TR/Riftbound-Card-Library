@@ -202,5 +202,5 @@ export const synergyStore = createCollection('synergies', {
   noun: 'synergy',
   empty: emptySynergy,
   normalize: withCards,
-  fields: ['name', 'cards'],
+  fields: ['name', 'type', 'cards'],
 });

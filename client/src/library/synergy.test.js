@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
-import { addToSynergy, compareCost, emptySynergy, removeFromSynergy, replaceInSynergy, synergyRows, synergyText, synergyTotals } from './synergy.js';
+import {
+  addToSynergy,
+  compareCost,
+  emptySynergy,
+  hasCopies,
+  removeFromSynergy,
+  replaceInSynergy,
+  roomFor,
+  setSynergyType,
+  synergyColumns,
+  synergyText,
+  synergyTotals,
+  withCards,
+} from './synergy.js';
 
 let n = 0;
 function card({ id, name, type = 'Unit', domain = ['Fury'], energy = null, might = null, meta = {}, price } = {}) {
@@ -31,36 +44,67 @@ const cards = [
 ];
 buildPrintingGroups(cards);
 const lookup = new Map(cards.map((c) => [c.id, c]));
+const get = (id) => lookup.get(id);
 
-describe('synergies', () => {
-  it('hold each card once (any printing)', () => {
-    let syn = emptySynergy('Burn');
-    syn = addToSynergy(syn, lookup.get('fc'), lookup).synergy;
-    expect(addToSynergy(syn, lookup.get('fc'), lookup).error).toBe('Fury Chaos is already in this synergy');
-    expect(addToSynergy(syn, lookup.get('fc-alt'), lookup).error).toMatch(/already/);
+describe('synergy types', () => {
+  it('old synergies without a type load as mechanical; new ones default to combo', () => {
+    expect(withCards({ name: 'Old', cards: ['f1'] }).type).toBe('mechanical');
+    expect(withCards({ name: 'C', type: 'combo', cards: [] }).type).toBe('combo');
+    expect(emptySynergy('New').type).toBe('combo');
+    expect(emptySynergy('New', 'mechanical').type).toBe('mechanical');
+  });
+
+  it('mechanical: each card once (any printing)', () => {
+    let syn = emptySynergy('Burn', 'mechanical');
+    syn = addToSynergy(syn, get('fc'), lookup).synergy;
+    expect(addToSynergy(syn, get('fc'), lookup).error).toBe('Fury Chaos is already in this synergy');
+    expect(addToSynergy(syn, get('fc-alt'), lookup).error).toMatch(/already/);
+    expect(roomFor(syn, get('fc'), lookup)).toBe(0);
     syn = replaceInSynergy(syn, 'fc', 'fc-alt');
     expect(syn.cards).toEqual(['fc-alt']);
     expect(removeFromSynergy(syn, 'fc-alt').cards).toEqual([]);
   });
 
+  it('combo: up to 3 copies of a card (any printing), kept together', () => {
+    let syn = emptySynergy('Combo');
+    syn = addToSynergy(syn, get('fc'), lookup).synergy;
+    syn = addToSynergy(syn, get('f1'), lookup).synergy;
+    syn = addToSynergy(syn, get('fc'), lookup).synergy;
+    syn = addToSynergy(syn, get('fc-alt'), lookup).synergy; // a third copy, another printing
+    expect(syn.cards).toEqual(['fc', 'fc', 'f1', 'fc-alt']);
+    expect(roomFor(syn, get('fc'), lookup)).toBe(0);
+    expect(addToSynergy(syn, get('fc'), lookup).error).toBe('Fury Chaos: at most 3 copies in a combo');
+    expect(removeFromSynergy(syn, 'fc').cards).toEqual(['fc', 'f1', 'fc-alt']); // one copy
+    expect(synergyTotals(syn, lookup)).toEqual({ count: 4, usd: 10, eur: 17.5, missingUsd: 2, missingEur: 0 });
+  });
+
+  it('a combo becoming mechanical keeps one copy of each card', () => {
+    const combo = { name: 'C', type: 'combo', cards: ['fc', 'fc', 'f1', 'fc-alt'] };
+    expect(hasCopies(combo, lookup)).toBe(true);
+    expect(setSynergyType(combo, 'mechanical', lookup)).toEqual({ name: 'C', type: 'mechanical', cards: ['fc', 'f1'] });
+    expect(setSynergyType({ ...combo, type: 'mechanical' }, 'combo', lookup).type).toBe('combo');
+    expect(hasCopies({ name: 'M', type: 'mechanical', cards: ['f1', 'fc'] }, lookup)).toBe(false);
+  });
+});
+
+describe('synergy columns', () => {
   it('sort by energy (none last), then might (none first), then name', () => {
-    const sorted = ['fx', 'f1m2', 'f1', 'f0', 'f1m1'].map((id) => lookup.get(id)).sort(compareCost).map((c) => c.id);
+    const sorted = ['fx', 'f1m2', 'f1', 'f0', 'f1m1'].map(get).sort(compareCost).map((c) => c.id);
     expect(sorted).toEqual(['f0', 'f1', 'f1m1', 'f1m2', 'fx']);
   });
 
-  it('rows by domain: only rows with cards, single domains first, then combinations, Colorless after the colours', () => {
-    const syn = { name: 'Mix', cards: ['fc', 'fx', 'c3', 'f1m2', 'cl', 'f1', 'f0', 'f1m1', 'gone-1'] };
-    const rows = synergyRows(syn, lookup);
-    expect(rows.map((r) => r.label)).toEqual(['Fury', 'Chaos', 'Colorless', 'Fury + Chaos', 'No longer in the card data']);
-    expect(rows[0].cards.map((c) => c.id)).toEqual(['f0', 'f1', 'f1m1', 'f1m2', 'fx']);
-    expect(rows[3].domains).toEqual(['Fury', 'Chaos']); // in domain order, whatever the card lists
-    expect(rows[4].unknown).toEqual(['gone-1']);
-    expect(synergyRows({ name: 'Only chaos', cards: ['c3'] }, lookup).map((r) => r.label)).toEqual(['Chaos']);
+  it('one column per domain or combination with cards: single domains first, Colorless after the colours', () => {
+    const syn = { name: 'Mix', type: 'combo', cards: ['fc', 'fx', 'c3', 'f1m2', 'cl', 'f1', 'f1', 'f0', 'f1m1', 'gone-1'] };
+    const cols = synergyColumns(syn, lookup);
+    expect(cols.map((c) => c.label)).toEqual(['Fury', 'Chaos', 'Colorless', 'Fury + Chaos', 'No longer in the card data']);
+    expect(cols[0].items.map((i) => `${i.id}×${i.qty}`)).toEqual(['f0×1', 'f1×2', 'f1m1×1', 'f1m2×1', 'fx×1']);
+    expect(cols[3].domains).toEqual(['Fury', 'Chaos']); // in domain order, whatever the card lists
+    expect(cols[4].items).toEqual([{ card: null, id: 'gone-1', qty: 1 }]);
+    expect(synergyColumns({ name: 'Only chaos', cards: ['c3'] }, lookup).map((c) => c.label)).toEqual(['Chaos']);
   });
 
-  it('total price and text', () => {
-    const syn = { name: 'Mix', cards: ['f1', 'f1m1', 'c3', 'fc', 'f1m2'] };
-    expect(synergyTotals(syn, lookup)).toEqual({ count: 5, usd: 3.5, eur: 5.75, missingUsd: 2, missingEur: 1 });
-    expect(synergyText(syn, lookup)).toBe('Fury:\nFury One\nFury One Might\nFury Bigger\n\nChaos:\nChaos Three\n\nFury + Chaos:\nFury Chaos');
+  it('text by column, with copies for combos', () => {
+    expect(synergyText({ name: 'C', type: 'combo', cards: ['f1', 'f1', 'c3'] }, lookup)).toBe('Fury:\n2 Fury One\n\nChaos:\n1 Chaos Three');
+    expect(synergyText({ name: 'M', type: 'mechanical', cards: ['f1', 'c3', 'fc'] }, lookup)).toBe('Fury:\nFury One\n\nChaos:\nChaos Three\n\nFury + Chaos:\nFury Chaos');
   });
 });

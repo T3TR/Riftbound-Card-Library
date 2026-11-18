@@ -87,7 +87,9 @@ function dropCheck(section) {
   if (problem) return { ok: false, reason: problem };
   if (d.from === section) return { ok: true };
   if (SINGLE.has(section)) {
-    return d.from === 'search' || !deck.value[section] ? { ok: true } : { ok: false, reason: `Remove the current ${LABEL[section].toLowerCase()} first` };
+    // A legend from the search replaces the current one; a champion never does.
+    const free = !deck.value[section] || (section === 'legend' && d.from === 'search');
+    return free ? { ok: true } : { ok: false, reason: `Remove the current ${LABEL[section].toLowerCase()} first` };
   }
   return { ok: true }; // sections may go past their size (flagged)
 }
@@ -135,9 +137,10 @@ function choosePrinting(p) {
 
 // --- add a synergy ------------------------------------------------------------------------------
 const synergyPicker = ref(false);
+const combos = computed(() => synergyStore.state.list.filter((s) => s.type === 'combo')); // mechanical synergies aren't added whole
 function toggleSynergies() {
   synergyPicker.value = !synergyPicker.value;
-  if (synergyPicker.value) synergyStore.init();
+  if (synergyPicker.value) synergyStore.init().then(() => synergyStore.refreshList()).catch(() => {});
 }
 async function addSynergy(id, times) {
   synergyPicker.value = false;
@@ -191,9 +194,9 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
       <div class="deck-board-bar">
         <div class="synergy-insert">
           <button type="button" class="deck-button" :aria-expanded="synergyPicker ? 'true' : 'false'" @click="toggleSynergies">+ Add synergy</button>
-          <div v-if="synergyPicker" class="synergy-picker" role="dialog" aria-label="Add a synergy" @keydown.esc="synergyPicker = false">
-            <p v-if="!synergyStore.state.list.length" class="deck-note">No synergies yet: make one in Synergies.</p>
-            <div v-for="s in synergyStore.state.list" :key="s.id" class="synergy-pick">
+          <div v-if="synergyPicker" class="synergy-picker" role="dialog" aria-label="Add a combo synergy" @keydown.esc="synergyPicker = false">
+            <p v-if="!combos.length" class="deck-note">No combos yet: make one in Library › Synergies (New combo).</p>
+            <div v-for="s in combos" :key="s.id" class="synergy-pick">
               <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
               <span class="synergy-times">
                 <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addSynergy(s.id, n)">×{{ n }}</button>

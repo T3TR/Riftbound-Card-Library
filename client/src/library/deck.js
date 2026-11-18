@@ -89,7 +89,9 @@ export function slotProblem(card, section, deck, lookup) {
   if (section === 'legend') return card._n.type === 'Legend' ? null : 'Only a legend goes in the legend slot';
   if (section === 'champion') {
     if (!isChampionUnit(card)) return 'Only a champion unit goes in the champion slot';
-    return matchesLegend(card, lookup.get(deck.legend)) ? null : "This champion doesn't match the legend";
+    const legend = lookup.get(deck.legend);
+    if (!legend) return 'Choose a legend first: the champion must match it';
+    return matchesLegend(card, legend) ? null : "This champion doesn't match the legend";
   }
   if (section === 'battlefields') return own === 'battlefields' ? null : 'Only battlefields go here';
   if (section === 'runes') return own === 'runes' ? null : 'Only runes go here';
@@ -97,25 +99,31 @@ export function slotProblem(card, section, deck, lookup) {
   return null;
 }
 
-/** Where a clicked card goes: its own slot by type; a matching champion unit fills an empty champion slot. */
+/**
+ * Where an added card goes: its own slot by type. A champion unit fills the champion
+ * slot only when the deck has a legend, the champion shares its tag (a Jinx champion
+ * for a Jinx legend) and the slot is empty; otherwise it goes to the main deck.
+ */
 export function targetSection(card, deck, lookup, { sideboard = false } = {}) {
   const own = OWN_SLOT[card._n.type];
   if (own) return own;
   if (sideboard) return 'sideboard';
-  if (isChampionUnit(card) && !deck.champion && matchesLegend(card, lookup.get(deck.legend))) return 'champion';
+  const legend = lookup.get(deck.legend);
+  if (isChampionUnit(card) && legend && !deck.champion && matchesLegend(card, legend)) return 'champion';
   return 'main';
 }
 
 /**
  * Put a card into a section at a position (the tile it was dropped on; for grouped
  * sections the card's tile position). A copy already in a grouped section joins its
- * tile. The legend slot is replaced; a taken champion slot is replaced too. Sections
- * can go past their size (see sectionStatus).
+ * tile. The legend slot is replaced; the champion slot is never overwritten (remove
+ * the current champion first). Sections can go past their size (see sectionStatus).
  * @returns {{ deck } | { error }}
  */
 export function placeCard(deck, card, section, index, lookup) {
   const problem = slotProblem(card, section, deck, lookup);
   if (problem) return { error: problem };
+  if (section === 'champion' && deck.champion) return { error: 'Remove the current champion first' };
   if (SINGLE.has(section)) return { deck: { ...deck, [section]: card.id } };
   const ids = idsOf(deck, section);
   if (!GROUPED.has(section)) {

@@ -43,10 +43,13 @@ test('validateDeck keeps only the name and card ids, and enforces section limits
   assert.throws(() => validateDeck({ name: 'x'.repeat(101) }), /longer than/);
 });
 
-test('validateSynergy: a name and each card once', () => {
-  assert.deepEqual(validateSynergy({ name: 'Burn', cards: ['a-1', 'b-2'], other: 1 }), { name: 'Burn', cards: ['a-1', 'b-2'] });
-  assert.deepEqual(validateSynergy({ name: 'Empty' }), { name: 'Empty', cards: [] });
-  assert.throws(() => validateSynergy({ name: 'Dup', cards: ['a-1', 'a-1'] }), /each card once/);
+test('validateSynergy: a type, and copies by type', () => {
+  assert.deepEqual(validateSynergy({ name: 'Burn', cards: ['a-1', 'b-2'], other: 1 }), { name: 'Burn', type: 'mechanical', cards: ['a-1', 'b-2'] }); // no type: mechanical
+  assert.deepEqual(validateSynergy({ name: 'Empty', type: 'combo' }), { name: 'Empty', type: 'combo', cards: [] });
+  assert.throws(() => validateSynergy({ name: 'Dup', type: 'mechanical', cards: ['a-1', 'a-1'] }), /each card once/);
+  assert.deepEqual(validateSynergy({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'b-2'] }).cards.length, 4);
+  assert.throws(() => validateSynergy({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'a-1'] }), /at most 3 copies/);
+  assert.throws(() => validateSynergy({ name: 'X', type: 'other' }), /type must be/);
   assert.throws(() => validateSynergy({ name: 'Big', cards: Array.from({ length: 61 }, (_, i) => `c-${i}`) }), /at most 60/);
 });
 
@@ -113,11 +116,15 @@ test('HTTP routes for decks and synergies', async () => {
     assert.equal((await call('DELETE', '/decks/new-deck')).status, 204);
     assert.equal((await call('GET', '/decks/new-deck')).status, 404);
 
-    const syn = await call('POST', '/synergies', { name: 'Burn', cards: ['ogn-001-298'] });
+    const syn = await call('POST', '/synergies', { name: 'Burn', type: 'combo', cards: ['ogn-001-298', 'ogn-001-298'] });
     assert.equal(syn.status, 201);
     assert.equal(syn.body.id, 'burn');
-    assert.equal((await call('PUT', '/synergies/burn', { name: 'Burn', cards: ['a-1', 'a-1'] })).status, 400);
-    assert.deepEqual((await call('GET', '/synergies')).body.map((s) => [s.id, s.cardCount]), [['burn', 1]]);
+    assert.equal((await call('PUT', '/synergies/burn', { name: 'Burn', type: 'mechanical', cards: ['a-1', 'a-1'] })).status, 400);
+    assert.deepEqual((await call('GET', '/synergies')).body.map((s) => [s.id, s.type, s.cardCount]), [['burn', 'combo', 2]]);
+    // Saved before types existed: mechanical
+    writeFileSync(path.join(dir, 'synergies', 'old.json'), JSON.stringify({ name: 'Old', cards: ['a-1'] }));
+    assert.equal((await call('GET', '/synergies/old')).body.type, 'mechanical');
+    assert.equal((await call('DELETE', '/synergies/old')).status, 204);
     assert.equal((await call('DELETE', '/synergies/burn')).status, 204);
   } finally {
     server.close();

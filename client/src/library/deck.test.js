@@ -86,6 +86,7 @@ describe('adding and removing', () => {
     expect(deck.legend).toBe('legend');
     expect(targetSection(champ, deck, lookup)).toBe('champion');
     expect(targetSection(otherChamp, deck, lookup)).toBe('main'); // not the legend's champion
+    expect(targetSection(champ, emptyDeck(), lookup)).toBe('main'); // no legend yet: main deck
     deck = add(deck, champ);
     expect(deck.champion).toBe('champ');
     deck = add(deck, champ); // the champion slot is taken: a second copy goes to the main deck
@@ -115,6 +116,17 @@ describe('adding and removing', () => {
       { section: 'sideboard', label: 'Sideboard', count: 11, limit: 10, state: 'over' },
     ]);
     expect(sectionStatus({ ...emptyDeck(), legend: 'legend', champion: 'champ', battlefields: ['bf1', 'bf2', 'bf3'], runes: Array(12).fill('rune'), main: Array(39).fill('unit') })).toEqual([]);
+  });
+  it('champion slot: only with a matching legend, never overwritten', () => {
+    const noLegend = add(emptyDeck(), champ);
+    expect([noLegend.champion, noLegend.main]).toEqual([null, ['champ']]);
+    expect(placeCard(emptyDeck(), champ, 'champion', 0, lookup).error).toMatch(/Choose a legend first/);
+    const withLegend = add(add(emptyDeck(), legend), champ);
+    expect(withLegend.champion).toBe('champ');
+    const second = add(withLegend, champAlt); // slot taken: the other printing goes to the main deck
+    expect([second.champion, second.main]).toEqual(['champ', ['champ-a']]);
+    expect(placeCard(withLegend, champAlt, 'champion', 0, lookup).error).toBe('Remove the current champion first');
+    expect(add(add(emptyDeck(), legend), otherChamp).main).toEqual(['ahri']); // another champion's tag
   });
   it('removes one copy, and swaps printings', () => {
     let deck = { ...emptyDeck(), champion: 'champ', main: ['champ', 'unit', 'champ'] };

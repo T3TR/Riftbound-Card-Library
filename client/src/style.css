@@ -1718,6 +1718,57 @@ input {
 }
 
 /* ---- Library: synergies ---- */
+.type-badge {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.type-badge.combo {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.add-menu-type {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+/* Columns by domain, side by side; scroll sideways when there are many */
+.synergy-columns {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.synergy-column {
+  flex: 0 0 132px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.synergy-column h3 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.synergy-column-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.synergy-card {
+  position: relative;
+}
+.synergy-card:hover .card-add,
+.synergy-card:focus-within .card-add {
+  opacity: 1;
+}
 .synergy-layout {
   display: grid;
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
@@ -1751,21 +1802,6 @@ input {
 }
 .synergy-totals .deck-total b {
   margin-left: 4px;
-}
-.synergy-row {
-  margin-bottom: 16px;
-}
-.synergy-row h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  font-size: 0.9rem;
-}
-.synergy-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 10px;
 }
 .synergy-price {
   display: flex;

@@ -1,7 +1,7 @@
 // The Library: saved decks and synergies, one JSON file each (git-ignored with the
 // rest of data/):
 //   data/decks/<id>.json      { "name", "legend", "champion", "battlefields": [], "runes": [], "main": [], "sideboard": [] }
-//   data/synergies/<id>.json  { "name", "cards": [] }
+//   data/synergies/<id>.json  { "name", "type": "combo" | "mechanical", "cards": [] }
 // Only a name and card ids. Copies repeat the id; ids are printing ids, so the chosen
 // printing (alternate art, overnumbered, signature) is kept. A deck groups its ids by
 // section because the same unit can be the chosen champion or a main-deck card, and
@@ -77,16 +77,29 @@ export function validateDeck(input) {
   };
 }
 
-/** A clean synergy: a name and each card at most once. */
+export const SYNERGY_TYPES = ['combo', 'mechanical'];
+export const MAX_COMBO_COPIES = 3;
+
+/**
+ * A clean synergy. A combo holds up to 3 copies of a card, a mechanical synergy one.
+ * (The client also counts other printings of the same card; ids are all we have here.)
+ * Synergies saved before types existed are mechanical.
+ */
 export function validateSynergy(input) {
   const name = checkName(input);
+  const type = input.type ?? 'mechanical';
+  if (!SYNERGY_TYPES.includes(type)) throw new LibraryError('type must be "combo" or "mechanical"');
   const cards = checkList(input.cards, 'cards', SYNERGY_LIMIT);
-  if (new Set(cards).size !== cards.length) throw new LibraryError('A synergy holds each card once');
-  return { name, cards };
+  const counts = new Map();
+  for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const most = Math.max(0, ...counts.values());
+  if (type === 'mechanical' && most > 1) throw new LibraryError('A mechanical synergy holds each card once');
+  if (type === 'combo' && most > MAX_COMBO_COPIES) throw new LibraryError(`A combo holds at most ${MAX_COMBO_COPIES} copies of a card`);
+  return { name, type, cards };
 }
 
 const deckSummary = (d) => ({ legend: d.legend, cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0) });
-const synergySummary = (s) => ({ cardCount: s.cards.length });
+const synergySummary = (s) => ({ type: s.type ?? 'mechanical', cardCount: s.cards.length });
 
 // --- storage ----------------------------------------------------------------------------------
 
@@ -153,7 +166,8 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
 
 export const deckStore = (dir = DECKS_DIR) =>
   libraryStore({ dir, validate: validateDeck, summary: deckSummary, normalize: (d) => ({ ...d, runes: d.runes ?? [] }) });
-export const synergyStore = (dir = SYNERGIES_DIR) => libraryStore({ dir, validate: validateSynergy, summary: synergySummary });
+export const synergyStore = (dir = SYNERGIES_DIR) =>
+  libraryStore({ dir, validate: validateSynergy, summary: synergySummary, normalize: (s) => ({ ...s, type: s.type ?? 'mechanical' }) });
 
 /** REST routes for a store: GET list, POST create, GET/PUT/DELETE /:id. */
 export function libraryRouter(store) {

@@ -132,14 +132,15 @@ Rename, Delete (asks first). Copy list copies just the list, starting with the l
   cards.
 - Search is by card name only, one result per card. Once a legend is chosen, only cards within its domains (and
   Colorless cards) are offered.
-- Click a result to add it where it belongs (a matching champion unit fills the empty champion slot; Shift+click or
-  **SB** adds to the sideboard), or **drag** it onto a slot. Cards in the deck can be dragged to reorder them within
+- Click a result to add it where it belongs (Shift+click or **SB** adds to the sideboard), or **drag** it onto a slot.
+  A champion unit fills the champion slot only when the deck has a legend with the same champion tag and the slot
+  is empty; otherwise it goes to the main deck. The champion slot is never overwritten. Cards in the deck can be dragged to reorder them within
   the battlefields, runes, main deck and sideboard, or between sections (one copy moves). Dragging a deck card back
   onto the search removes it.
 - Drops follow the slot rules: legends only in the legend slot, only a champion unit matching the legend in the
   champion slot, battlefields and runes only in their own slots, and none of those in the main deck or sideboard.
   While dragging, the target turns green or red, and red shows the reason.
-- **+ Add synergy** inserts every card of a saved synergy ×1, ×2 or ×3, each where a click would put it. A second
+- **+ Add synergy** inserts every card of a saved combo ×1, ×2 or ×3, each where a click would put it. A second
   legend or a repeated battlefield is skipped, with a short summary.
 - Other rules show as warnings: more than 3 copies of a card across the champion and main deck, a champion not
   matching the legend, cards or runes outside the legend's domains, another champion's signature cards, repeated
@@ -151,12 +152,18 @@ Rename, Delete (asks first). Copy list copies just the list, starting with the l
 
 ### Synergies
 
-- A named set of cards that work together, each card at most once (any printing). Search is by name, with no domain
-  limit; click or drag a card in.
-- Cards show in rows by domain: one row per domain, and one per combination for multi-domain cards ("Fury + Chaos").
-  Rows only appear when they hold a card. Within a row, cards are sorted by energy, then might (a card without might
-  first, so 1 energy before 1 energy / 1 might before 1 energy / 2 might), then name.
-- Each card shows its TCGplayer and Cardmarket price, with the synergy's total at the top.
+Two types, chosen with **New combo** or **New mechanical** (the type shows next to the name; change it from ☰):
+
+- **Combo:** cards played together; up to 3 copies of a card (any printing), shown as ×N with − / +. The deck
+  builder's **+ Add synergy** lists combos and inserts one ×1, ×2 or ×3.
+- **Mechanical:** cards that share a mechanic, one copy each. Each card has a **+** to add it to a deck (with ×1 ×2
+  ×3). Synergies saved before types existed are mechanical.
+
+Search is by name, with no domain limit; click or drag a card in. Cards show in **columns by domain**: one per domain,
+and one per combination for multi-domain cards ("Fury + Chaos"). Columns only appear when they hold a card. Within
+a column, cards are sorted top to bottom by energy, then might (a card without might first, so 1 energy before 1
+energy / 1 might before 1 energy / 2 might), then name. Each card shows its TCGplayer and Cardmarket price (× copies),
+with the synergy's total at the top.
 
 ### Adding from the Cards tab
 
@@ -174,7 +181,7 @@ Each file is only a name and card ids:
 { "name": "Jinx", "legend": "ogn-251-298", "champion": "ogn-030a-298",
   "battlefields": ["ogn-275-298", "ogn-276-298", "ogn-277-298"], "runes": ["ogn-007-298"],
   "main": ["ogn-030-298", "ogn-030-298"], "sideboard": ["ogn-008-298"] }
-{ "name": "Burn", "cards": ["ogn-004-298", "ogn-252-298"] }
+{ "name": "Burn", "type": "combo", "cards": ["ogn-004-298", "ogn-004-298", "ogn-252-298"] }
 ```
 
 Ids are printing ids, so the chosen printing is kept; copies repeat the id, in the order shown. Deck ids are grouped
