@@ -1,10 +1,10 @@
 <script setup>
-// The "+" menu (Cards tab tiles, mechanical synergy cards): add a card (that printing)
-// to a deck or synergy, or to a new one. Picking a deck or a combo turns its row into
-// a split button (×1 ×2 ×3: how many copies; a combo holds at most 3 of a card); each
-// deck copy goes where a click in the deck builder would put it. A mechanical synergy
-// holds each card once, so picking one adds it straight away. `decksOnly` lists just
-// the decks. Emits `done` with a message for the toast.
+// The "+" menu (Cards tab tiles, synergy cards): add a card (that printing) to a deck,
+// combo or synergy, or to a new one. Picking a deck or a combo turns its row into a
+// split button (×1 ×2 ×3: how many copies; a combo holds at most 3 of a card); each
+// deck copy goes where a click in the deck builder would put it. A synergy holds each
+// card once, so picking one adds it straight away. `decksOnly` lists just the decks.
+// Emits `done` with a message for the toast.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, synergyStore } from '../stores/library.js';
@@ -103,7 +103,11 @@ async function toSynergy(id, times = 1) {
   const note = added < times ? ` (${stop})` : '';
   emit('done', `Added ${added > 1 ? `${added}× ` : ''}${props.card.name} to ${r.name}${note}`);
 }
-const synergies = computed(() => synergyStore.state.list);
+// Groupings by kind: combos ("combo") and synergies (stored as "mechanical")
+const groupings = computed(() => [
+  { key: 'combos', label: 'Combos', type: 'combo', items: synergyStore.state.list.filter((s) => s.type === 'combo') },
+  { key: 'synergies', label: 'Synergies', type: 'mechanical', items: synergyStore.state.list.filter((s) => s.type !== 'combo') },
+]);
 const comboRoom = (s) => (s.type === 'combo' ? 3 : 1);
 function onSynergy(s) {
   if (s.type === 'combo') pick(`synergy:${s.id}`);
@@ -118,9 +122,9 @@ async function newDeck() {
 }
 async function newSynergy(type) {
   busy.value = true;
-  const created = await synergyStore.create(`${props.card.name} ${type}`, { type, cards: [props.card.id] });
+  const created = await synergyStore.create(`${props.card.name} ${TYPE_LABEL[type].toLowerCase()}`, { type, cards: [props.card.id] });
   busy.value = false;
-  emit('done', created ? `Added ${props.card.name} to a new ${TYPE_LABEL[type].toLowerCase()}, "${created.name}"` : "Couldn't create the synergy");
+  emit('done', created ? `Added ${props.card.name} to a new ${TYPE_LABEL[type].toLowerCase()}, "${created.name}"` : `Couldn't create the ${TYPE_LABEL[type].toLowerCase()}`);
 }
 </script>
 
@@ -138,18 +142,17 @@ async function newSynergy(type) {
       </template>
       <button type="button" class="add-menu-item new" :disabled="busy" @click="newDeck">+ New deck</button>
       <template v-if="!decksOnly">
-        <p class="add-menu-head">Synergies</p>
-        <template v-for="s in synergies" :key="s.id">
-          <div v-if="picking === `synergy:${s.id}`" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to ${s.name}`">
-            <span class="add-menu-split-name">{{ s.name }}</span>
-            <button v-for="n in comboRoom(s)" :key="n" type="button" class="split-count" :disabled="busy" :aria-label="`Add ${n}`" @click="toSynergy(s.id, n)">×{{ n }}</button>
-          </div>
-          <button v-else type="button" class="add-menu-item" :data-pick="`synergy:${s.id}`" :disabled="busy" @click="onSynergy(s)">
-            {{ s.name }} <small class="add-menu-type">{{ TYPE_LABEL[s.type] }}</small>
-          </button>
+        <template v-for="g in groupings" :key="g.key">
+          <p class="add-menu-head">{{ g.label }}</p>
+          <template v-for="s in g.items" :key="s.id">
+            <div v-if="picking === `synergy:${s.id}`" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to ${s.name}`">
+              <span class="add-menu-split-name">{{ s.name }}</span>
+              <button v-for="n in comboRoom(s)" :key="n" type="button" class="split-count" :disabled="busy" :aria-label="`Add ${n}`" @click="toSynergy(s.id, n)">×{{ n }}</button>
+            </div>
+            <button v-else type="button" class="add-menu-item" :data-pick="`synergy:${s.id}`" :disabled="busy" @click="onSynergy(s)">{{ s.name }}</button>
+          </template>
+          <button type="button" class="add-menu-item new" :disabled="busy" @click="newSynergy(g.type)">+ New {{ g.type === 'combo' ? 'combo' : 'synergy' }}</button>
         </template>
-        <button type="button" class="add-menu-item new" :disabled="busy" @click="newSynergy('combo')">+ New combo</button>
-        <button type="button" class="add-menu-item new" :disabled="busy" @click="newSynergy('mechanical')">+ New mechanical</button>
       </template>
     </div>
   </Teleport>

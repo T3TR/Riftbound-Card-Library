@@ -1,11 +1,14 @@
 // Library stores: saved decks (/api/decks) and synergies (/api/synergies). Each has
 // a list, an open item, autosave after a short pause and a status for the "Saved"
 // indicator. `editById` changes an item that may not be open (the Cards tab's +).
-import { reactive, readonly } from 'vue';
+import { reactive, readonly, ref } from 'vue';
 import { emptyDeck, withSections } from '../library/deck.js';
 import { emptySynergy, withCards } from '../library/synergy.js';
 
 const SAVE_DELAY_MS = 600;
+
+/** The id of an item just made with "+ Add new": its page starts by renaming it. */
+export const pendingRename = ref(null);
 
 async function api(url, options = {}) {
   const res = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });

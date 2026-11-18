@@ -137,7 +137,7 @@ function choosePrinting(p) {
 
 // --- add a synergy ------------------------------------------------------------------------------
 const synergyPicker = ref(false);
-const combos = computed(() => synergyStore.state.list.filter((s) => s.type === 'combo')); // mechanical synergies aren't added whole
+const combos = computed(() => synergyStore.state.list.filter((s) => s.type === 'combo')); // synergies aren't added whole
 function toggleSynergies() {
   synergyPicker.value = !synergyPicker.value;
   if (synergyPicker.value) synergyStore.init().then(() => synergyStore.refreshList()).catch(() => {});
@@ -192,10 +192,11 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
     <!-- Deck -->
     <section class="deck-board" aria-label="Deck">
       <div class="deck-board-bar">
+        <slot name="header" />
         <div class="synergy-insert">
           <button type="button" class="deck-button" :aria-expanded="synergyPicker ? 'true' : 'false'" @click="toggleSynergies">+ Add synergy</button>
           <div v-if="synergyPicker" class="synergy-picker" role="dialog" aria-label="Add a combo synergy" @keydown.esc="synergyPicker = false">
-            <p v-if="!combos.length" class="deck-note">No combos yet: make one in Library › Synergies (New combo).</p>
+            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Library › Groupings › Combos).</p>
             <div v-for="s in combos" :key="s.id" class="synergy-pick">
               <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
               <span class="synergy-times">

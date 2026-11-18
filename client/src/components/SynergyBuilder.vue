@@ -1,10 +1,11 @@
 <script setup>
-// The synergy builder (Library > Synergies): name search (no domain limit) on the
-// left; the synergy's cards in columns by domain, each sorted top to bottom by
-// energy then might, with their prices and the total at the top. Click or drag a
-// card in. A combo holds up to 3 copies of a card (− / + on its tile); a mechanical
-// synergy holds one of each, and each card has a + to add it to a deck. Drag a card
-// back onto the search to remove a copy.
+// The grouping builder (Library > Groupings > Combos / Synergies): name search (no
+// domain limit) on the left; the cards grouped by domain, sorted by energy then might,
+// with their prices and the total at the top. Click or drag a card in.
+//   Combo: domain columns (cost top to bottom); up to 3 copies of a card (− / +).
+//   Synergy (stored type "mechanical"): domain rows (cost left to right); one copy of
+//   each, and each card has a + to add it to a deck.
+// Drag a card back onto the search to remove a copy.
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
@@ -76,7 +77,7 @@ function choosePrinting(p) {
   detail.value = { ...d, card: p };
 }
 
-// Mechanical synergies: each card's + adds it to a deck
+// Synergies: each card's + adds it to a deck
 const adding = ref(null); // { card, rect }
 const toast = ref('');
 let toastTimer = 0;
@@ -106,6 +107,7 @@ function added(text) {
       @dragleave="(e) => !e.currentTarget.contains(e.relatedTarget) && (dropping = false)"
       @drop="onDrop"
     >
+      <slot name="header" />
       <div v-if="totals?.count" class="synergy-totals">
         <span class="deck-count">{{ totals.count }} card{{ totals.count === 1 ? '' : 's' }}</span>
         <template v-if="pricesOn">
@@ -119,13 +121,14 @@ function added(text) {
 
       <p v-if="!columns.length" class="status">Search for cards and click or drag them here. They're grouped by domain.</p>
 
-      <div v-else class="synergy-columns">
-        <div v-for="col in columns" :key="col.key" class="synergy-column">
+      <div v-else :class="combo ? 'synergy-columns' : 'synergy-rows'">
+        <div v-for="col in columns" :key="col.key" :class="combo ? 'synergy-column' : 'synergy-row'">
           <h3>
             <GlyphIcon v-for="d in col.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />
             <span class="synergy-column-label">{{ col.label }}</span>
             <span class="deck-count">{{ col.items.reduce((n, i) => n + i.qty, 0) }}</span>
           </h3>
+          <div class="synergy-cards">
           <div v-for="item in col.items" :key="item.id" class="synergy-card">
             <DeckTile
               :card="item.card"
@@ -162,6 +165,7 @@ function added(text) {
                 <img src="/brand/cardmarket.png" alt="Cardmarket" width="12" height="12" />{{ formatEur(item.card.price?.eur == null ? null : item.card.price.eur * item.qty) ?? '–' }}
               </span>
             </p>
+          </div>
           </div>
         </div>
       </div>

@@ -1,9 +1,9 @@
 {
-  "name": "riftbound-card-library",
+  "name": "rbdb",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A personal web app for searching and filtering the Riftbound card database.",
+  "description": "RBDB (Riftbound Database): a personal web app for searching Riftbound cards and building decks.",
   "engines": {
     "node": ">=20"
   },

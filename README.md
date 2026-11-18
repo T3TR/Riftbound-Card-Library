@@ -1,6 +1,7 @@
-# Riftbound Card Library
+# RBDB
 
-A personal web app for searching and filtering the Riftbound card database, built with Vue and Node.js.
+RBDB (Riftbound Database) is a personal web app for searching and filtering Riftbound cards and building decks, built
+with Vue and Node.js.
 
 Card data comes from Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
 [riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`) and cached
@@ -43,9 +44,10 @@ client/                Vue 3 + Vite frontend
   src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
-  src/components/      Header, footer, filter bar, card grid, detail panel, deck and synergy builders
+  src/components/      Side nav, footer, filter bar, card grid, detail panel, deck and grouping builders
   src/library/         Deck and synergy rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
-  src/views/           The tabs: Cards, Library
+  src/views/           The pages: Cards, Library
+  src/nav/tree.js      The side nav's structure, breadcrumbs and routes (+ tree.test.js)
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
@@ -113,12 +115,28 @@ printings are covered.
 - Announced bans switch on by themselves on their effective date. When Riot updates the list, edit the file and run
   `npm run sync`; the sync log names any ban that matches no card.
 
-## Library tab: decks and synergies
+## Navigation
 
-The Library has a subheader (sticky and scaled like the Cards filter bar) with two sub-tabs, **Decks** and
-**Synergies** (`#/library/decks`, `#/library/synergies`; the old `#/decks` link still works). Next to them: a picker
-for the saved decks or synergies, **New**, and the open one's name with a **☰** menu (hover or click): Copy list,
-Rename, Delete (asks first). Copy list copies just the list, starting with the legend.
+There is no header. A **side nav** sits on the left edge as a thin strip with three dots; hovering it (or focusing
+it with the keyboard) opens it over the page, and it closes shortly after the pointer leaves (Escape closes it too).
+It drills down, with breadcrumbs back up:
+
+```
+RBDB
+├─ Cards                 #/cards
+└─ Library
+   ├─ Decks              #/library/decks/<id>
+   └─ Groupings
+      ├─ Combos          #/library/combos/<id>
+      └─ Synergies       #/library/synergies/<id>
+```
+
+Decks, Combos and Synergies are searchable lists: **+ Add new** first, then the saved items (the open one is
+highlighted). Old links (`#/decks`) still work. The Cards page's filter bar is its top bar; Library pages have no top
+bar at all: the open item's name (large) and its **☰** menu sit in the display. ☰ has Copy list (just the list,
+starting with the legend), Rename, Change type (groupings) and Delete (asks first).
+
+## Library: decks, combos and synergies
 
 ### Decks
 
@@ -150,30 +168,35 @@ Rename, Delete (asks first). Copy list copies just the list, starting with the l
 - The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at
   the top (from the chosen printings).
 
-### Synergies
+### Groupings: combos and synergies
 
-Two types, chosen with **New combo** or **New mechanical** (the type shows next to the name; change it from ☰):
+Two kinds, each with its own list in the side nav (Library › Groupings):
 
-- **Combo:** cards played together; up to 3 copies of a card (any printing), shown as ×N with − / +. The deck
-  builder's **+ Add synergy** lists combos and inserts one ×1, ×2 or ×3.
-- **Mechanical:** cards that share a mechanic, one copy each. Each card has a **+** to add it to a deck (with ×1 ×2
-  ×3). Synergies saved before types existed are mechanical.
+- **Combos:** cards played together; up to 3 copies of a card (any printing), shown as ×N with − / +. Cards show in
+  **columns by domain**, sorted top to bottom. The deck builder's **+ Add synergy** lists combos and inserts one ×1,
+  ×2 or ×3.
+- **Synergies:** cards that share a mechanic, one copy each. Cards show in **rows by domain**, sorted left to right.
+  Each card has a **+** to add it to a deck (with ×1 ×2 ×3).
 
-Search is by name, with no domain limit; click or drag a card in. Cards show in **columns by domain**: one per domain,
-and one per combination for multi-domain cards ("Fury + Chaos"). Columns only appear when they hold a card. Within
-a column, cards are sorted top to bottom by energy, then might (a card without might first, so 1 energy before 1
-energy / 1 might before 1 energy / 2 might), then name. Each card shows its TCGplayer and Cardmarket price (× copies),
-with the synergy's total at the top.
+Groupings are stored with `"type": "combo"` or `"type": "mechanical"` (synergies kept their original stored name, so
+older files still load; groupings saved before types existed are synergies). Change a grouping's type from ☰.
+
+Search is by name, with no domain limit; click or drag a card in. Cards are grouped by domain, one group per domain
+and one per combination for multi-domain cards ("Fury + Chaos"); a group only appears when it holds a card. Within a
+group, cards are sorted by energy, then might (a card without might first, so 1 energy before 1 energy / 1 might
+before 1 energy / 2 might), then name. Each card shows its TCGplayer and Cardmarket price (× copies), with the total
+at the top.
 
 ### Adding from the Cards tab
 
 Hovering a card in the Cards tab (or focusing it) shows a **+** in its top-right corner; on touch screens it's
-always shown. It opens a menu of your decks and synergies (plus New deck / New synergy). Picking a deck shows
-**×1 ×2 ×3** for how many copies to add, each where a click would put it; picking a synergy adds the card (once).
+always shown. It opens a menu of your decks, combos and synergies (plus New deck / New combo / New synergy). Picking
+a deck or a combo shows **×1 ×2 ×3** for how many copies to add (a deck copy goes where a click would put it; a
+combo holds at most 3); picking a synergy adds the card (once).
 
 ### Storage
 
-Decks and synergies autosave (a "Saved" note shows) to `data/decks/<id>.json` and `data/synergies/<id>.json` (git
+Decks and groupings autosave (a "Saved" note shows) to `data/decks/<id>.json` and `data/synergies/<id>.json` (git
 ignores `data/`), with REST routes at `/api/decks` and `/api/synergies` (list, get, create, update/rename, delete).
 Each file is only a name and card ids:
 
@@ -299,6 +322,6 @@ export default makeMultiFilter({
 
 ## Legal
 
-Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
 
 Card prices: Data by [PokéWallet](https://pokewallet.io). TCGplayer and Cardmarket names and logos belong to their owners.

@@ -1,21 +1,23 @@
 // Synergy rules (plain JS, unit-tested in synergy.test.js).
 //
-// A synergy is { name, type, cards: [ids] }: cards that work together. Two types:
-//   combo       a set of cards played together; up to 3 copies of a card (any
-//               printing), and it can be added to a deck as a whole ("Add synergy").
-//   mechanical  cards that share a mechanic; one copy each, and each card can be
-//               added to a deck on its own.
-// Synergies saved before types existed load as mechanical (they held one copy each).
-// It's shown in columns by domain: one per domain, or per domain combination for
-// multi-domain cards ("Fury + Chaos"), each sorted top to bottom by energy, then might
-// (no might first), then name. Columns only exist when they hold a card.
+// A grouping is { name, type, cards: [ids] }: cards that work together. Two types (the
+// stored values are the original ones, kept for compatibility):
+//   "combo"       a Combo: cards played together; up to 3 copies of a card (any
+//                 printing), added to a deck as a whole ("Add synergy").
+//   "mechanical"  a Synergy: cards that share a mechanic; one copy each, each card
+//                 added to a deck on its own.
+// Groupings saved before types existed load as synergies (they held one copy each).
+// Cards are grouped by domain: one group per domain, or per domain combination for
+// multi-domain cards ("Fury + Chaos"), each sorted by energy, then might (no might
+// first), then name. Combos show the groups as columns, synergies as rows. Groups
+// only exist when they hold a card.
 
 import { DOMAIN_ORDER } from '../filters/normalize.js';
 import { groupIds, listName, priceTotals } from './deck.js';
 
 export const TYPES = [
-  { id: 'combo', label: 'Combo' },
-  { id: 'mechanical', label: 'Mechanical' },
+  { id: 'combo', label: 'Combo', plural: 'Combos' },
+  { id: 'mechanical', label: 'Synergy', plural: 'Synergies' },
 ];
 export const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.id, t.label]));
 export const MAX_COMBO_COPIES = 3;
