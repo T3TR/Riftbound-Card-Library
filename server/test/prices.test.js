@@ -276,3 +276,20 @@ test('a rejected key is an error, not a crash', async () => {
     done();
   }
 });
+
+test('rolling refresh: name searches never fetched go before re-fetching old number searches', async () => {
+  const { file, done } = tempFile();
+  try {
+    const cards = [ours('VEN-010/166', 'Alpha'), ours('VEN-020/166', 'Beta'), ours('VEN-030/166', 'Gamma')];
+    const api = fakeApi({}); // nothing found by number: every card needs a name search
+    const opts = { key: 'k', cards, budget: 3, maxAge: 60_000, fetchImpl: api.fetchImpl, file, gapMs: 0, log: quiet };
+    const first = await refreshPrices({ ...opts, now: () => T0 });
+    assert.deepEqual(first.refreshed, ['10', '20', '30']);
+    const second = await refreshPrices({ ...opts, now: () => T0 + 3600e3 });
+    assert.deepEqual(second.refreshed, ['Alpha', 'Beta', 'Gamma']);
+    const third = await refreshPrices({ ...opts, now: () => T0 + 7200e3 });
+    assert.deepEqual(third.refreshed, ['10', '20', '30']); // then the oldest again
+  } finally {
+    done();
+  }
+});

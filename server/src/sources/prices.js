@@ -10,9 +10,10 @@
 //      prefixes come from our own numbers: "10".."99", "00" for 001-009, and
 //      "SP", "R0", "T0" for special, rune and token codes (about 95 searches).
 //   2. By name, for any printing the number pass didn't find.
-// Each search is cached with its own fetch time in data/prices.json and redone
-// once a day. A run stops at its request budget (or the API's hourly limit) and
-// the next hourly run carries on; a daily cap keeps under the 1,000/day limit.
+// Each search is cached with its own fetch time in data/prices.json. Each run
+// refreshes the searches older than maxAge, missing ones first and then the
+// oldest, up to its request budget (or the API's hourly limit); the next run
+// carries on, so the cache keeps rolling. A daily cap keeps under 1,000/day.
 //
 // Prices are matched to our printings by set code + collector number
 // ("VEN" + "001/166" <-> our public code "VEN-001/166"), and by name when several
@@ -192,9 +193,11 @@ async function savePrices(cache, file) {
 
 const isStale = (s, now, maxAge) => !s?.fetchedAt || now - Date.parse(s.fetchedAt) > maxAge;
 
-/** The searches still due: never fetched, or older than maxAge. */
-export const dueQueries = (cache, queries, now = Date.now(), { force = false, maxAge = MAX_AGE_MS } = {}) =>
-  queries.filter((q) => force || isStale(cache.queries?.[q], now, maxAge));
+/** The searches due: never fetched first, then the oldest; only those older than maxAge. */
+export function dueQueries(cache, queries, now = Date.now(), { force = false, maxAge = MAX_AGE_MS } = {}) {
+  const at = (q) => cache.queries?.[q]?.fetchedAt ?? '';
+  return queries.filter((q) => force || isStale(cache.queries?.[q], now, maxAge)).sort((a, b) => at(a).localeCompare(at(b)));
+}
 
 /** Name searches for the printings that the number searches didn't find. */
 export function nameQueries(cards, cache, numbers) {
@@ -228,6 +231,7 @@ export async function refreshPrices({
   key = getApiKey(),
   log = console.log,
   force = false,
+  maxAge = MAX_AGE_MS,
   budget = DEFAULT_BUDGET,
   dailyBudget = DAILY_BUDGET,
   fetchImpl = fetch,
@@ -279,35 +283,42 @@ export async function refreshPrices({
     }
   }
 
+  const truncated = [];
   async function run(queue) {
     for (const q of queue) {
-      const { rows, truncated } = await search(q);
-      cache.queries[q] = { fetchedAt: new Date(now()).toISOString(), rows, ...(truncated ? { truncated } : {}) };
-      if (truncated) log(`  prices: the API truncated search "${q}"; printings it missed fall back to name searches`);
+      const r = await search(q);
+      cache.queries[q] = { fetchedAt: new Date(now()).toISOString(), rows: r.rows, ...(r.truncated ? { truncated: true } : {}) };
+      if (r.truncated) truncated.push(q);
       refreshed.push(q);
       await savePrices(cache, file); // resumable: progress is kept after every search
     }
   }
 
+  // One queue: searches never fetched come first, then the oldest. The name
+  // searches are only known once every number search has run at least once.
   const numbers = numberQueries(cards);
-  let names = [];
+  const numbersDone = () => numbers.every((q) => cache.queries[q]?.fetchedAt);
+  let names = null;
   try {
-    await run(dueQueries(cache, numbers, now(), { force }));
-    names = nameQueries(cards, cache, numbers);
-    await run(dueQueries(cache, names, now(), { force }));
+    if (numbersDone()) names = nameQueries(cards, cache, numbers);
+    await run(dueQueries(cache, [...numbers, ...(names ?? [])], now(), { force, maxAge }));
+    if (!names && numbersDone()) {
+      names = nameQueries(cards, cache, numbers); // the number searches just finished their first round
+      await run(dueQueries(cache, names, now(), { force, maxAge }));
+    }
   } catch (err) {
     status = err instanceof BudgetExhausted ? 'partial' : 'error';
     message = err.message;
-    await savePrices(cache, file).catch(() => {}); // keep the usage count
   }
+  if (truncated.length) log(`  prices: the API truncated ${truncated.length} searches (${truncated.join(', ')}); name searches cover what they missed`);
 
-  if (status === 'complete') {
+  if (names) {
     // Drop searches no longer needed (e.g. names the number searches now find).
     const wanted = new Set([...numbers, ...names]);
     for (const q of Object.keys(cache.queries)) if (!wanted.has(q)) delete cache.queries[q];
-    if (refreshed.length || !cache.fetchedAt) cache.fetchedAt = new Date(now()).toISOString();
-    await savePrices(cache, file);
   }
+  if (status === 'complete' && (refreshed.length || !cache.fetchedAt)) cache.fetchedAt = new Date(now()).toISOString();
+  await savePrices(cache, file);
   if (requests || status !== 'complete') {
     log(
       `Prices: ${refreshed.length} searches refreshed in ${requests} requests` +

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue';
+import { onBeforeUnmount, onMounted } from 'vue';
 import { cardStore } from './stores/cards.js';
 import { glyphStore } from './stores/glyphs.js';
 import { TABS } from './tabs/index.js';
@@ -13,9 +13,20 @@ const { activeTab } = router;
 
 // Card data is app-wide (the footer shows its count), so it loads once here
 // rather than in a tab.
+// The server refreshes cards and prices on a schedule; an open page checks every
+// few minutes (and when it becomes visible again) and reloads only if they changed.
+const UPDATE_CHECK_MS = 3 * 60 * 1000;
+let updateTimer = 0;
+const onVisible = () => !document.hidden && cardStore.checkForUpdates();
 onMounted(() => {
   cardStore.loadCards();
   glyphStore.loadGlyphs();
+  updateTimer = setInterval(cardStore.checkForUpdates, UPDATE_CHECK_MS);
+  document.addEventListener('visibilitychange', onVisible);
+});
+onBeforeUnmount(() => {
+  clearInterval(updateTimer);
+  document.removeEventListener('visibilitychange', onVisible);
 });
 </script>
 

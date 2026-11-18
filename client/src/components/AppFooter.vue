@@ -1,7 +1,7 @@
 <script setup>
 // Footer: card data status (printings, last sync, offline note, Sync now), the
 // PokéWallet credit (required by its terms when prices are shown) and the Riot credit.
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
   cardCount: { type: Number, default: 0 },
@@ -10,6 +10,18 @@ const props = defineProps({
   meta: { type: Object, default: null }, // /api/meta: source, sourceOrigin, sourceFetchedAt
 });
 defineEmits(['sync']);
+
+// "Next refresh in N min" (the server refreshes cards and prices on a schedule).
+const now = ref(Date.now());
+let clock = 0;
+onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20 * 1000)));
+onBeforeUnmount(() => clearInterval(clock));
+const nextRefreshLabel = computed(() => {
+  const at = Date.parse(props.meta?.nextRefreshAt ?? '');
+  if (!Number.isFinite(at)) return null;
+  const min = Math.ceil((at - now.value) / 60000);
+  return min <= 1 ? 'Next refresh in under a minute' : `Next refresh in ${min} min`;
+});
 
 const syncedLabel = computed(() => (props.syncedAt ? new Date(props.syncedAt).toLocaleString() : 'never'));
 // Shown when the last sync couldn't reach the source and used a saved copy instead.
@@ -27,6 +39,7 @@ const offlineNote = computed(() => {
       <div class="footer-status">
         <span>{{ cardCount.toLocaleString() }} printings</span>
         <span :title="meta?.source ? `Source: ${meta.source}` : undefined">Last synced: {{ syncedLabel }}</span>
+        <span v-if="nextRefreshLabel" :title="`Cards${meta?.prices?.enabled ? ' and prices' : ''} refresh every ${meta.refreshIntervalMinutes} minutes`">{{ nextRefreshLabel }}</span>
         <span v-if="offlineNote" class="offline-note" :title="`Using the ${meta.sourceOrigin}`">{{ offlineNote }}</span>
         <button type="button" class="sync-button" :disabled="syncing" @click="$emit('sync')">
           {{ syncing ? 'Syncing…' : 'Sync now' }}
