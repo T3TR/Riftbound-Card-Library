@@ -77,7 +77,7 @@ defineEmits(['select', 'add']);
         class="card-add"
         :aria-label="`Add ${card.name} to a deck or group`"
         title="Add to a deck or group"
-        @click="$emit('add', { card, rect: $event.currentTarget.getBoundingClientRect() })"
+        @click="$emit('add', { card, el: $event.currentTarget })"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />

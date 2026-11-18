@@ -78,7 +78,7 @@ function choosePrinting(p) {
 }
 
 // Synergies: each card's + adds it to a deck
-const adding = ref(null); // { card, rect }
+const adding = ref(null); // { card, el: the + button }
 const toast = ref('');
 let toastTimer = 0;
 function added(text) {
@@ -151,7 +151,7 @@ function added(text) {
               class="card-add"
               :aria-label="`Add ${item.card.name} to a deck`"
               title="Add to a deck"
-              @click="adding = { card: item.card, rect: $event.currentTarget.getBoundingClientRect() }"
+              @click="adding = { card: item.card, el: $event.currentTarget }"
             >
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
@@ -179,7 +179,7 @@ function added(text) {
       @select="choosePrinting"
       @close="detail = null"
     />
-    <AddToLibrary v-if="adding" :card="adding.card" :anchor="adding.rect" decks-only @close="adding = null" @done="added" />
+    <AddToLibrary v-if="adding" :card="adding.card" :anchor="adding.el" decks-only @close="adding = null" @done="added" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
   </div>
 </template>

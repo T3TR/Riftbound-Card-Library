@@ -6,6 +6,7 @@
 // card once, so picking one adds it straight away. `decksOnly` lists just the decks.
 // Emits `done` with a message for the toast.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { anchorPopover } from '../anchor.js';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
 import { LABEL, addCard, emptyDeck } from '../library/deck.js';
@@ -13,20 +14,29 @@ import { TYPE_LABEL, addToGroup } from '../library/group.js';
 
 const props = defineProps({
   card: { type: Object, required: true },
-  anchor: { type: Object, required: true }, // the + button's DOMRect
+  anchor: { type: Object, required: true }, // the + button (the menu follows it)
   decksOnly: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close', 'done']);
 
+// The menu stays attached to its + button: it follows the button when the page (or a
+// scrolling panel) scrolls, closes if the button scrolls out of view, opens on the
+// side with more room, and is never taller than that room (its list scrolls).
+const style = ref({ visibility: 'hidden' });
+let release = () => {};
 onMounted(() => {
   deckStore.init();
   groupStore.init();
   deckStore.refreshList().catch(() => {});
   groupStore.refreshList().catch(() => {});
   document.addEventListener('pointerdown', onOutside);
-  menu.value?.querySelector('button')?.focus();
+  release = anchorPopover(props.anchor, menu.value, { width: WIDTH, onStyle: (s) => (style.value = s), onLost: () => emit('close') });
+  menu.value?.querySelector('button')?.focus({ preventScroll: true });
 });
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onOutside);
+  release();
+});
 
 const menu = ref(null);
 const picking = ref(null); // 'deck:<id>' or 'group:<id>': the row showing its ×1 ×2 ×3 split
@@ -48,13 +58,6 @@ async function unpick() {
 const onEscape = () => (picking.value ? unpick() : emit('close'));
 
 const WIDTH = 240;
-const style = computed(() => {
-  const r = props.anchor;
-  const left = Math.max(8, Math.min(r.right - WIDTH, window.innerWidth - WIDTH - 8));
-  const below = r.bottom + 6;
-  const up = below + 320 > window.innerHeight && r.top > 340;
-  return up ? { left: `${left}px`, bottom: `${window.innerHeight - r.top + 6}px`, width: `${WIDTH}px` } : { left: `${left}px`, top: `${below}px`, width: `${WIDTH}px` };
-});
 
 const lookup = computed(() => new Map(cardStore.cards.value.map((c) => [c.id, c])));
 const busy = ref(false);
@@ -132,6 +135,7 @@ async function newGroup(type) {
   <Teleport to="body">
     <div ref="menu" class="add-menu" :style="style" role="dialog" :aria-label="`Add ${card.name}`" @keydown.esc.stop="onEscape">
       <p class="add-menu-title">Add <b>{{ card.name }}</b> to…</p>
+      <div class="add-menu-body">
       <p class="add-menu-head">Decks</p>
       <template v-for="d in deckStore.state.list" :key="d.id">
         <div v-if="picking === `deck:${d.id}`" class="add-menu-split" role="group" :aria-label="`How many copies of ${card.name} to add to ${d.name}`">
@@ -154,6 +158,7 @@ async function newGroup(type) {
           <button type="button" class="add-menu-item new" :disabled="busy" @click="newGroup(g.type)">+ New {{ g.type === 'combo' ? 'combo' : 'synergy' }}</button>
         </template>
       </template>
+      </div>
     </div>
   </Teleport>
 </template>
