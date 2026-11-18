@@ -45,12 +45,12 @@ watch(
 );
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 
-defineEmits(['select']);
+defineEmits(['select', 'add']);
 </script>
 
 <template>
   <ul class="card-grid">
-    <li v-for="card in shown" :key="card.id">
+    <li v-for="card in shown" :key="card.id" class="card-cell">
       <button type="button" class="card-tile" :aria-label="card.name" @click="$emit('select', card)">
         <span class="card-img-wrap">
           <img
@@ -71,6 +71,15 @@ defineEmits(['select']);
             </span>
           </span>
         </span>
+      </button>
+      <button
+        type="button"
+        class="card-add"
+        :aria-label="`Add ${card.name} to a deck or synergy`"
+        title="Add to a deck or synergy"
+        @click="$emit('add', { card, rect: $event.currentTarget.getBoundingClientRect() })"
+      >
+        +
       </button>
     </li>
   </ul>

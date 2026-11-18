@@ -1,0 +1,356 @@
+<script setup>
+// The deck builder (Library > Decks): search on the left, the deck's sections in the
+// middle, the text list with price totals on the right.
+//
+// Cards can be clicked in (they go where they belong), dragged from the search onto a
+// slot, or dragged within and between sections to reorder; drops follow the slot rules
+// (deck.js) and the target highlights green or red while hovering. ◀ ▶ buttons on each
+// tile reorder without a mouse. Dragging a deck card back onto the search removes it.
+import { computed, defineAsyncComponent, ref } from 'vue';
+import { cardStore } from '../stores/cards.js';
+import { deckStore, synergyStore } from '../stores/library.js';
+import {
+  GROUPED,
+  LABEL,
+  LIMIT,
+  addCard,
+  deckList,
+  deckTotals,
+  deckWarnings,
+  groupIds,
+  idsOf,
+  insertSummary,
+  insertSynergy,
+  moveCard,
+  placeCard,
+  removeCard,
+  replacePrinting,
+  shiftCard,
+  slotProblem,
+} from '../library/deck.js';
+import { dragging, endDrag, startDrag } from '../library/drag.js';
+import { formatEur, formatUsd } from '../prices.js';
+import CardSearch from './CardSearch.vue';
+import DeckTile from './DeckTile.vue';
+const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
+
+const props = defineProps({
+  lookup: { type: Map, required: true },
+});
+
+const { cards } = cardStore;
+const deck = computed(() => deckStore.state.item);
+const legend = computed(() => props.lookup.get(deck.value?.legend) ?? null);
+const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
+const update = (next) => next && deckStore.update(next);
+
+const message = ref('');
+let messageTimer = 0;
+function say(text) {
+  message.value = text;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => (message.value = ''), 4000);
+}
+const apply = (r) => (r.error ? say(r.error) : update(r.deck));
+
+// --- adding by click ----------------------------------------------------------------------
+const add = (card, sideboard = false) => apply(addCard(deck.value, card, props.lookup, { sideboard }));
+const searchHint = computed(
+  () => `${legend.value ? `${legend.value._n.domains.join(' and ')} cards, from your legend. ` : ''}Click or drag to add · Shift+click or SB for the sideboard.`,
+);
+
+// --- sections --------------------------------------------------------------------------------
+const slot = (section) => idsOf(deck.value ?? {}, section);
+const tiles = (section) => (GROUPED.has(section) ? groupIds(slot(section)) : slot(section).map((id) => ({ id, qty: 1 })));
+const empties = (section) => Math.max(0, LIMIT[section] - slot(section).length);
+
+function addCopy(section, id) {
+  const card = props.lookup.get(id);
+  if (card) apply(placeCard(deck.value, card, section, Infinity, props.lookup));
+}
+const remove = (section, id, index) => update(removeCard(deck.value, section, id, index));
+const shift = (section, id, index, delta) => update(shiftCard(deck.value, section, id, index, delta));
+
+// --- drag and drop -----------------------------------------------------------------------------
+const over = ref(null); // { section, ok, reason }
+const SINGLE = new Set(['legend', 'champion']);
+
+function dropCheck(section) {
+  const d = dragging.value;
+  if (!d || !deck.value || d.from === 'synergy') return { ok: false };
+  const card = props.lookup.get(d.id);
+  const problem = slotProblem(card, section, deck.value, props.lookup);
+  if (problem) return { ok: false, reason: problem };
+  if (d.from === section) return { ok: true };
+  if (SINGLE.has(section)) {
+    return d.from === 'search' || !deck.value[section] ? { ok: true } : { ok: false, reason: `Remove the current ${LABEL[section].toLowerCase()} first` };
+  }
+  if (slot(section).length >= LIMIT[section]) return { ok: false, reason: `${LABEL[section]} is full (${LIMIT[section]})` };
+  return { ok: true };
+}
+function onOver(section, e) {
+  const r = dropCheck(section);
+  over.value = { section, ...r };
+  if (r.ok) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = dragging.value.from === 'search' ? 'copy' : 'move';
+  }
+}
+function onLeave(section, e) {
+  if (over.value?.section === section && !e.currentTarget.contains(e.relatedTarget)) over.value = null;
+}
+function onDrop(section, index, e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const d = dragging.value;
+  over.value = null;
+  endDrag();
+  if (!d || !deck.value) return;
+  const card = props.lookup.get(d.id);
+  if (d.from === 'search') apply(placeCard(deck.value, card, section, index, props.lookup));
+  else apply(moveCard(deck.value, { section: d.from, id: d.id, index: d.index }, { section, index }, props.lookup));
+}
+const dropClass = (section) => (over.value?.section === section ? (over.value.ok ? 'drop-ok' : 'drop-bad') : '');
+const dragTile = (e, section, id, index) => startDrag(e, { id, from: section, index });
+function onDragEnd() {
+  over.value = null;
+  endDrag();
+}
+/** A deck card dropped on the search: remove one copy. */
+const removeDragged = (d) => SINGLE.has(d.from) || d.from in LIMIT ? remove(d.from, d.id, d.index) : null;
+
+// --- details and printing choice ------------------------------------------------------------
+const detail = ref(null); // { card, section, id } (section null: a search result)
+function openDetail(card, section = null) {
+  if (card) detail.value = { card, section, id: card.id };
+}
+function choosePrinting(p) {
+  const d = detail.value;
+  if (d.section && p.id !== d.id) update(replacePrinting(deck.value, d.section, d.id, p.id));
+  detail.value = { ...d, card: p, id: p.id };
+}
+
+// --- add a synergy ------------------------------------------------------------------------------
+const synergyPicker = ref(false);
+function toggleSynergies() {
+  synergyPicker.value = !synergyPicker.value;
+  if (synergyPicker.value) synergyStore.init();
+}
+async function addSynergy(id, times) {
+  synergyPicker.value = false;
+  let synergy = synergyStore.state.item?.id === id ? synergyStore.state.item : null;
+  try {
+    synergy ??= await (await fetch(`/api/synergies/${id}`)).json();
+  } catch {
+    return say("Couldn't load the synergy");
+  }
+  const r = insertSynergy(deck.value, synergy.cards ?? [], times, props.lookup);
+  update(r.deck);
+  say(`${synergy.name} ×${times}: ${insertSummary(r)}`);
+}
+
+// --- totals, warnings, list -----------------------------------------------------------------
+const totals = computed(() => (deck.value ? deckTotals(deck.value, props.lookup) : null));
+const warnings = computed(() => (deck.value ? deckWarnings(deck.value, props.lookup) : []));
+const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : []));
+</script>
+
+<template>
+  <div v-if="deck" class="deck-layout">
+    <CardSearch
+      :cards="cards"
+      :limit-to="legend"
+      :hint="searchHint"
+      alt-label="SB"
+      :message="message"
+      @add="add($event)"
+      @alt="add($event, true)"
+      @details="openDetail($event)"
+      @remove="removeDragged"
+    />
+
+    <!-- Deck -->
+    <section class="deck-board" aria-label="Deck">
+      <div class="deck-board-bar">
+        <div class="synergy-insert">
+          <button type="button" class="deck-button" :aria-expanded="synergyPicker ? 'true' : 'false'" @click="toggleSynergies">+ Add synergy</button>
+          <div v-if="synergyPicker" class="synergy-picker" role="dialog" aria-label="Add a synergy" @keydown.esc="synergyPicker = false">
+            <p v-if="!synergyStore.state.list.length" class="deck-note">No synergies yet: make one in Synergies.</p>
+            <div v-for="s in synergyStore.state.list" :key="s.id" class="synergy-pick">
+              <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
+              <span class="synergy-times">
+                <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addSynergy(s.id, n)">×{{ n }}</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ul v-if="warnings.length" class="deck-warnings">
+        <li v-for="w in warnings" :key="w">{{ w }}</li>
+      </ul>
+
+      <div class="deck-top">
+        <!-- Legend and champion: one slot each -->
+        <div
+          v-for="section in ['legend', 'champion']"
+          :key="section"
+          :class="['deck-section', 'drop-zone', dropClass(section)]"
+          @dragover="onOver(section, $event)"
+          @dragleave="onLeave(section, $event)"
+          @drop="onDrop(section, 0, $event)"
+        >
+          <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
+          <div class="deck-slots">
+            <DeckTile
+              v-if="deck[section]"
+              :card="lookup.get(deck[section])"
+              :id="deck[section]"
+              draggable="true"
+              @dragstart="dragTile($event, section, deck[section], 0)"
+              @dragend="onDragEnd"
+              @open="openDetail(lookup.get(deck[section]), section)"
+            >
+              <button type="button" class="tile-action" title="Remove" @click="remove(section, deck[section])">×</button>
+            </DeckTile>
+            <div v-else class="deck-empty">{{ section === 'legend' ? 'Legend' : 'Champion unit' }}</div>
+          </div>
+          <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
+        </div>
+
+        <!-- Battlefields, and the runes below them -->
+        <div class="deck-side">
+          <div
+            :class="['deck-section', 'battlefields', 'drop-zone', dropClass('battlefields')]"
+            @dragover="onOver('battlefields', $event)"
+            @dragleave="onLeave('battlefields', $event)"
+            @drop="onDrop('battlefields', Infinity, $event)"
+          >
+            <h3>Battlefields <span class="deck-count">{{ slot('battlefields').length }}/3</span></h3>
+            <div class="deck-slots">
+              <DeckTile
+                v-for="(t, i) in tiles('battlefields')"
+                :key="`${t.id}-${i}`"
+                :card="lookup.get(t.id)"
+                :id="t.id"
+                draggable="true"
+                @dragstart="dragTile($event, 'battlefields', t.id, i)"
+                @dragend="onDragEnd"
+                @dragover="onOver('battlefields', $event)"
+                @drop="onDrop('battlefields', i, $event)"
+                @open="openDetail(lookup.get(t.id), 'battlefields')"
+              >
+                <button type="button" class="tile-action move" title="Move left" :disabled="i === 0" @click="shift('battlefields', t.id, i, -1)">◀</button>
+                <button type="button" class="tile-action move" title="Move right" :disabled="i === slot('battlefields').length - 1" @click="shift('battlefields', t.id, i, 1)">▶</button>
+                <button type="button" class="tile-action" title="Remove" @click="remove('battlefields', t.id, i)">×</button>
+              </DeckTile>
+              <div v-for="n in empties('battlefields')" :key="`empty-${n}`" class="deck-empty">Battlefield</div>
+            </div>
+            <p v-if="over?.section === 'battlefields' && over.reason" class="drop-reason">{{ over.reason }}</p>
+          </div>
+
+          <div
+            :class="['deck-section', 'runes', 'drop-zone', dropClass('runes')]"
+            @dragover="onOver('runes', $event)"
+            @dragleave="onLeave('runes', $event)"
+            @drop="onDrop('runes', Infinity, $event)"
+          >
+            <h3>Runes <span class="deck-count">{{ slot('runes').length }}/12</span></h3>
+            <div class="deck-slots">
+              <DeckTile
+                v-for="(t, i) in tiles('runes')"
+                :key="t.id"
+                :card="lookup.get(t.id)"
+                :id="t.id"
+                :qty="t.qty"
+                draggable="true"
+                @dragstart="dragTile($event, 'runes', t.id, i)"
+                @dragend="onDragEnd"
+                @dragover="onOver('runes', $event)"
+                @drop="onDrop('runes', i, $event)"
+                @open="openDetail(lookup.get(t.id), 'runes')"
+              >
+                <button type="button" class="tile-action" title="Remove one" @click="remove('runes', t.id)">−</button>
+                <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy('runes', t.id)">+</button>
+              </DeckTile>
+              <div v-if="empties('runes')" class="deck-empty">{{ empties('runes') }} empty</div>
+            </div>
+            <p v-if="over?.section === 'runes' && over.reason" class="drop-reason">{{ over.reason }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main deck and sideboard: one tile per card, with copies -->
+      <div
+        v-for="section in ['main', 'sideboard']"
+        :key="section"
+        :class="['deck-section', 'drop-zone', dropClass(section)]"
+        @dragover="onOver(section, $event)"
+        @dragleave="onLeave(section, $event)"
+        @drop="onDrop(section, Infinity, $event)"
+      >
+        <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/{{ LIMIT[section] }}</span></h3>
+        <div class="deck-slots grid">
+          <DeckTile
+            v-for="(t, i) in tiles(section)"
+            :key="t.id"
+            :card="lookup.get(t.id)"
+            :id="t.id"
+            :qty="t.qty"
+            draggable="true"
+            @dragstart="dragTile($event, section, t.id, i)"
+            @dragend="onDragEnd"
+            @dragover="onOver(section, $event)"
+            @drop="onDrop(section, i, $event)"
+            @open="openDetail(lookup.get(t.id), section)"
+          >
+            <button type="button" class="tile-action move" title="Move left" :disabled="i === 0" @click="shift(section, t.id, i, -1)">◀</button>
+            <button type="button" class="tile-action move" title="Move right" :disabled="i === tiles(section).length - 1" @click="shift(section, t.id, i, 1)">▶</button>
+            <button type="button" class="tile-action" title="Remove one" @click="remove(section, t.id)">−</button>
+            <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy(section, t.id)">+</button>
+          </DeckTile>
+          <div v-if="empties(section)" class="deck-empty">{{ empties(section) }} empty</div>
+        </div>
+        <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
+      </div>
+    </section>
+
+    <!-- Text list with totals -->
+    <aside class="deck-list" aria-label="Deck list">
+      <div v-if="pricesOn && totals" class="deck-totals">
+        <div class="deck-total">
+          <img src="/brand/tcgplayer.png" alt="" width="18" height="18" />
+          <span>TCGplayer <small>market</small></span>
+          <b>{{ formatUsd(totals.usd) }}</b>
+        </div>
+        <div class="deck-total">
+          <img src="/brand/cardmarket.png" alt="" width="18" height="18" />
+          <span>Cardmarket <small>low</small></span>
+          <b>{{ formatEur(totals.eur) }}</b>
+        </div>
+        <p v-if="totals.missingUsd || totals.missingEur" class="deck-note">
+          Without a price: {{ totals.missingUsd }} on TCGplayer, {{ totals.missingEur }} on Cardmarket
+        </p>
+      </div>
+      <template v-for="s in list" :key="s.id">
+        <h4 v-if="s.rows.length">{{ s.label }} <span class="deck-count">{{ s.count }}</span></h4>
+        <ul v-if="s.rows.length">
+          <li v-for="r in s.rows" :key="r.id">
+            <span class="qty">{{ r.qty }}</span>
+            <button type="button" class="link-button" :disabled="!lookup.get(r.id)" @click="openDetail(lookup.get(r.id), s.id)">{{ r.name }}</button>
+          </li>
+        </ul>
+      </template>
+      <p v-if="!list.some((s) => s.rows.length)" class="status">The deck is empty: search for cards to add them.</p>
+    </aside>
+
+    <CardDetail
+      v-if="detail"
+      :card="detail.card"
+      :printings="cardStore.printingsOf(detail.card)"
+      :printings-note="detail.section ? 'Choosing a printing swaps it in your deck.' : ''"
+      @select="choosePrinting"
+      @close="detail = null"
+    />
+  </div>
+</template>

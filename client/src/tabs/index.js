@@ -9,14 +9,17 @@ import { defineAsyncComponent } from 'vue';
 import CardsView from '../views/CardsView.vue';
 
 // Loaded the first time the tab opens, so the Cards tab's first paint stays small.
-const DecksView = defineAsyncComponent(() => import('../views/DecksView.vue'));
+const LibraryView = defineAsyncComponent(() => import('../views/LibraryView.vue'));
 
 export const TABS = [
   { id: 'cards', label: 'Cards', component: CardsView },
-  { id: 'decks', label: 'Decks', component: DecksView },
+  { id: 'library', label: 'Library', component: LibraryView },
 ];
 
 export const DEFAULT_TAB = TABS[0].id;
+
+// Old tab ids that now live elsewhere (#/decks is the Library's Decks sub-tab).
+export const TAB_ALIASES = { decks: 'library' };
 
 export function findTab(id) {
   return TABS.find((t) => t.id === id) ?? null;

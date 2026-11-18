@@ -43,9 +43,9 @@ client/                Vue 3 + Vite frontend
   src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
-  src/components/      Header, footer, filter bar, card grid, detail panel, deck tiles
-  src/decks/rules.js   Deck rules: sections, limits, warnings, totals, text list (+ rules.test.js)
-  src/views/           The tabs: Cards, Decks
+  src/components/      Header, footer, filter bar, card grid, detail panel, deck and synergy builders
+  src/library/         Deck and synergy rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
+  src/views/           The tabs: Cards, Library
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
@@ -55,8 +55,8 @@ server/                Express API
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
-  src/decks.js         Saved decks (data/decks/) and the /api/decks routes
-  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks
+  src/library.js       Saved decks and synergies (data/decks/, data/synergies/) and their routes
+  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/synergies
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
 vendor/riftbound-card-data/  The scraper (git submodule)
@@ -113,31 +113,68 @@ printings are covered.
 - Announced bans switch on by themselves on their effective date. When Riot updates the list, edit the file and run
   `npm run sync`; the sync log names any ban that matches no card.
 
-## Deck builder (Decks tab)
+## Library tab: decks and synergies
 
-- Sections: 1 legend, 1 champion unit, 3 battlefields, 39 main deck cards and 10 sideboard cards. Section limits
-  are enforced; other rules show as warnings (more than 3 copies of a card across the champion and main deck, a
-  champion that doesn't match the legend, cards outside the legend's domains, another champion's signature cards,
-  repeated battlefields, banned cards).
+The Library has a subheader (sticky and scaled like the Cards filter bar) with two sub-tabs, **Decks** and
+**Synergies** (`#/library/decks`, `#/library/synergies`; the old `#/decks` link still works). Next to them: a picker
+for the saved decks or synergies, **New**, and the open one's name with a **☰** menu (hover or click): Copy list,
+Rename, Delete (asks first).
+
+### Decks
+
+- Sections: 1 legend, 1 champion unit, 3 battlefields, 12 runes (below the battlefields), the 39-card main deck and
+  the 10-card sideboard.
 - Search is by card name only, one result per card. Once a legend is chosen, only cards within its domains (and
-  Colorless cards) are offered. Click a result to add it (a matching champion unit fills the empty champion slot);
-  Shift+click or **SB** adds it to the sideboard. Runes aren't part of the deck yet.
+  Colorless cards) are offered.
+- Click a result to add it where it belongs (a matching champion unit fills the empty champion slot; Shift+click or
+  **SB** adds to the sideboard), or **drag** it onto a slot. Cards in the deck can be dragged to reorder them within
+  the battlefields, runes, main deck and sideboard, or between sections (one copy moves). ◀ ▶ buttons (shown on hover
+  and keyboard focus, always on touch screens) reorder without dragging. Dragging a deck card back onto the search
+  removes it.
+- Drops follow the slot rules: legends only in the legend slot, only a champion unit matching the legend in the
+  champion slot, battlefields and runes only in their own slots, and none of those in the main deck or sideboard.
+  Full sections refuse more. While dragging, the target turns green or red, and red shows the reason.
+- **+ Add synergy** inserts every card of a saved synergy ×1, ×2 or ×3, each where a click would put it. A second
+  legend or a repeated battlefield is skipped, as is anything that doesn't fit, with a short summary.
+- Other rules show as warnings: more than 3 copies of a card across the champion and main deck, a champion not
+  matching the legend, cards or runes outside the legend's domains, another champion's signature cards, repeated
+  battlefields, banned cards, and cards in a section they don't belong in.
 - Click a card in the deck to open its details; choosing another printing there (alternate art, overnumbered,
-  signature) swaps it in the deck, and the prices follow.
+  signature) swaps it in the deck, and the prices follow. Deck images don't show prices.
 - The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at
-  the top (from the chosen printings), and can be copied.
-- Decks autosave to `data/decks/<id>.json` (git ignores `data/`). A deck file is only its name and card ids,
-  grouped by section, with repeated ids for copies:
+  the top (from the chosen printings).
 
-  ```json
-  { "name": "Jinx", "legend": "ogn-251-298", "champion": "ogn-030a-298",
-    "battlefields": ["ogn-275-298", "ogn-276-298", "ogn-277-298"],
-    "main": ["ogn-030-298", "ogn-030-298"], "sideboard": ["ogn-008-298"] }
-  ```
+### Synergies
 
-  Ids are printing ids, so the chosen printing is kept. Sections are stored because the same unit can be the chosen
-  champion or a main-deck card, and any card can be in the sideboard. Ids no longer in the card data stay in the deck
-  and show as "Unknown card".
+- A named set of cards that work together, each card at most once (any printing). Search is by name, with no domain
+  limit; click or drag a card in.
+- Cards show in rows by domain: one row per domain, and one per combination for multi-domain cards ("Fury + Chaos").
+  Rows only appear when they hold a card. Within a row, cards are sorted by energy, then might (a card without might
+  first, so 1 energy before 1 energy / 1 might before 1 energy / 2 might), then name.
+- Each card shows its TCGplayer and Cardmarket price, with the synergy's total at the top.
+
+### Adding from the Cards tab
+
+Hovering a card in the Cards tab (or focusing it) shows a **+** in its top-right corner; on touch screens it's
+always shown. It opens a menu of your decks and synergies (plus New deck / New synergy) and adds that printing:
+to a deck where a click would put it, to a synergy once.
+
+### Storage
+
+Decks and synergies autosave (a "Saved" note shows) to `data/decks/<id>.json` and `data/synergies/<id>.json` (git
+ignores `data/`), with REST routes at `/api/decks` and `/api/synergies` (list, get, create, update/rename, delete).
+Each file is only a name and card ids:
+
+```json
+{ "name": "Jinx", "legend": "ogn-251-298", "champion": "ogn-030a-298",
+  "battlefields": ["ogn-275-298", "ogn-276-298", "ogn-277-298"], "runes": ["ogn-007-298"],
+  "main": ["ogn-030-298", "ogn-030-298"], "sideboard": ["ogn-008-298"] }
+{ "name": "Burn", "cards": ["ogn-004-298", "ogn-252-298"] }
+```
+
+Ids are printing ids, so the chosen printing is kept; copies repeat the id, in the order shown. Deck ids are grouped
+by section because the same unit can be the chosen champion or a main-deck card, and any card can be in the
+sideboard. Ids no longer in the card data stay and show as "Unknown card".
 
 ## Card prices (optional)
 

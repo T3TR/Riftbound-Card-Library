@@ -30,6 +30,7 @@ const SIZES = '(max-width: 520px) 30vw, 130px';
           :class="['card-img', card.orientation]"
           loading="lazy"
           decoding="async"
+          draggable="false"
           width="744"
           height="1039"
         />

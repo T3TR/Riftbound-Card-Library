@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
-import { decksRouter } from './decks.js';
+import { deckStore, libraryRouter, synergyStore } from './library.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -159,7 +159,9 @@ app.post('/api/sync', async (req, res) => {
   }
 });
 
-app.use('/api/decks', decksRouter()); // saved decks in data/decks/
+// The Library: saved decks (data/decks/) and synergies (data/synergies/)
+app.use('/api/decks', libraryRouter(deckStore()));
+app.use('/api/synergies', libraryRouter(synergyStore()));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
