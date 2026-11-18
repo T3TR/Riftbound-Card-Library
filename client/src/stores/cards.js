@@ -24,8 +24,9 @@ async function getJson(url, options) {
   return res.json();
 }
 
-async function loadCards() {
-  state.loading = true;
+/** Load everything. `quiet`: a background reload that keeps the current grid on screen. */
+async function loadCards({ quiet = false } = {}) {
+  if (!quiet) state.loading = true;
   state.error = null;
   try {
     const [rawCards, meta, indexes, sets] = await Promise.all([
@@ -44,6 +45,21 @@ async function loadCards() {
     state.error = `Could not load cards: ${err.message}`;
   } finally {
     state.loading = false;
+  }
+}
+
+/**
+ * Background check (the server refreshes cards and prices on a schedule): reload
+ * the data when it changed, else just take the new meta (e.g. the next refresh time).
+ */
+async function checkForUpdates() {
+  if (state.loading || state.syncing || document.hidden) return;
+  try {
+    const meta = await getJson('/api/meta');
+    if (state.meta && meta.dataVersion !== state.meta.dataVersion) await loadCards({ quiet: true });
+    else state.meta = meta;
+  } catch {
+    // offline or server restarting: try again next time
   }
 }
 
@@ -70,6 +86,7 @@ export const cardStore = {
   cards,
   ctx,
   loadCards,
+  checkForUpdates,
   syncNow,
   printingsOf,
 };

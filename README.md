@@ -49,6 +49,7 @@ server/                Express API
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
   src/sources/riftcodex.js     Old Riftcodex API client (CARD_SOURCE=riftcodex)
   src/catalog.js       Builds the index lists (domains, types, ...) from the cards
+  src/sources/prices.js        Card prices from PokéWallet (optional; needs POKEWALLET_API_KEY)
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
@@ -108,6 +109,41 @@ printings are covered.
   "Legal in Standard Constructed · Banned in 2v2 Constructed", or an announced ban with its start date.
 - Announced bans switch on by themselves on their effective date. When Riot updates the list, edit the file and run
   `npm run sync`; the sync log names any ban that matches no card.
+
+## Card prices (optional)
+
+Prices come from the [PokéWallet API](https://pokewallet.io/api-docs/riftbound): TCGplayer market price in USD and
+Cardmarket low price in EUR, refreshed daily upstream. (PokéWallet has no 7-day average for TCGplayer, only for
+Cardmarket; TCGplayer's market price is its own figure from recent sales.) They need a free API key:
+
+1. Get a key at [pokewallet.io](https://pokewallet.io) ("Get API key").
+2. Copy `.env.example` to `.env` (git ignores it) and set `POKEWALLET_API_KEY=pk_live_…`.
+3. Restart the server.
+
+Without a key the app works normally with no price UI, and the server logs once that prices are off.
+
+With a key:
+
+- each tile shows small TCGplayer ($) and Cardmarket (€) price badges in its bottom-right corner;
+- the detail panel has a button per market with the price, linking to the product page (or to a search by name);
+- the footer credits PokéWallet, as its terms require.
+
+### Scheduled refresh
+
+While the server runs it refreshes shortly after startup and then every 3 hours (set `REFRESH_INTERVAL_MINUTES` in
+`.env` to change it): 8 runs a day of at most 90 requests each stay under the API's 1,000 requests a day. Each run
+re-syncs the card data from Riot, then fetches a batch of prices. Runs never overlap and never block the app; a
+failure is logged and retried at the next run. An open page checks every few minutes (and when its tab becomes
+visible) and reloads the data in the background when it changed. The footer shows when the next refresh is due.
+
+How prices fit the Free plan (100 requests/hour, 1,000/day): only search and single-card requests return prices, so
+the server runs about 95 searches by card-number prefix (a 2-character search matches numbers starting with it,
+leading zeros ignored), then searches by name for any printing the number searches missed (the API truncates some
+of them). Each search is cached in `data/prices.json` with every price field, so restarts reuse it. Each run takes the
+searches never fetched first, then those over a day old, up to 90 requests (stopping early if the API reports its hourly limit is near), so a full refresh takes a
+couple of runs; a daily cap of 900 keeps under the daily limit. Prices match our printings by
+set code and card number (`VEN` + `001/166` = `VEN-001/166`, alternate art `030a`, signature `303*`), and by name
+when several products share a number.
 
 ## Card text icons
 
@@ -186,3 +222,5 @@ export default makeMultiFilter({
 ## Legal
 
 Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+
+Card prices: Data by [PokéWallet](https://pokewallet.io). TCGplayer and Cardmarket names and logos belong to their owners.

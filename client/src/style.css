@@ -174,9 +174,6 @@ input {
   outline-offset: 4px;
   border-radius: 10px;
 }
-.card-name {
-  font-size: 0.85rem;
-}
 
 /* Detail panel */
 .detail-backdrop {
@@ -223,6 +220,50 @@ input {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+.market-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.market-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.market-link:hover,
+.market-link:focus-visible {
+  border-color: var(--accent);
+}
+.market-link img {
+  flex: none;
+  border-radius: 4px;
+}
+.market-name {
+  font-size: 0.85rem;
+}
+.market-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.market-price {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.market-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 .banned-text {
   color: var(--banned-text);
@@ -305,18 +346,41 @@ input {
   margin: 12px 0 0;
   font-size: 0.8rem;
 }
+.footer-credit + .footer-credit {
+  margin-top: 4px;
+}
+.footer-credit a {
+  color: var(--accent);
+}
 .flavour {
   color: var(--muted);
   font-style: italic;
 }
 
 /* ---- Filter bar: slim sticky row + hover panel over the grid ---- */
+/* Everything in the bar (and its dropdowns) is drawn at --filter-scale, one knob
+   for its size. CSS zoom scales lengths inside, so outside measurements (the
+   sticky offset, viewport heights) are divided by it. */
+:root {
+  --filter-scale: 0.85;
+}
+@media (max-width: 520px) {
+  :root {
+    --filter-scale: 0.9; /* keep touch targets usable on phones */
+  }
+}
 .filter-bar {
+  zoom: var(--filter-scale);
   position: sticky;
-  top: var(--header-h);
+  top: calc(var(--header-h) / var(--filter-scale));
   z-index: 12;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+}
+/* Same content edges as the header and the grid, despite the zoom. */
+.filter-bar .container {
+  max-width: calc(1400px / var(--filter-scale));
+  padding-inline: calc(16px / var(--filter-scale));
 }
 .filter-bar.expanded {
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
@@ -430,7 +494,7 @@ input {
   top: 100%;
   left: 0;
   right: 0;
-  max-height: calc(100vh - var(--header-h) - 120px);
+  max-height: calc((100vh - var(--header-h) - 120px) / var(--filter-scale));
   overflow-y: auto;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -742,6 +806,7 @@ input {
   color: var(--muted);
 }
 .msd-panel {
+  zoom: var(--filter-scale); /* drawn at the filter bar's size; positioned in MultiSelectDropdown.vue */
   position: fixed;
   z-index: 40;
   display: flex;
@@ -857,6 +922,33 @@ input {
   display: flex;
   gap: 4px;
 }
+.price-labels {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.price-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px 1px 3px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.78);
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.price-label img {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
 .variant-label {
   padding: 1px 7px;
   letter-spacing: 0.04em;
@@ -909,6 +1001,25 @@ input {
   display: block;
   color: var(--muted);
   font-size: 0.75rem;
+}
+.printing-prices {
+  display: grid;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.printing-prices span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.printing-prices img {
+  border-radius: 3px;
 }
 .base-tag {
   margin-left: 6px;
@@ -963,5 +1074,23 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .scroll-button {
     transition: none;
+  }
+}
+
+/* Narrow tiles (two columns on phones): keep both price badges on one row */
+@media (max-width: 520px) {
+  .price-labels {
+    right: 4px;
+    bottom: 4px;
+    gap: 2px;
+  }
+  .price-label {
+    gap: 3px;
+    padding: 0 5px 0 2px;
+    font-size: 0.62rem;
+  }
+  .price-label img {
+    width: 12px;
+    height: 12px;
   }
 }

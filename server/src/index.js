@@ -4,10 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
+import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
 const PORT = Number(process.env.PORT) || 3001;
+
+// Local settings such as POKEWALLET_API_KEY live in .env at the repo root (git ignores it).
+try {
+  process.loadEnvFile(path.resolve(__dirname, '../../.env'));
+} catch (err) {
+  if (err.code !== 'ENOENT') console.warn('Could not read .env:', err.message);
+}
 
 let cache = await loadCache();
 if (!cache) {
@@ -17,18 +25,97 @@ if (!cache) {
 }
 console.log(`Loaded ${cache.meta.cardCount} cards (synced ${cache.meta.syncedAt}).`);
 
+// Prices (optional): cached in data/prices.json and merged into the card payload.
+const PRICES_ENABLED = Boolean(getApiKey());
+if (!PRICES_ENABLED) console.log('Prices: no POKEWALLET_API_KEY set (see .env.example), so prices are off.');
+let prices = PRICES_ENABLED ? await loadPrices().catch((err) => (console.error('Could not read prices:', err.message), null)) : null;
+
 // API bodies are serialised and compressed once per (re)load, not per request.
-let bodies = buildBodies(cache);
 function buildBodies(c) {
+  const index = prices ? buildPriceIndex(prices) : null;
+  const cards = c.cards.map((card) => {
+    const slim = slimCard(card);
+    const price = index && priceFields(card, index);
+    if (price) slim.price = price;
+    return slim;
+  });
+  const cardsBody = prepareJson(cards);
+  const meta = {
+    ...c.meta,
+    prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
+    dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
+    nextRefreshAt,
+    refreshIntervalMinutes: REFRESH_INTERVAL_MS / 60000,
+  };
   return {
-    cards: prepareJson(c.cards.map(slimCard)),
+    cards: cardsBody,
     sets: prepareJson(c.sets),
     indexes: prepareJson(c.indexes),
-    meta: prepareJson(c.meta),
+    meta: prepareJson(meta),
   };
+}
+// Before the first full refresh completes: when the newest search was made.
+const latestSearch = (p) => Object.values(p?.queries ?? {}).map((q) => q.fetchedAt).filter(Boolean).sort().pop() ?? null;
+function priceMeta(c, index) {
+  const stats = matchStats(c.cards, index);
+  return { enabled: true, fields: PRICE_FIELDS, source: 'PokéWallet', sourceUrl: 'https://pokewallet.io', fetchedAt: prices?.fetchedAt ?? latestSearch(prices), ...stats };
+}
+
+// Scheduled refresh: shortly after startup and then every REFRESH_INTERVAL_MINUTES
+// (default 180: 8 runs a day, at most 8 x 90 = 720 requests, under the Free plan's
+// 1,000/day). Each run re-syncs the card data, then fetches a batch of prices
+// (missing first, then those over a day old; at most 90 requests, 900 a day). Runs never
+// overlap or block requests; a failure is logged and retried at the next run.
+const REFRESH_INTERVAL_MS = (Number(process.env.REFRESH_INTERVAL_MINUTES) || 180) * 60 * 1000;
+const FIRST_REFRESH_DELAY_MS = 15 * 1000;
+// Prices are kept in data/prices.json across restarts; a search is fetched again
+// only once it is a day old (PokéWallet updates prices daily), so restarting the
+// app doesn't refetch them. Runs fill in anything missing first.
+const PRICE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+let nextRefreshAt = null;
+let refreshing = null;
+
+async function refreshPricesNow({ force = false } = {}) {
+  if (!PRICES_ENABLED) return;
+  const result = await refreshPrices({ cards: cache.cards, force, maxAge: PRICE_MAX_AGE_MS });
+  if (result.requests) {
+    prices = await loadPrices();
+    const s = priceMeta(cache, buildPriceIndex(prices));
+    console.log(`Prices: ${s.priced} of ${s.total} printings priced, ${s.total - s.matched} unmatched`);
+  }
+  if (result.status === 'error') console.error('Price refresh failed:', result.message);
+}
+
+function scheduledRefresh() {
+  nextRefreshAt = new Date(Date.now() + REFRESH_INTERVAL_MS).toISOString();
+  bodies = buildBodies(cache); // publish the new nextRefreshAt
+  if (refreshing) return; // the previous run is still going: skip this one
+  refreshing = (async () => {
+    try {
+      cache = await syncCards();
+      runGlyphCheck();
+    } catch (err) {
+      console.error('Scheduled card sync failed (keeping the current data):', err.message);
+    }
+    try {
+      await refreshPricesNow();
+    } catch (err) {
+      console.error('Scheduled price refresh failed:', err.message);
+    }
+    bodies = buildBodies(cache);
+  })().finally(() => {
+    refreshing = null;
+  });
 }
 
 let syncInProgress = null;
+/** One card sync at a time (Sync now and the schedule share it). */
+function syncCards() {
+  syncInProgress ??= runSync().then(loadCache).finally(() => {
+    syncInProgress = null;
+  });
+  return syncInProgress;
+}
 
 // Background glyph check: never delays or fails startup.
 const GLYPHS_AUTO_UPDATE = process.env.GLYPHS_AUTO_UPDATE === 'true';
@@ -40,6 +127,8 @@ function runGlyphCheck() {
       glyphBody = null;
     });
 }
+
+let bodies = buildBodies(cache);
 
 const app = express();
 app.disable('x-powered-by');
@@ -59,14 +148,10 @@ app.get('/api/glyphs/status', (req, res) => res.json(getGlyphStatus()));
 
 app.post('/api/sync', async (req, res) => {
   try {
-    // Coalesce concurrent requests into one sync.
-    syncInProgress ??= runSync().then(loadCache).finally(() => {
-      syncInProgress = null;
-    });
-    cache = await syncInProgress;
+    cache = await syncCards();
     bodies = buildBodies(cache);
     runGlyphCheck(); // new cards may use new icon codes
-    res.json(cache.meta);
+    res.json(JSON.parse(bodies.meta.raw));
   } catch (err) {
     console.error('Sync failed:', err);
     res.status(502).json({ error: 'Sync failed', detail: err.message });
@@ -89,4 +174,11 @@ if (client) {
 app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`);
   runGlyphCheck();
+  console.log(`Refreshing cards${PRICES_ENABLED ? ' and prices' : ''} every ${REFRESH_INTERVAL_MS / 60000} minutes.`);
+  setTimeout(() => {
+    scheduledRefresh();
+    setInterval(scheduledRefresh, REFRESH_INTERVAL_MS).unref();
+  }, FIRST_REFRESH_DELAY_MS).unref();
+  nextRefreshAt = new Date(Date.now() + FIRST_REFRESH_DELAY_MS).toISOString();
+  bodies = buildBodies(cache);
 });
