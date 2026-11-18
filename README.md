@@ -1,6 +1,7 @@
-# Riftbound Card Library
+# RBDB
 
-A personal web app for searching and filtering the Riftbound card database, built with Vue and Node.js.
+RBDB (Riftbound Database) is a personal web app for searching and filtering Riftbound cards and building decks, built
+with Vue and Node.js.
 
 Card data comes from Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
 [riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`) and cached
@@ -43,7 +44,10 @@ client/                Vue 3 + Vite frontend
   src/filters/         One file per filter, registered in filters/index.js (+ filters.test.js)
   src/sorting.js       Sort options
   src/urlState.js      Filter/sort state <-> URL query string
-  src/components/      Header, footer, filter bar, card grid, detail panel
+  src/components/      Side nav, footer, filter bar, card grid, detail panel, deck and group builders
+  src/library/         Deck and synergy rules: sections, slot rules, moves, warnings, rows, totals (+ tests)
+  src/views/           The pages: Cards, Library
+  src/nav/tree.js      The side nav's structure, open sections and routes (+ tree.test.js)
 server/                Express API
   src/sync.js          Refresh: picks the source (CARD_SOURCE) and writes data/cards.json, sets.json, indexes.json, meta.json
   src/sources/riot-scraper.js  Default source: runs the vendored scraper and maps its output
@@ -53,7 +57,8 @@ server/                Express API
   src/http.js          API responses and the built client, prepared once: Brotli/gzip, ETags, caching
   test/                Adapter tests (node --test)
   src/glyphs.js        Icon check against Riot's CDN (startup + npm run glyphs:refresh)
-  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync
+  src/library.js       Saved decks and groups (data/decks/, data/groups/), their routes and the move of older files
+  src/index.js         API routes: /api/cards, /api/sets, /api/indexes, /api/meta, /api/glyphs, POST /api/sync, /api/decks, /api/synergies
 shared/glyphs.json     Icon map: card-text code -> local SVG, label, kind, colour
 client/public/glyphs/  Riot's official icon SVGs
 vendor/riftbound-card-data/  The scraper (git submodule)
@@ -109,6 +114,105 @@ printings are covered.
   "Legal in Standard Constructed · Banned in 2v2 Constructed", or an announced ban with its start date.
 - Announced bans switch on by themselves on their effective date. When Riot updates the list, edit the file and run
   `npm run sync`; the sync log names any ban that matches no card.
+
+## Navigation
+
+There is no header. A **side nav** sits on the left edge as a thin strip with three dots; hovering it (or focusing
+it with the keyboard) opens it over the page, and it closes shortly after the pointer leaves (Escape closes it too).
+Inside are accordion menus that open below themselves:
+
+```
+RBDB
+Cards                    #/cards
+Library ▾
+  Decks ▾                search · + Add new · the decks       #/library/decks/<id>
+  Groups ▾
+    Combos ▾             search · + Add new · the combos      #/library/combos/<id>
+    Synergies ▾          search · + Add new · the synergies   #/library/synergies/<id>
+```
+
+Several sections can be open at once; they're remembered for the session, and the path to the current page opens by
+itself. Long lists scroll within the menu. Hovering an entry fills it with the accent colour; the current page has an
+accent outline. Old links (`#/decks`) still work. The Cards page's filter bar is its top bar; Library pages have no
+top bar at all: the open item's name (large) and its **☰** menu sit in the display. ☰ has Copy list (just the list,
+starting with the legend), Rename, Change type (groups) and Delete (asks first).
+
+## Library: decks, combos and synergies
+
+### Decks
+
+- Layout: legend, champion and the energy curve on top; the 12 runes and 3 battlefields below; then the 39-card
+  main deck and the 10-card sideboard.
+- Section sizes are targets, not limits: you can overfill the battlefields, runes, main deck and sideboard and cut
+  later. An over-full section gets a red count and flag, and the summary at the top lists it with the rule
+  warnings; sections that are still short show in a muted "Incomplete" line.
+- The **energy curve** stacks the main deck plus the champion by energy cost (0-12; higher costs join 12+) and by
+  domain, in Riot's rune colours. A dual-domain card counts once, as a striped segment. Hover a segment for its
+  cards.
+- Search is by card name only, one result per card. Once a legend is chosen, only cards within its domains (and
+  Colorless cards) are offered.
+- Click a result to add it where it belongs (Shift+click or **SB** adds to the sideboard), or **drag** it onto a slot.
+  A champion unit fills the champion slot only when the deck has a legend with the same champion tag and the slot
+  is empty; otherwise it goes to the main deck. The champion slot is never overwritten. Cards in the deck can be dragged to reorder them within
+  the battlefields, runes, main deck and sideboard, or between sections (one copy moves). Dragging a deck card back
+  onto the search removes it.
+- Drops follow the slot rules: legends only in the legend slot, only a champion unit matching the legend in the
+  champion slot, battlefields and runes only in their own slots, and none of those in the main deck or sideboard.
+  While dragging, the target turns green or red, and red shows the reason.
+- **+ Add synergy** inserts every card of a saved combo ×1, ×2 or ×3, each where a click would put it. A second
+  legend or a repeated battlefield is skipped, with a short summary.
+- Other rules show as warnings: more than 3 copies of a card across the champion and main deck, a champion not
+  matching the legend, cards or runes outside the legend's domains, another champion's signature cards, repeated
+  battlefields, banned cards, and cards in a section they don't belong in.
+- Click a card in the deck to open its details; choosing another printing there (alternate art, overnumbered,
+  signature) swaps it in the deck, and the prices follow. Deck images don't show prices.
+- The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at
+  the top (from the chosen printings).
+
+### Groups: combos and synergies
+
+Two kinds, each with its own list in the side nav (Library › Groups):
+
+- **Combos:** cards played together; up to 3 copies of a card (any printing), shown as ×N with − / +. Cards show in
+  **columns by domain**, sorted top to bottom. The deck builder's **+ Add synergy** lists combos and inserts one ×1,
+  ×2 or ×3.
+- **Synergies:** cards that share a mechanic, one copy each. Cards show in **rows by domain**, sorted left to right.
+  Each card has a **+** to add it to a deck (with ×1 ×2 ×3).
+
+Groups are stored with `"type": "combo"` or `"type": "synergy"`. Change a group's type from ☰.
+
+Search is by name, with no domain limit; click or drag a card in. Cards are grouped by domain, one group per domain
+and one per combination for multi-domain cards ("Fury + Chaos"); a group only appears when it holds a card. Within a
+group, cards are sorted by energy, then might (a card without might first, so 1 energy before 1 energy / 1 might
+before 1 energy / 2 might), then name. Each card shows its TCGplayer and Cardmarket price (× copies), with the total
+at the top.
+
+### Adding from the Cards tab
+
+Hovering a card in the Cards tab (or focusing it) shows a **+** in its top-right corner; on touch screens it's
+always shown. It opens a menu of your decks, combos and synergies (plus New deck / New combo / New synergy). Picking
+a deck or a combo shows **×1 ×2 ×3** for how many copies to add (a deck copy goes where a click would put it; a
+combo holds at most 3); picking a synergy adds the card (once).
+
+### Storage
+
+Decks and groups autosave (a "Saved" note shows) to `data/decks/<id>.json` and `data/groups/<id>.json` (git
+ignores `data/`), with REST routes at `/api/decks` and `/api/groups` (list, get, create, update/rename, delete).
+Each file is only a name and card ids:
+
+```json
+{ "name": "Jinx", "legend": "ogn-251-298", "champion": "ogn-030a-298",
+  "battlefields": ["ogn-275-298", "ogn-276-298", "ogn-277-298"], "runes": ["ogn-007-298"],
+  "main": ["ogn-030-298", "ogn-030-298"], "sideboard": ["ogn-008-298"] }
+{ "name": "Burn", "type": "combo", "cards": ["ogn-004-298", "ogn-004-298", "ogn-252-298"] }
+```
+
+Older saved groups (in `data/synergies/`, or with the type `"mechanical"` or none) are moved to `data/groups/` as
+synergies when the server starts, after a copy is saved in `data/backup-<date>/`.
+
+Ids are printing ids, so the chosen printing is kept; copies repeat the id, in the order shown. Deck ids are grouped
+by section because the same unit can be the chosen champion or a main-deck card, and any card can be in the
+sideboard. Ids no longer in the card data stay and show as "Unknown card".
 
 ## Card prices (optional)
 
@@ -221,6 +325,6 @@ export default makeMultiFilter({
 
 ## Legal
 
-Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
 
 Card prices: Data by [PokéWallet](https://pokewallet.io). TCGplayer and Cardmarket names and logos belong to their owners.

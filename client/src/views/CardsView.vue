@@ -8,6 +8,7 @@ import { readUrlState, writeUrlState } from '../urlState.js';
 import CardGrid from '../components/CardGrid.vue';
 // The detail panel isn't needed for the first paint: load it the first time a card opens.
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
+const AddToLibrary = defineAsyncComponent(() => import('../components/AddToLibrary.vue'));
 import FilterBar from '../components/FilterBar.vue';
 
 const { state, cards, ctx } = cardStore;
@@ -59,6 +60,17 @@ const visibleCards = computed(() => sortCards(applyFilters(cards.value, appliedV
 const chips = computed(() => activeChips(filterValues, optionsById.value));
 
 const selected = ref(null);
+
+// The tiles' "+": add a card to a deck or group
+const adding = ref(null); // { card, el: the + button }
+const toast = ref('');
+let toastTimer = 0;
+function added(message) {
+  adding.value = null;
+  toast.value = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.value = ''), 3500);
+}
 </script>
 
 <template>
@@ -79,7 +91,7 @@ const selected = ref(null);
     <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
     <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
 
-    <CardGrid :cards="visibleCards" @select="selected = $event" />
+    <CardGrid :cards="visibleCards" @select="selected = $event" @add="adding = $event" />
   </main>
 
   <CardDetail
@@ -89,4 +101,6 @@ const selected = ref(null);
     @select="selected = $event"
     @close="selected = null"
   />
+  <AddToLibrary v-if="adding" :card="adding.card" :anchor="adding.el" @close="adding = null" @done="added" />
+  <p v-if="toast" class="toast" role="status">{{ toast }}</p>
 </template>

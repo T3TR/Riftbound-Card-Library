@@ -2,9 +2,8 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 import { cardStore } from './stores/cards.js';
 import { glyphStore } from './stores/glyphs.js';
-import { TABS } from './tabs/index.js';
 import { router } from './tabs/router.js';
-import AppHeader from './components/AppHeader.vue';
+import SideNav from './components/SideNav.vue';
 import AppFooter from './components/AppFooter.vue';
 import ScrollButtons from './components/ScrollButtons.vue';
 
@@ -31,7 +30,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppHeader :tabs="TABS" :active-tab-id="activeTab.id" />
+  <!-- No header: a side nav on the left edge (Cards, Library); each page has its own top bar. -->
+  <SideNav />
 
   <!-- KeepAlive keeps each tab's state (filters, scroll, open card) when switching tabs. -->
   <KeepAlive>

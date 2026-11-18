@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
+import { deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -157,6 +158,18 @@ app.post('/api/sync', async (req, res) => {
     res.status(502).json({ error: 'Sync failed', detail: err.message });
   }
 });
+
+// The Library: saved decks (data/decks/) and groups (data/groups/: combos and synergies)
+try {
+  const m = await migrateGroups();
+  if (m.backup) console.log(`Library: moved ${m.moved.length} groups to data/groups (${m.converted.length} retyped as synergies); backup in ${m.backup}`);
+} catch (err) {
+  console.error('Library: could not migrate saved groups (left as they were):', err.message);
+}
+app.use('/api/decks', libraryRouter(deckStore()));
+const groupsRouter = libraryRouter(groupStore());
+app.use('/api/groups', groupsRouter);
+app.use('/api/synergies', groupsRouter); // the old path, for pages opened before the update
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

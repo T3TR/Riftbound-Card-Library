@@ -5,13 +5,21 @@
 //   id        – stable key, also the URL hash (#/<id>)
 //   label     – text shown in the header tab bar
 //   component – the view rendered while the tab is active
+import { defineAsyncComponent } from 'vue';
 import CardsView from '../views/CardsView.vue';
+
+// Loaded the first time the tab opens, so the Cards tab's first paint stays small.
+const LibraryView = defineAsyncComponent(() => import('../views/LibraryView.vue'));
 
 export const TABS = [
   { id: 'cards', label: 'Cards', component: CardsView },
+  { id: 'library', label: 'Library', component: LibraryView },
 ];
 
 export const DEFAULT_TAB = TABS[0].id;
+
+// Old tab ids that now live elsewhere (#/decks is the Library's Decks sub-tab).
+export const TAB_ALIASES = { decks: 'library' };
 
 export function findTab(id) {
   return TABS.find((t) => t.id === id) ?? null;

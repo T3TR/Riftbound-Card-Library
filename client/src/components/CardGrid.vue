@@ -4,7 +4,7 @@
 // Variant printings shown through the Printings options get their own tile and one
 // small badge per kind (ALT, SIG, OVN), matching the codes in the Printings dropdown.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { printingCodes } from '../filters/printings.js';
+import CardBadges from './CardBadges.vue';
 import { imageSrcset, sizedImage } from '../images.js';
 import { tilePrices } from '../prices.js';
 
@@ -45,13 +45,12 @@ watch(
 );
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 
-const variantCodes = (card) => (card._n.isVariant && !card._n.isBase ? printingCodes(card) : []);
-defineEmits(['select']);
+defineEmits(['select', 'add']);
 </script>
 
 <template>
   <ul class="card-grid">
-    <li v-for="card in shown" :key="card.id">
+    <li v-for="card in shown" :key="card.id" class="card-cell">
       <button type="button" class="card-tile" :aria-label="card.name" @click="$emit('select', card)">
         <span class="card-img-wrap">
           <img
@@ -65,19 +64,24 @@ defineEmits(['select']);
             width="744"
             height="1039"
           />
-          <span v-if="card._n.banned || variantCodes(card).length || card._n.groupSize > 1" class="variant-labels">
-            <span v-if="card._n.banned" class="variant-label banned-label" title="Banned in Standard Constructed">BANNED</span>
-            <span v-for="code in variantCodes(card)" :key="code" class="variant-label">{{ code }}</span>
-            <span v-if="card._n.groupSize > 1" class="variant-label printing-badge" :title="`${card._n.groupSize} printings`">
-              ×{{ card._n.groupSize }}
-            </span>
-          </span>
+          <CardBadges :card="card" :count="card._n.groupSize ?? 0" :count-title="`${card._n.groupSize} printings`" />
           <span v-if="card.price" class="price-labels">
             <span v-for="p in tilePrices(card)" :key="p.id" class="price-label" :title="`${p.label} price`">
               <img :src="p.logo" alt="" width="14" height="14" />{{ p.text }}
             </span>
           </span>
         </span>
+      </button>
+      <button
+        type="button"
+        class="card-add"
+        :aria-label="`Add ${card.name} to a deck or group`"
+        title="Add to a deck or group"
+        @click="$emit('add', { card, el: $event.currentTarget })"
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
       </button>
     </li>
   </ul>

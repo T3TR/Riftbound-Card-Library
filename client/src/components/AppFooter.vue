@@ -55,7 +55,7 @@ const offlineNote = computed(() => {
         <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a><template v-if="pricesUpdated">, updated {{ pricesUpdated }}</template>.
       </p>
       <p class="footer-credit">
-        Riftbound Card Library was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot
+        RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot
         Games. Riot Games does not endorse or sponsor this project.
       </p>
     </div>
