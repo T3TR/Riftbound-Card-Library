@@ -1,0 +1,170 @@
+// Tournament rules (plain JS, unit-tested in tournaments.test.js): country flags, legend
+// matching, the search and time filters, and decklist parsing.
+
+import { printingKey } from '../filters/normalize.js';
+
+// --- countries and flags ------------------------------------------------------------------------
+
+// The flags in public/flags (country-flag-icons, 3x2), by ISO 3166-1 alpha-2 code
+const FLAGGED = new Set(
+  'AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU IC ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW GB-ENG GB-SCT GB-WLS GB-NIR'.split(' '),
+);
+const plain = (s) => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+const ALIASES = {
+  usa: 'US', 'united states of america': 'US', us: 'US', america: 'US',
+  uk: 'GB', 'great britain': 'GB', england: 'GB-ENG', scotland: 'GB-SCT', wales: 'GB-WLS', 'northern ireland': 'GB-NIR',
+  korea: 'KR', 'republic of korea': 'KR', 'south korea': 'KR', russia: 'RU', 'russian federation': 'RU',
+  'czech republic': 'CZ', turkey: 'TR', turkiye: 'TR', vietnam: 'VN', 'viet nam': 'VN', taiwan: 'TW', 'hong kong': 'HK',
+  macau: 'MO', macao: 'MO', holland: 'NL', 'the netherlands': 'NL', 'ivory coast': 'CI', 'uae': 'AE',
+};
+let byName = null;
+function countryIndex() {
+  if (byName) return byName;
+  byName = new Map(Object.entries(ALIASES));
+  try {
+    const names = new Intl.DisplayNames(['en'], { type: 'region' });
+    for (const code of FLAGGED) {
+      const n = names.of(code);
+      if (n && n !== code) byName.set(plain(n), code);
+    }
+  } catch {
+    // no Intl.DisplayNames: aliases only
+  }
+  return byName;
+}
+
+/** TopDeck's country name -> ISO code with a flag ("Germany" -> "DE"), or null. */
+export function countryCode(country) {
+  if (!country) return null;
+  const raw = String(country).trim();
+  if (/^[A-Za-z]{2}$/.test(raw) && FLAGGED.has(raw.toUpperCase())) return raw.toUpperCase();
+  const code = countryIndex().get(plain(raw)) ?? null;
+  return code && FLAGGED.has(code) ? code : null;
+}
+
+export const flagUrl = (code) => (code ? `/flags/${code}.svg` : null);
+
+// --- legends --------------------------------------------------------------------------------------
+
+/** Our legend cards (base printings) by name key, for matching TopDeck's leader names. */
+export function legendIndex(cards) {
+  const index = new Map();
+  for (const c of cards) if (c._n.type === 'Legend' && c._n.isBase) index.set(c._n.printingKey, c);
+  return index;
+}
+
+/**
+ * A TopDeck leader ("Jinx, Loose Cannon"; two as "A / B") -> [{ name, card }]: our
+ * legend card when the name matches (its domains, its image), else just the name.
+ */
+export function leaderInfo(leader, index) {
+  if (!leader) return [];
+  return String(leader)
+    .split(' / ')
+    .map((name) => ({ name: name.trim(), card: index.get(printingKey(name)) ?? null }));
+}
+
+/** "8-1-1": wins, losses, draws. */
+export const record = (s) => `${s.wins ?? 0}-${s.losses ?? 0}-${s.draws ?? 0}`;
+
+/** "1st", "2nd", "3rd", "4th"... */
+export function ordinal(n) {
+  const v = n % 100;
+  return `${n}${v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}
+
+// --- search and time ---------------------------------------------------------------------------------
+
+export const RANGES = [
+  { value: '2w', label: '2 weeks', days: 14 },
+  { value: '6m', label: '6 months', days: 183 },
+  { value: 'all', label: 'All time', days: null },
+];
+export const endOf = (t) => t.endDate ?? t.startDate ?? 0;
+
+/**
+ * Tournaments within the time range (by end date, else start date) that match the
+ * search: a legend in the top 8, or the place (country, state, city), or the name.
+ */
+export function filterTournaments(list, { query = '', range = '2w' } = {}, nowSec = Date.now() / 1000) {
+  const days = RANGES.find((r) => r.value === range)?.days ?? null;
+  const since = days === null ? -Infinity : nowSec - days * 86400;
+  const q = plain(query);
+  return list.filter((t) => {
+    if (endOf(t) < since) return false;
+    if (!q) return true;
+    const hay = [t.name, t.country, t.state, t.city, ...t.top.map((s) => s.leader)].map(plain).join(' | ');
+    return q.split(' ').every((word) => hay.includes(word));
+  });
+}
+
+// --- decklists ----------------------------------------------------------------------------------------
+
+export const DECK_SECTIONS = [
+  { id: 'legend', label: 'Legend', test: /legend/i },
+  { id: 'champion', label: 'Champion', test: /champ/i },
+  { id: 'battlefields', label: 'Battlefields', test: /battle/i },
+  { id: 'runes', label: 'Runes', test: /rune/i },
+  { id: 'sideboard', label: 'Sideboard', test: /side/i },
+  { id: 'main', label: 'Main deck', test: /main|deck|^cards?$/i },
+];
+const sectionOf = (label) => DECK_SECTIONS.find((s) => s.test.test(label)) ?? { id: 'other', label };
+
+const countOf = (v) => (typeof v === 'number' ? v : Number(v?.count ?? v?.quantity ?? v?.qty ?? 1)) || 1;
+
+/** Our base printings (no tokens) by name key, for matching decklist card names. */
+export function cardIndex(cards) {
+  const index = new Map();
+  for (const c of cards) if (c._n.isBase && c._n.supertype !== 'Token' && !index.has(c._n.printingKey)) index.set(c._n.printingKey, c);
+  return index;
+}
+
+/**
+ * A published deck -> { url } for a decklist that's a link, or { sections: [{ id,
+ * label, rows: [{ qty, name, card }] }] } in deck order (Legend, Champion,
+ * Battlefields, Runes, Main deck, Sideboard, then anything else), or null.
+ * Uses the structured deckObj when there is one, else the text (~~Section~~ headers,
+ * "3 Card Name" lines).
+ */
+export function parseDeck({ decklist, deckObj } = {}, index = new Map()) {
+  const add = (sections, label, name, qty) => {
+    const s = sectionOf(label);
+    const key = s.id === 'other' ? `other:${label}` : s.id;
+    if (!sections.has(key)) sections.set(key, { id: s.id, label: s.label, rows: [] });
+    const clean = String(name).trim();
+    if (clean) sections.get(key).rows.push({ qty, name: clean, card: index.get(printingKey(clean)) ?? null });
+  };
+  const sections = new Map();
+  if (deckObj && typeof deckObj === 'object' && Object.keys(deckObj).length) {
+    for (const [label, cards] of Object.entries(deckObj)) {
+      if (cards && typeof cards === 'object') for (const [name, v] of Object.entries(cards)) add(sections, label, name, countOf(v));
+    }
+  }
+  if (!sections.size && typeof decklist === 'string' && decklist.trim()) {
+    const text = decklist.trim();
+    if (/^https?:\/\/\S+$/.test(text)) return { url: text };
+    let label = 'Main deck';
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const head = line.match(/^~~\s*(.+?)\s*~~$/) ?? line.match(/^#+\s*(.+)$/) ?? line.match(/^([A-Za-z][A-Za-z ]+):$/);
+      if (head) {
+        label = head[1];
+        continue;
+      }
+      const m = line.match(/^(\d+)\s*x?\s+(.+)$/i);
+      add(sections, label, m ? m[2] : line, m ? Number(m[1]) : 1);
+    }
+  }
+  if (!sections.size) return null;
+  const order = (s) => (s.id === 'other' ? DECK_SECTIONS.length : DECK_SECTIONS.findIndex((d) => d.id === s.id));
+  const list = [...sections.values()].sort((a, b) => order(a) - order(b));
+  // Deck order on screen: Legend, Champion, Battlefields, Runes, Main deck, Sideboard
+  const SCREEN = ['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'];
+  list.sort((a, b) => (SCREEN.indexOf(a.id) === -1 ? 99 : SCREEN.indexOf(a.id)) - (SCREEN.indexOf(b.id) === -1 ? 99 : SCREEN.indexOf(b.id)));
+  return { sections: list };
+}
+
+/** Plain text for copying, like the deck builder's list. */
+export const deckText = (deck) =>
+  (deck?.sections ?? []).map((s) => `${s.label}:\n${s.rows.map((r) => `${r.qty} ${r.card?.name ?? r.name}`).join('\n')}`).join('\n\n');

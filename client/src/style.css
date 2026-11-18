@@ -2400,3 +2400,304 @@ input {
   font: inherit;
   font-size: 0.85rem;
 }
+
+/* ---- Tournaments page ---- */
+.tournaments-page {
+  padding-top: 16px;
+  padding-bottom: 24px;
+}
+.tournaments-setup {
+  max-width: 640px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tournaments-setup pre {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.tournaments-bar {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 10px -16px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.tournaments-bar .search {
+  flex: 0 1 320px;
+  min-width: 180px;
+}
+.tournaments-updated {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+/* Table-like list: a header row, then one card-like row per tournament */
+.t-table {
+  display: grid;
+  gap: 6px;
+}
+.t-head,
+.t-main {
+  display: grid;
+  grid-template-columns: 110px 64px minmax(0, 2fr) minmax(0, 1.6fr) 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+}
+.t-head {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.t-head .num,
+.t-main .num {
+  text-align: right;
+}
+.t-row {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.t-row.open {
+  border-color: var(--accent);
+}
+.t-main {
+  cursor: pointer;
+  border-radius: 10px;
+}
+.t-main:hover {
+  background: var(--surface-2);
+}
+.t-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.t-date {
+  font-variant-numeric: tabular-nums;
+}
+.t-country img {
+  display: block;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.t-globe {
+  font-size: 1.1rem;
+}
+.t-name {
+  display: grid;
+  min-width: 0;
+}
+.t-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-name small {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-players {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.t-legend {
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.t-legend:hover:not(:disabled),
+.t-legend:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+.t-legend:disabled {
+  cursor: default;
+}
+.legend-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.legend-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.legend-domains {
+  display: inline-flex;
+  gap: 2px;
+}
+.legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.legend-label .muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.t-top {
+  padding: 4px 14px 12px;
+  border-top: 1px solid var(--border);
+}
+.t-standings {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.t-standing {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1.4fr) 70px;
+  align-items: center;
+  gap: 12px;
+}
+.t-place {
+  color: var(--accent);
+  font-weight: 700;
+}
+.t-player {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-record {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.t-table .deck-button.more {
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  .tournaments-bar {
+    position: static;
+  }
+  .t-head {
+    display: none;
+  }
+  .t-main {
+    grid-template-columns: 64px 1fr auto;
+    grid-template-areas:
+      'country name players'
+      'date winner winner';
+  }
+  .t-date {
+    grid-area: date;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .t-country {
+    grid-area: country;
+  }
+  .t-name {
+    grid-area: name;
+  }
+  .t-winner {
+    grid-area: winner;
+  }
+  .t-players {
+    grid-area: players;
+  }
+  .t-standing {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'place player record'
+      '. legend legend';
+    row-gap: 0;
+    padding: 4px 0;
+  }
+  .t-place {
+    grid-area: place;
+  }
+  .t-player {
+    grid-area: player;
+  }
+  .t-record {
+    grid-area: record;
+  }
+  .t-standing .t-legend {
+    grid-area: legend;
+    margin-left: -8px;
+  }
+}
+/* Decklist popup */
+.deck-modal-backdrop {
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 40px 16px;
+}
+.deck-modal {
+  position: relative;
+  width: min(1000px, 100%);
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  outline: none;
+}
+.deck-modal-head {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-right: 40px;
+}
+.deck-modal-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.deck-modal-head .deck-button {
+  justify-self: start;
+}
+.deck-modal-section {
+  margin-bottom: 14px;
+}
+.deck-modal-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.deck-modal-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.deck-modal-section.battlefields .deck-modal-cards {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.deck-modal-text {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
