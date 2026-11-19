@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
+import { cardIndex, legendIndex } from './tournaments.js';
+import { DOMAINS, domainCounts, legendBreakdown, legendCosts, legendTable, shareLabel, spreadLabel, topCards, topEntries } from './breakdown.js';
+
+let n = 0;
+const card = (name, type, domain) =>
+  normalizeCard({
+    id: `b${++n}`, name, public_code: `OGN-${String(n).padStart(3, '0')}/298`,
+    classification: { type, supertype: null, domain, rarity: 'Common' },
+    attributes: {}, text: { plain: '' }, set: { set_id: 'OGN' }, tags: [],
+    metadata: { alternate_art: false, overnumbered: false, signature: false },
+  });
+const cards = [
+  card('Jinx - Loose Cannon', 'Legend', ['Fury', 'Chaos']), // b1
+  card('Ahri - Nine-Tailed Fox', 'Legend', ['Calm', 'Mind']), // b2
+  card('Cleave', 'Spell', ['Fury']), // b3
+  card('Hextech Ray', 'Spell', ['Fury']), // b4
+  card('Get Excited!', 'Spell', ['Fury']), // b5
+  card('Stupefy', 'Spell', ['Mind']), // b6
+  card('Poro', 'Unit', ['Colorless']), // b7
+  card('Dual Thing', 'Unit', ['Fury', 'Chaos']), // b8
+  card('Arena', 'Battlefield', []), // b9
+  card('Gate', 'Battlefield', []), // b10
+];
+buildPrintingGroups(cards);
+const legends = legendIndex(cards);
+const index = cardIndex(cards);
+
+const day = 86400;
+const now = 2_000_000_000;
+const s = (standing, leader) => ({ standing, leader, hasDeck: Boolean(leader) });
+const tournaments = [
+  { tid: 'a', endDate: now - 2 * day, topCut: 8, top: [s(1, 'Jinx, Loose Cannon'), s(2, 'Ahri, Nine-Tailed Fox'), s(3, 'Jinx, Loose Cannon'), s(4, null)] },
+  { tid: 'b', endDate: now - 10 * day, topCut: 2, top: [s(1, 'Ahri, Nine-Tailed Fox'), s(2, 'Jinx, Loose Cannon'), s(3, 'Jinx, Loose Cannon')] }, // 3rd missed the top 2 cut
+  { tid: 'old', endDate: now - 100 * day, topCut: 0, top: [s(1, 'Jinx, Loose Cannon')] },
+];
+const decks = [
+  { tid: 'a', standing: 1, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3, 'Hextech Ray': 2, Poro: 1, 'Dual Thing': 1 } },
+  { tid: 'a', standing: 3, leader: 'Jinx, Loose Cannon', cards: { Cleave: 1, 'Get Excited!': 3, 'Hextech Ray': 3 } },
+  { tid: 'a', standing: 2, leader: 'Ahri, Nine-Tailed Fox', cards: { Stupefy: 3, Unknown: 2 } },
+  { tid: 'b', standing: 3, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3 } }, // outside the cut: not counted
+  { tid: 'old', standing: 1, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3 } }, // outside 1 month
+];
+
+describe('meta breakdown', () => {
+  const entries = topEntries(tournaments, '1m', legends, now);
+  it('takes top-8 places (top cut, if smaller) with a legend, in the period', () => {
+    expect(entries.map((e) => `${e.tid}${e.standing}`)).toEqual(['a1', 'a2', 'a3', 'b1', 'b2']);
+    expect(topEntries(tournaments, 'all', legends, now)).toHaveLength(6);
+    expect(entries[0].domains).toEqual(['Fury', 'Chaos']);
+  });
+  it('counts each domain of each legend, every domain listed', () => {
+    expect(DOMAINS).toEqual(['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order']);
+    expect(domainCounts(entries)).toEqual([
+      { domain: 'Fury', count: 3 },
+      { domain: 'Calm', count: 2 },
+      { domain: 'Mind', count: 2 },
+      { domain: 'Body', count: 0 },
+      { domain: 'Chaos', count: 3 },
+      { domain: 'Order', count: 0 },
+    ]);
+  });
+  it('ranks legends by top-8 appearances, with wins and share', () => {
+    expect(legendTable(entries).map((r) => [r.leader, r.count, r.wins, Math.round(r.share * 100)])).toEqual([
+      ['Jinx, Loose Cannon', 3, 1, 60],
+      ['Ahri, Nine-Tailed Fox', 2, 1, 40],
+    ]);
+    expect(legendTable([])).toEqual([]);
+  });
+  it('finds each domain\'s most played cards: by decks, then copies; Colorless left out', () => {
+    const { byDomain, deckCount } = topCards(entries, decks, index);
+    expect(deckCount).toBe(3);
+    expect(byDomain.Fury.map((c) => [c.card.name, c.decks, c.copies, c.avg])).toEqual([
+      ['Hextech Ray', 2, 5, 2.5], // 2 decks, 5 copies beats Cleave's 2 decks, 4 copies
+      ['Cleave', 2, 4, 2],
+      ['Get Excited!', 1, 3, 3],
+      ['Dual Thing', 1, 1, 1],
+    ]);
+    expect(byDomain.Chaos.map((c) => c.card.name)).toEqual(['Dual Thing']); // a two-domain card counts in both
+    expect(byDomain.Mind.map((c) => c.card.name)).toEqual(['Stupefy']);
+    expect(byDomain.Body).toEqual([]);
+    expect(Object.keys(byDomain)).not.toContain('Colorless');
+    expect(topCards(entries, decks, index, 1).byDomain.Fury).toHaveLength(1);
+    expect(topCards(entries, decks, index).byDomain.Fury.length).toBeLessThanOrEqual(10); // top 10 by default
+  });
+});
+
+describe('legend popup', () => {
+  // Five Jinx decks in the period
+  const jt = [{ tid: 'j', endDate: now - day, topCut: 8, top: [1, 2, 3, 4, 5].map((i) => s(i, 'Jinx, Loose Cannon')) }];
+  const jd = [
+    { tid: 'j', standing: 1, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3, Poro: 1, 'Dual Thing': 2 }, battlefields: ['Arena', 'Gate'] },
+    { tid: 'j', standing: 2, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3, 'Hextech Ray': 1 }, battlefields: ['Arena', 'Gate'] },
+    { tid: 'j', standing: 3, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3, 'Hextech Ray': 2 }, battlefields: ['Arena', 'Unknown Place'] },
+    { tid: 'j', standing: 4, leader: 'Jinx, Loose Cannon', cards: { Cleave: 2, 'Hextech Ray': 2 }, battlefields: ['Arena'] },
+    { tid: 'j', standing: 5, leader: 'Jinx, Loose Cannon', cards: { Stupefy: 3 }, battlefields: [] },
+    { tid: 'j', standing: 9, leader: 'Jinx, Loose Cannon', cards: { Stupefy: 3 } }, // not a top-8 entry here
+  ];
+  const entries = topEntries(jt, '1m', legends, now);
+  const data = legendBreakdown('Jinx, Loose Cannon', entries, jd, index);
+  it('uses the legend\'s decks in the period', () => {
+    expect(data.decks).toBe(5);
+    expect(legendBreakdown('Ahri, Nine-Tailed Fox', entries, jd, index).decks).toBe(0);
+  });
+  it('has a section per legend domain, plus Colorless when the decks run any', () => {
+    expect(data.sections.map((x) => x.domain)).toEqual(['Fury', 'Chaos', 'Colorless']);
+    expect(data.sections[0].cards.map((c) => c.card.name)).toEqual(['Cleave', 'Hextech Ray', 'Dual Thing']);
+    expect(data.sections[1].cards.map((c) => c.card.name)).toEqual(['Dual Thing']); // a Fury + Chaos card is in both
+    expect(data.sections[2].cards.map((c) => c.card.name)).toEqual(['Poro']);
+    // Stupefy is Mind, not one of Jinx's domains: not shown
+    expect(data.sections.flatMap((x) => x.cards).some((c) => c.card.name === 'Stupefy')).toBe(false);
+  });
+  it('gives the share of decks and the most common copy count, with the full spread', () => {
+    const [cleave, ray] = data.sections[0].cards;
+    expect([cleave.decks, cleave.share, cleave.mode]).toEqual([4, 0.8, 3]);
+    expect(shareLabel(cleave)).toBe('80% of decks ×3');
+    expect(spreadLabel(cleave)).toBe('×3 in 75% · ×2 in 25%');
+    expect([ray.share, ray.mode]).toEqual([0.6, 2]); // ×2 twice, ×1 once
+    expect(spreadLabel(ray)).toBe('×2 in 67% · ×1 in 33%');
+  });
+  it('lists the 4 most common battlefields with their share', () => {
+    expect(data.battlefields.map((b) => [b.name, b.share, b.card?.id ?? null])).toEqual([
+      ['Arena', 0.8, 'b9'],
+      ['Gate', 0.4, 'b10'],
+      ['Unknown Place', 0.2, null],
+    ]);
+    expect(legendBreakdown('Jinx, Loose Cannon', entries, jd, index, { battlefieldLimit: 1 }).battlefields).toHaveLength(1);
+  });
+  it('shows at most 10 cards per domain', () => {
+    const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`Fury Card ${i}`, 1]));
+    const extra = Array.from({ length: 12 }, (_, i) => card(`Fury Card ${i}`, 'Spell', ['Fury']));
+    buildPrintingGroups(extra);
+    const idx = cardIndex([...cards, ...extra]);
+    const big = legendBreakdown('Jinx, Loose Cannon', entries, [{ ...jd[0], cards: many }], idx);
+    expect(big.sections[0].cards).toHaveLength(10);
+  });
+});
+
+describe('average deck cost', () => {
+  const priced = (name, usd, eur) => Object.assign(card(name, 'Spell', ['Fury']), { price: { usd, eur } });
+  const pc = [priced('Pricey', 10, 8), priced('Cheap', 0.25, 0.2), card('Free', 'Spell', ['Fury'])];
+  buildPrintingGroups(pc);
+  const idx = cardIndex(pc);
+  const e = [{ tid: 't', standing: 1, leader: 'A' }, { tid: 't', standing: 2, leader: 'A' }, { tid: 't', standing: 3, leader: 'B' }];
+  const d = [
+    { tid: 't', standing: 1, leader: 'A', all: { Pricey: 3, Cheap: 4 } }, // $31, €25.6
+    { tid: 't', standing: 2, leader: 'A', all: { Pricey: 1, Free: 2 } }, // $10, €8, 2 unpriced
+    { tid: 't', standing: 3, leader: 'B', all: { Cheap: 2 } },
+    { tid: 'other', standing: 1, leader: 'A', all: { Pricey: 50 } }, // not in the period
+  ];
+  it('averages every card of each deck at its base printing price, whole units', () => {
+    const costs = legendCosts(e, d, idx);
+    expect(costs.get('A')).toEqual({ decks: 2, usd: 21, eur: 16, unpriced: 1 }); // $ (31 + 10) / 2 = 20.5 -> 21; € (24.8 + 8) / 2 = 16.4 -> 16
+    expect(costs.get('B')).toEqual({ decks: 1, usd: 1, eur: 0, unpriced: 0 });
+    expect(costs.has('C')).toBe(false);
+  });
+});

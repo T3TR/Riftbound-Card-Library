@@ -6,6 +6,7 @@
 //   a sticky search and filters bar (Search the collection, or Add: find any card by
 //   name and add it); then the collection grid, in the order cards were added.
 // Cards are added only here (Add mode) and from the + on the Cards page tiles.
+import { matchesSearch } from '../filters/searchQuery.js';
 import { computed, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { collectionStore } from '../stores/collection.js';
@@ -137,7 +138,7 @@ const addShown = ref(ADD_PAGE);
 const addResults = computed(() => {
   const q = filters.query.trim().toLowerCase();
   if (q.length < 2) return [];
-  return cardStore.cards.value.filter((c) => c._n.name.includes(q) && c._n.supertype !== 'Token');
+  return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token');
 });
 const addVisible = computed(() => addResults.value.slice(0, addShown.value));
 function addCopies(card, n = 1) {

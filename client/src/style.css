@@ -2737,3 +2737,300 @@ input {
   margin-left: 8px;
   font-weight: 600;
 }
+
+.tournaments-title {
+  margin: 0 6px 0 0;
+}
+.t-standings-head {
+  margin-top: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.t-standings-head + .t-standings {
+  margin-top: 4px;
+}
+.t-standings-head > span:nth-child(3) {
+  padding-left: 8px; /* lines up with the legend buttons' text */
+}
+@media (max-width: 760px) {
+  .t-standings-head {
+    grid-template-areas: 'place player record';
+  }
+  .t-standings-head > span:nth-child(1) {
+    grid-area: place;
+  }
+  .t-standings-head > span:nth-child(2) {
+    grid-area: player;
+  }
+  .t-standings-head > span:nth-child(3) {
+    display: none; /* the legend has its own line on phones */
+  }
+  .t-standings-head > span:nth-child(4) {
+    grid-area: record;
+  }
+}
+/* Decklist popup: Legend, Champion, Battlefields, Runes in one row; then Main deck; then Sideboard */
+.deck-modal-top {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 0 18px;
+}
+.deck-modal-top .deck-modal-section.legend .deck-modal-cards,
+.deck-modal-top .deck-modal-section.champion .deck-modal-cards {
+  grid-template-columns: 110px;
+}
+.deck-modal-top .deck-modal-section.battlefields .deck-modal-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.deck-modal-top .deck-modal-section.runes .deck-modal-cards {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+@media (max-width: 900px) {
+  .deck-modal-top {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .deck-modal-top .deck-modal-section.runes {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .deck-modal-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .deck-modal-top .deck-modal-section.legend .deck-modal-cards,
+  .deck-modal-top .deck-modal-section.champion .deck-modal-cards {
+    grid-template-columns: minmax(0, 110px);
+  }
+  .deck-modal-top .deck-modal-section.battlefields {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Meta Breakdown ---- */
+.breakdown-page {
+  padding-bottom: 24px;
+}
+.breakdown-panel {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.breakdown-panel h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.breakdown-panel > .deck-note {
+  margin: 0 0 12px;
+}
+.domain-chart {
+  margin: 0;
+}
+.domain-chart svg {
+  display: block;
+  height: auto;
+}
+.domain-chart-axis {
+  stroke: var(--border);
+}
+.domain-chart-value {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.domain-chart g:hover .domain-chart-bar {
+  opacity: 0.85;
+}
+.domain-chart-labels {
+  display: flex;
+  margin-top: 6px;
+}
+.domain-chart-labels span {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.breakdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.breakdown-table th,
+.breakdown-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.breakdown-table thead th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.breakdown-table tbody th {
+  font-weight: 400;
+}
+.breakdown-table .num {
+  width: 90px;
+  text-align: right;
+}
+.breakdown-legend {
+  color: var(--text);
+  text-decoration: none;
+}
+.breakdown-legend:hover,
+.breakdown-legend:focus-visible {
+  color: var(--accent);
+}
+.breakdown-domain {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.breakdown-domain h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+/* One row of cards that scrolls sideways */
+.breakdown-cards {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px; /* room for the scrollbar */
+  scroll-snap-type: x proximity;
+}
+.breakdown-card {
+  flex: 0 0 140px;
+  scroll-snap-align: start;
+}
+.breakdown-cards.battlefields .breakdown-card {
+  flex-basis: 200px;
+}
+.breakdown-card {
+  margin: 0;
+}
+.breakdown-card figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .breakdown-card {
+    flex-basis: 112px;
+  }
+  .breakdown-table .num {
+    width: auto;
+  }
+}
+
+.breakdown-bar .collection-count {
+  white-space: normal;
+}
+.breakdown-panel {
+  min-width: 0;
+  overflow-x: auto;
+}
+@media (max-width: 560px) {
+  .breakdown-table th,
+  .breakdown-table td {
+    padding: 6px 4px;
+  }
+  .breakdown-table .legend-name {
+    white-space: normal;
+  }
+  .domain-chart-labels span {
+    font-size: 0.68rem;
+  }
+}
+
+button.breakdown-legend {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.legend-modal-section {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.legend-modal-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.legend-modal .breakdown-card figcaption {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-owned {
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.deck-owned {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.deck-owned b {
+  font-size: 1.1rem;
+}
+.deck-owned small {
+  margin-left: 4px;
+  color: var(--muted);
+}
+.breakdown-table .num.cost {
+  width: 150px;
+  white-space: nowrap;
+}
+.breakdown-table td.cost small {
+  color: var(--muted);
+}
+.cost-approx {
+  color: var(--muted);
+  margin-right: 1px;
+}
+
+/* Deck builder: the larger card image on hover */
+.hover-preview {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.6);
+  overflow: hidden;
+}
+.hover-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (hover: none) {
+  .hover-preview {
+    display: none; /* touch screens: no hover */
+  }
+}

@@ -2,14 +2,13 @@
 //
 //   RBDB
 //   ├─ Card Gallery           #/cards
-//   ├─ Library
-//   │  ├─ Decks               a searchable list: + Add new, then the decks
-//   │  └─ Groups
-//   │     ├─ Combos           (stored type "combo")
-//   │     └─ Synergies        (stored type "synergy")
+//   ├─ Decks                  a searchable list: + Add new, then the decks   #/library/decks/<id>
+//   ├─ Card Groups
+//   │  ├─ Combos              (stored type "combo")                          #/library/combos/<id>
+//   │  └─ Synergies           (stored type "synergy")                        #/library/synergies/<id>
 //   ├─ Collection             #/collection
-//   └─ Meta Analysis
-//      └─ Tournaments         #/meta/tournaments (#/tournaments still works)
+//   ├─ Tournaments            #/meta/tournaments (#/tournaments still works)
+//   └─ Meta Breakdown         #/meta/breakdown
 //
 // Each section is an accordion that opens below itself; `expanded` is the set of open
 // section ids, and the path to the current page opens by itself.
@@ -19,32 +18,25 @@ export const NAV = {
   label: 'RBDB',
   children: [
     { id: 'cards', label: 'Card Gallery', href: '#/cards' },
+    { id: 'decks', label: 'Decks', list: 'decks', noun: 'deck' },
     {
-      id: 'library',
-      label: 'Library',
+      id: 'groups',
+      label: 'Card Groups',
       children: [
-        { id: 'decks', label: 'Decks', list: 'decks', noun: 'deck' },
-        {
-          id: 'groups',
-          label: 'Groups',
-          children: [
-            { id: 'combos', label: 'Combos', list: 'combos', noun: 'combo' },
-            { id: 'synergies', label: 'Synergies', list: 'synergies', noun: 'synergy' },
-          ],
-        },
+        { id: 'combos', label: 'Combos', list: 'combos', noun: 'combo' },
+        { id: 'synergies', label: 'Synergies', list: 'synergies', noun: 'synergy' },
       ],
     },
     { id: 'collection', label: 'Collection', href: '#/collection' },
-    {
-      id: 'meta',
-      label: 'Meta Analysis',
-      children: [{ id: 'tournaments', label: 'Tournaments', href: '#/meta/tournaments', tab: 'meta', sub: 'tournaments' }],
-    },
+    { id: 'tournaments', label: 'Tournaments', href: '#/meta/tournaments', tab: 'meta', sub: 'tournaments' },
+    { id: 'breakdown', label: 'Meta Breakdown', href: '#/meta/breakdown', tab: 'meta', sub: 'breakdown' },
   ],
 };
 
 /** Whether a link entry is the current page: its tab (and sub-page, for pages inside a section). */
-export const isLinkActive = (node, tab, sub) => Boolean(node.href) && (node.tab ?? node.id) === tab && (!node.sub || node.sub === (sub || node.sub));
+export const isLinkActive = (node, tab, sub) =>
+  Boolean(node.href) && (node.tab ?? node.id) === tab && (!node.sub || node.sub === (sub || DEFAULT_SUB[tab] || node.sub));
+const DEFAULT_SUB = { meta: 'tournaments' };
 
 /** The node at a path of ids (the root for []); null if the path doesn't exist. */
 export function nodeAt(path, root = NAV) {
@@ -57,12 +49,11 @@ export function nodeAt(path, root = NAV) {
 }
 
 /** The library lists and where they live in the nav. */
-export const LIST_PATHS = { decks: ['library', 'decks'], combos: ['library', 'groups', 'combos'], synergies: ['library', 'groups', 'synergies'] };
+export const LIST_PATHS = { decks: ['decks'], combos: ['groups', 'combos'], synergies: ['groups', 'synergies'] };
 
 /** The sections leading to the current page: the open library list, else nothing. */
 export function pathForRoute(tab, sub) {
-  if (tab === 'library') return LIST_PATHS[sub] ?? ['library'];
-  if (tab === 'meta') return ['meta'];
+  if (tab === 'library') return LIST_PATHS[sub] ?? [];
   return [];
 }
 

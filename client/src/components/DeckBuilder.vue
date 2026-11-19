@@ -9,6 +9,7 @@
 // cutting easy; an over-full section gets a red flag, and the summary at the top lists
 // it with the rule warnings (short sections are listed there too, muted). Beside the
 // legend and champion, the energy curve of the main deck and champion.
+import DeckOwned from './DeckOwned.vue';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
@@ -196,7 +197,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         <div class="combo-insert">
           <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
           <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
-            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Library › Groups › Combos).</p>
+            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
             <div v-for="s in combos" :key="s.id" class="combo-pick">
               <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
               <span class="combo-times">
@@ -230,6 +231,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
               <div class="deck-slots">
                 <DeckTile
+                preview
                   v-if="deck[section]"
                   :card="lookup.get(deck[section])"
                   :id="deck[section]"
@@ -266,6 +268,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
             </h3>
             <div class="deck-slots">
               <DeckTile
+                preview
                 v-for="(t, i) in tiles(section)"
                 :key="section === 'runes' ? t.id : `${t.id}-${i}`"
                 :card="lookup.get(t.id)"
@@ -310,6 +313,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         </h3>
         <div class="deck-slots grid">
           <DeckTile
+                preview
             v-for="(t, i) in tiles(section)"
             :key="t.id"
             :card="lookup.get(t.id)"
@@ -333,6 +337,8 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
 
     <!-- Text list with totals -->
     <aside class="deck-list" aria-label="Deck list">
+      <!-- How much of it you own (read-only: decks never add to the collection) -->
+      <DeckOwned v-if="deck" :deck="deck" :lookup="lookup" />
       <div v-if="pricesOn && totals" class="deck-totals">
         <div class="deck-total">
           <img src="/brand/tcgplayer.png" alt="" width="18" height="18" />

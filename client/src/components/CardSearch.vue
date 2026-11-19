@@ -53,6 +53,7 @@ function onDrop(e) {
     <p v-if="message" class="deck-message" role="alert">{{ message }}</p>
     <div class="deck-results">
       <DeckTile
+        preview
         v-for="c in visible"
         :key="c.id"
         :card="c"

@@ -1,4 +1,6 @@
 <script setup>
+import { collectionStore } from '../stores/collection.js';
+import { ownedByCard, ownedLabel } from '../library/collection.js';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
 import { printingCodes } from '../filters/printings.js';
@@ -15,6 +17,11 @@ const props = defineProps({
   printingsNote: { type: String, default: '' }, // e.g. in the deck builder: what choosing a printing does
 });
 const emit = defineEmits(['close', 'select']);
+
+// "— N owned": copies in the collection across every printing of this card
+const ownedMap = computed(() => ownedByCard(collectionStore.state.data ?? { entries: [] }, cardStore.lookup.value));
+const owned = computed(() => ownedLabel(props.card, ownedMap.value));
+collectionStore.init();
 
 // "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown)
 const printingLabel = (p) => {
@@ -79,7 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
       <img :src="card.media?.image_url" :alt="card.name" :class="['detail-img', card.orientation]" />
       <div class="detail-body">
-        <h2>{{ card.name }}</h2>
+        <h2>{{ card.name }} <span class="detail-owned" :title="owned.title || undefined">{{ owned.text }}</span></h2>
         <p v-if="legality.banned" class="banned-line">Banned</p>
         <dl class="detail-fields">
           <template v-for="field in fields" :key="field.label">

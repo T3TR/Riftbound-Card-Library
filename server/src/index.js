@@ -5,7 +5,7 @@ import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
-import { deckRows, getTopdeckKey, listRows, loadTournaments, refreshTournaments } from './sources/topdeck.js';
+import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, refreshTournaments } from './sources/topdeck.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -180,6 +180,7 @@ app.use('/api/collection', collectionRouter()); // data/collection.json
 
 // Tournaments: the cached list (no decklists), one tournament's top-8 decklists, and a manual refresh
 let tournamentsBody = null; // rebuilt after each refresh
+let metaDecksBody = null; // the same
 let tournamentRefresh = null;
 async function tournamentsPayload() {
   if (!TOURNAMENTS_ENABLED) return prepareJson({ enabled: false, tournaments: [] });
@@ -189,6 +190,7 @@ async function tournamentsPayload() {
 function runTournamentRefresh() {
   if (!TOURNAMENTS_ENABLED || tournamentRefresh) return tournamentRefresh;
   tournamentsBody = null;
+  metaDecksBody = null;
   tournamentRefresh = refreshTournaments()
     .then((r) => {
       if (r.status === 'error') console.error('Tournament refresh failed:', r.message);
@@ -198,6 +200,7 @@ function runTournamentRefresh() {
     .finally(() => {
       tournamentRefresh = null;
       tournamentsBody = null;
+      metaDecksBody = null;
     });
   return tournamentRefresh;
 }
@@ -205,6 +208,15 @@ app.get('/api/tournaments', async (req, res, next) => {
   try {
     tournamentsBody ??= await tournamentsPayload();
     sendPrepared(req, res, tournamentsBody);
+  } catch (err) {
+    next(err);
+  }
+});
+// The Meta Breakdown's input: every published top-8 deck, champion and main deck only
+app.get('/api/tournaments/decklists', async (req, res, next) => {
+  try {
+    metaDecksBody ??= prepareJson({ decks: TOURNAMENTS_ENABLED ? metaDecks(await loadTournaments()) : [] });
+    sendPrepared(req, res, metaDecksBody);
   } catch (err) {
     next(err);
   }

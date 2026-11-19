@@ -136,7 +136,8 @@ function onKey(e) {
           :value="values.text.query"
           class="search"
           type="search"
-          :placeholder="values.text.nameOnly ? 'Search card names…' : 'Search card names and text…'"
+          :placeholder="values.text.nameOnly ? 'Search card names…' : 'Search names and text, &quot;exact phrase&quot;…'"
+          title='Words can appear anywhere; text in "double quotes" must appear exactly as written, e.g. deal "3 damage"'
           aria-label="Search cards"
           @input="emit('update', 'text', { ...values.text, query: $event.target.value })"
         />

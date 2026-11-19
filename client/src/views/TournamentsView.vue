@@ -6,7 +6,8 @@
 // opens that deck's list.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
-import { RANGES, cardIndex, countryCode, filterTournaments, flagUrl, legendIndex, ordinal, record } from '../tournaments/tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, filterTournaments, flagUrl, legendIndex, ordinal, rangeOf, record } from '../tournaments/tournaments.js';
+import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
 
@@ -37,20 +38,18 @@ const legends = computed(() => legendIndex(cardStore.cards.value));
 const cardsByName = computed(() => cardIndex(cardStore.cards.value));
 
 // --- search and time --------------------------------------------------------------------------
-const query = ref('');
-const range = ref('2w');
+const query = ref(readQuery('q') ?? ''); // ?q= (the Meta Breakdown's legend links)
+const range = ref(rangeOf(readQuery('range'))); // ?range=6m; old or unknown values open at 1 month
+watch(range, (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r));
 // Off by default: only tournaments whose top 8 published decklists. Kept in the URL (?nodecks=1).
-const readNoDecks = () => new URLSearchParams(window.location.search).get('nodecks') === '1';
-const withoutDecks = ref(readNoDecks());
-function writeNoDecks(on) {
-  const params = new URLSearchParams(window.location.search);
-  if (on) params.set('nodecks', '1');
-  else params.delete('nodecks');
-  const search = params.toString();
-  window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
-}
-watch(withoutDecks, writeNoDecks);
-onBeforeUnmount(() => writeNoDecks(false)); // the setting belongs to this page
+const withoutDecks = ref(readQuery('nodecks') === '1');
+watch(withoutDecks, (on) => writeQuery('nodecks', on ? '1' : null));
+onBeforeUnmount(() => {
+  // These settings belong to this page
+  writeQuery('nodecks', null);
+  writeQuery('range', null);
+  writeQuery('q', null);
+});
 const PAGE = 100;
 const shown = ref(PAGE);
 watch([query, range, withoutDecks], () => (shown.value = PAGE));
@@ -106,8 +105,8 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
 
 <template>
   <main class="container tournaments-page">
-    <h1 class="visually-hidden">Tournaments</h1>
 
+    <h1 v-if="!state.loading && !state.enabled" class="item-title">Tournaments</h1>
     <div v-if="!state.loading && !state.enabled" class="tournaments-setup">
       <p><b>Tournament results come from TopDeck.gg.</b> To load them, add your free TopDeck API key to the <code>.env</code> file:</p>
       <pre>TOPDECK_API_KEY=your-key-here</pre>
@@ -116,6 +115,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
 
     <template v-else>
       <div class="tournaments-bar">
+        <h1 class="item-title tournaments-title">Tournaments</h1>
         <input v-model="query" type="search" class="search" placeholder="Search a legend or a place…" aria-label="Search tournaments by legend or region" />
         <div class="segmented" role="group" aria-label="Time">
           <button v-for="r in RANGES" :key="r.value" type="button" :class="{ active: range === r.value }" :aria-pressed="range === r.value" @click="range = r.value">
@@ -176,14 +176,20 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             <span role="cell" class="num t-players">{{ t.players }}</span>
           </div>
           <div v-if="open.has(t.tid)" class="t-top" role="row">
-            <ol class="t-standings" :aria-label="`${t.name}: top ${t.top.length}`">
+            <div class="t-standing t-standings-head" aria-hidden="true">
+              <span>Placing</span>
+              <span>Player</span>
+              <span>Legend</span>
+              <span class="t-record">Score</span>
+            </div>
+            <ol class="t-standings" :aria-label="`${t.name}: top ${t.top.length} (placing, player, legend, score)`">
               <li v-for="s in t.top" :key="s.standing" class="t-standing">
                 <span class="t-place">{{ ordinal(s.standing) }}</span>
                 <span class="t-player">{{ s.name }}</span>
                 <button type="button" class="t-legend" :disabled="!s.hasDeck && !s.leader" :title="s.hasDeck ? `${s.name}'s deck` : 'No decklist published'" @click="openDeck(t, s.standing)">
                   <LegendLabel :leader="s.leader" :index="legends" />
                 </button>
-                <span class="t-record" :title="'Wins - losses - draws'">{{ record(s) }}</span>
+                <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
               </li>
             </ol>
           </div>

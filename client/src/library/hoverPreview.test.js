@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from 'vitest';
+import { PREVIEW_DELAY_MS, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
+
+const viewport = { width: 1200, height: 800 };
+const size = previewSize({ orientation: 'portrait' }); // 300 x 419
+
+describe('hover preview position', () => {
+  it('sits to the right of the pointer, level with it', () => {
+    expect(size).toEqual({ width: 300, height: 419 });
+    expect(previewPosition({ x: 100, y: 400 }, size, viewport)).toEqual({ left: 116, top: 191 });
+  });
+  it('flips to the left when there is no room on the right', () => {
+    expect(previewPosition({ x: 1000, y: 400 }, size, viewport)).toEqual({ left: 684, top: 191 });
+  });
+  it('stays inside the window at the top and bottom', () => {
+    expect(previewPosition({ x: 100, y: 20 }, size, viewport).top).toBe(8);
+    expect(previewPosition({ x: 100, y: 790 }, size, viewport).top).toBe(800 - 8 - 419);
+  });
+  it('never covers the pointer when either side has room', () => {
+    for (const x of [50, 300, 700, 900, 1150]) {
+      const p = previewPosition({ x, y: 300 }, size, viewport);
+      expect(p.left + size.width <= x || p.left > x).toBe(true);
+    }
+  });
+  it('in a window too narrow for either side, uses the roomier side and stays inside', () => {
+    const narrow = { width: 520, height: 700 };
+    expect(previewPosition({ x: 200, y: 300 }, size, narrow).left).toBe(212); // right side, pushed in to fit
+    expect(previewPosition({ x: 330, y: 300 }, size, narrow).left).toBe(14); // left side
+  });
+  it('is wider for landscape cards (battlefields)', () => {
+    expect(previewSize({ orientation: 'landscape' })).toEqual({ width: 419, height: 300 });
+  });
+});
+
+describe('hover preview delay', () => {
+  it('shows after the delay, follows the pointer, and hides on leave', () => {
+    vi.useFakeTimers();
+    const p = createHoverPreview();
+    const card = { id: 'c1' };
+    p.enter(card, { x: 10, y: 20 });
+    expect(p.state.visible).toBe(false);
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS - 1);
+    expect(p.state.visible).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(p.state).toMatchObject({ visible: true, card, x: 10, y: 20 });
+    p.move({ x: 30, y: 40 });
+    expect([p.state.x, p.state.y]).toEqual([30, 40]);
+    p.leave();
+    expect(p.state).toMatchObject({ visible: false, card: null });
+    vi.useRealTimers();
+  });
+  it('never shows if the pointer leaves (or a drag starts) before the delay', () => {
+    vi.useFakeTimers();
+    const p = createHoverPreview();
+    p.enter({ id: 'c1' }, { x: 0, y: 0 });
+    vi.advanceTimersByTime(100);
+    p.leave();
+    vi.advanceTimersByTime(1000);
+    expect(p.state.visible).toBe(false);
+    // moving to another card restarts the delay
+    p.enter({ id: 'c2' }, { x: 0, y: 0 });
+    vi.advanceTimersByTime(200);
+    p.enter({ id: 'c3' }, { x: 0, y: 0 });
+    vi.advanceTimersByTime(200);
+    expect(p.state.visible).toBe(false);
+    vi.advanceTimersByTime(100);
+    expect(p.state).toMatchObject({ visible: true, card: { id: 'c3' } });
+    vi.useRealTimers();
+  });
+});

@@ -1,4 +1,5 @@
 <script setup>
+import HoverPreview from './components/HoverPreview.vue';
 import { onBeforeUnmount, onMounted } from 'vue';
 import { cardStore } from './stores/cards.js';
 import { glyphStore } from './stores/glyphs.js';
@@ -30,7 +31,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- No header: a side nav on the left edge (Cards, Library); each page has its own top bar. -->
+  <!-- No header: a side nav on the left edge (Card Gallery, Decks, Card Groups, Collection, Tournaments, Meta Breakdown); each page has its own top bar. -->
   <SideNav />
 
   <!-- KeepAlive keeps each tab's state (filters, scroll, open card) when switching tabs. -->
@@ -47,4 +48,5 @@ onBeforeUnmount(() => {
     :syncing="state.syncing"
     @sync="cardStore.syncNow"
   />
+  <HoverPreview />
 </template>
