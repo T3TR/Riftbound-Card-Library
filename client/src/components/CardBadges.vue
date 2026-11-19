@@ -15,7 +15,7 @@ const codes = computed(() => (props.card._n.isVariant && !props.card._n.isBase ?
 </script>
 
 <template>
-  <span v-if="(legality && card._n.banned) || codes.length || count > 1 || card._foil" :class="['variant-labels', { foil: card._foil }]">
+  <span v-if="(legality && card._n.banned) || codes.length || count > 1 || card._foil" class="variant-labels">
     <span v-if="legality && card._n.banned" class="variant-label banned-label" title="Banned in Standard Constructed">BANNED</span>
     <span v-for="code in codes" :key="code" class="variant-label">{{ code }}</span>
     <span v-if="card._foil" class="variant-label foil-label" title="Foil copies">FOIL</span>
