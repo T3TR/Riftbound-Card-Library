@@ -135,3 +135,33 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
 export const shareLabel = (c) => `${Math.round(c.share * 100)}% of decks ×${c.mode}`;
 /** "×3 in 80% · ×2 in 10%" (of the decks that run it). */
 export const spreadLabel = (c) => c.spread.map((s) => `×${s.copies} in ${Math.round(s.share * 100)}%`).join(' · ');
+
+/**
+ * Each legend's average deck price in the period: Map(leader -> { usd, eur, decks,
+ * unpriced }). A deck's price is every card in it (legend, champion, battlefields, runes,
+ * main deck and sideboard) at its base printing's price; cards without a price count as
+ * 0, and `unpriced` is how many such copies an average deck has.
+ */
+export function legendCosts(entries, decks, cardIdx) {
+  const wanted = new Set(entries.map((e) => `${e.tid}#${e.standing}`));
+  const sums = new Map();
+  for (const d of decks) {
+    if (!wanted.has(`${d.tid}#${d.standing}`) || !d.all) continue;
+    let usd = 0;
+    let eur = 0;
+    let unpriced = 0;
+    for (const [name, copies] of Object.entries(d.all)) {
+      const p = cardIdx.get(printingKey(name))?.price;
+      if (typeof p?.usd === 'number') usd += p.usd * copies;
+      else unpriced += copies;
+      if (typeof p?.eur === 'number') eur += p.eur * copies;
+    }
+    const s = sums.get(d.leader) ?? { usd: 0, eur: 0, unpriced: 0, decks: 0 };
+    s.usd += usd;
+    s.eur += eur;
+    s.unpriced += unpriced;
+    s.decks++;
+    sums.set(d.leader, s);
+  }
+  return new Map([...sums].map(([leader, s]) => [leader, { decks: s.decks, usd: Math.round(s.usd / s.decks), eur: Math.round(s.eur / s.decks), unpriced: s.unpriced / s.decks }]));
+}

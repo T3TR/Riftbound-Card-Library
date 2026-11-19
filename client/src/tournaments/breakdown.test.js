@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import { cardIndex, legendIndex } from './tournaments.js';
-import { DOMAINS, domainCounts, legendBreakdown, legendTable, shareLabel, spreadLabel, topCards, topEntries } from './breakdown.js';
+import { DOMAINS, domainCounts, legendBreakdown, legendCosts, legendTable, shareLabel, spreadLabel, topCards, topEntries } from './breakdown.js';
 
 let n = 0;
 const card = (name, type, domain) =>
@@ -134,5 +134,25 @@ describe('legend popup', () => {
     const idx = cardIndex([...cards, ...extra]);
     const big = legendBreakdown('Jinx, Loose Cannon', entries, [{ ...jd[0], cards: many }], idx);
     expect(big.sections[0].cards).toHaveLength(10);
+  });
+});
+
+describe('average deck cost', () => {
+  const priced = (name, usd, eur) => Object.assign(card(name, 'Spell', ['Fury']), { price: { usd, eur } });
+  const pc = [priced('Pricey', 10, 8), priced('Cheap', 0.25, 0.2), card('Free', 'Spell', ['Fury'])];
+  buildPrintingGroups(pc);
+  const idx = cardIndex(pc);
+  const e = [{ tid: 't', standing: 1, leader: 'A' }, { tid: 't', standing: 2, leader: 'A' }, { tid: 't', standing: 3, leader: 'B' }];
+  const d = [
+    { tid: 't', standing: 1, leader: 'A', all: { Pricey: 3, Cheap: 4 } }, // $31, €25.6
+    { tid: 't', standing: 2, leader: 'A', all: { Pricey: 1, Free: 2 } }, // $10, €8, 2 unpriced
+    { tid: 't', standing: 3, leader: 'B', all: { Cheap: 2 } },
+    { tid: 'other', standing: 1, leader: 'A', all: { Pricey: 50 } }, // not in the period
+  ];
+  it('averages every card of each deck at its base printing price, whole units', () => {
+    const costs = legendCosts(e, d, idx);
+    expect(costs.get('A')).toEqual({ decks: 2, usd: 21, eur: 16, unpriced: 1 }); // $ (31 + 10) / 2 = 20.5 -> 21; € (24.8 + 8) / 2 = 16.4 -> 16
+    expect(costs.get('B')).toEqual({ decks: 1, usd: 1, eur: 0, unpriced: 0 });
+    expect(costs.has('C')).toBe(false);
   });
 });

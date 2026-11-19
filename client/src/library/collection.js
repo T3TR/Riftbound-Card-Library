@@ -191,3 +191,67 @@ export function collectionOptions(c, lookup, ctx) {
     quantity: { min: 1, max: qtys.length ? Math.max(...qtys) : 1 },
   };
 }
+
+// --- What you own (the card detail's "— N owned" and the deck builder's owned count) ---------
+
+/**
+ * Copies in the collection by card, across printings: Map(printingKey -> { total,
+ * printings: [{ id, card, qty }] }). `lookup` is Map(id -> card).
+ */
+export function ownedByCard(c, lookup) {
+  const out = new Map();
+  for (const e of c?.entries ?? []) {
+    const card = lookup.get(e.id);
+    if (!card || !(e.qty > 0)) continue;
+    const key = card._n.printingKey;
+    const o = out.get(key) ?? { total: 0, printings: [] };
+    o.total += e.qty;
+    o.printings.push({ id: e.id, card, qty: e.qty });
+    out.set(key, o);
+  }
+  return out;
+}
+
+/** "— 3 owned", with a per-printing breakdown for the tooltip when more than one printing is owned. */
+export function ownedLabel(card, owned) {
+  const o = card ? owned.get(card._n.printingKey) : null;
+  const text = `— ${o?.total ?? 0} owned`;
+  const title =
+    o && o.printings.length > 1
+      ? o.printings.map((p) => `${p.qty} × ${p.card.public_code ?? p.id}${p.card._n.isBase ? '' : ` (${printingKinds(p.card).join(', ')})`}`).join('\n')
+      : '';
+  return { text, title, total: o?.total ?? 0 };
+}
+
+/**
+ * How much of a deck you own, by card across any printing and capped at the copies the
+ * deck needs: { owned, total } for the deck (legend, champion, battlefields, runes, main
+ * deck) and { owned, total } for the sideboard, which gets whatever copies the deck
+ * itself doesn't use.
+ */
+export function deckOwned(deck, owned, lookup) {
+  const keyOf = (id) => lookup.get(id)?._n.printingKey ?? null;
+  const need = (ids) => {
+    const m = new Map();
+    for (const id of ids) {
+      const k = keyOf(id);
+      if (k) m.set(k, (m.get(k) ?? 0) + 1);
+      else m.set(`?${id}`, (m.get(`?${id}`) ?? 0) + 1); // unknown card: never owned
+    }
+    return m;
+  };
+  const mainIds = [deck.legend, deck.champion, ...(deck.battlefields ?? []), ...(deck.runes ?? []), ...(deck.main ?? [])].filter(Boolean);
+  const sideIds = deck.sideboard ?? [];
+  const left = new Map([...owned].map(([k, o]) => [k, o.total]));
+  const count = (ids) => {
+    let have = 0;
+    for (const [k, n] of need(ids)) {
+      const take = Math.min(n, left.get(k) ?? 0);
+      have += take;
+      if (take) left.set(k, left.get(k) - take);
+    }
+    return { owned: have, total: ids.length };
+  };
+  const main = count(mainIds);
+  return { ...main, sideboard: count(sideIds) };
+}

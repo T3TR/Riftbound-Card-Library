@@ -7,7 +7,8 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { DOMAINS, domainCounts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { DOMAINS, domainCounts, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { formatEur, formatUsd } from '../prices.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
 import DomainChart from '../components/DomainChart.vue';
@@ -39,6 +40,11 @@ const tournamentCount = computed(() => new Set(entries.value.map((e) => e.tid)).
 const domains = computed(() => domainCounts(entries.value));
 const table = computed(() => legendTable(entries.value));
 const cards = computed(() => topCards(entries.value, state.value.decks, cardsByName.value));
+const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
+const costs = computed(() => legendCosts(entries.value, state.value.decks, cardsByName.value));
+const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–';
+const COST_TIP = 'Average price of its top-8 decklists in this period: every card (legend, champion, battlefields, runes, main deck and sideboard) at its base printing\'s TCGplayer market and Cardmarket low price';
+const costTip = (c) => (c?.unpriced ? `${COST_TIP}. About ${Math.round(c.unpriced)} cards per deck have no price and count as 0.` : `${COST_TIP}.`);
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
 const percent = (x) => `${(x * 100).toFixed(1)}%`;
 const avg = (x) => (Math.round(x * 10) / 10).toString();
@@ -86,6 +92,7 @@ const selected = ref(null);
               <th scope="col" class="num">Top 8</th>
               <th scope="col" class="num">Wins</th>
               <th scope="col" class="num">Share</th>
+              <th v-if="pricesOn" scope="col" class="num cost" :title="COST_TIP">Avg deck cost</th>
             </tr>
           </thead>
           <tbody>
@@ -98,6 +105,13 @@ const selected = ref(null);
               <td class="num">{{ r.count }}</td>
               <td class="num">{{ r.wins }}</td>
               <td class="num">{{ percent(r.share) }}</td>
+              <td v-if="pricesOn" class="num cost" :title="costTip(costs.get(r.leader))">
+                <template v-if="costs.get(r.leader)">
+                  <span v-if="costs.get(r.leader).unpriced >= 0.5" class="cost-approx">~</span>{{ whole(formatUsd, costs.get(r.leader).usd) }}
+                  <small>· {{ whole(formatEur, costs.get(r.leader).eur) }}</small>
+                </template>
+                <template v-else>–</template>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -113,7 +127,7 @@ const selected = ref(null);
           <h3><GlyphIcon :glyph="glyphStore.domainGlyph(d)" /> {{ d }}</h3>
           <div v-if="cards.byDomain[d].length" class="breakdown-cards">
             <figure v-for="c in cards.byDomain[d]" :key="c.card.id" class="breakdown-card">
-              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" @open="selected = c.card" />
+              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
               <figcaption>in {{ c.decks }} {{ c.decks === 1 ? 'deck' : 'decks' }} · avg {{ avg(c.avg) }} {{ c.avg === 1 ? 'copy' : 'copies' }}</figcaption>
             </figure>
           </div>

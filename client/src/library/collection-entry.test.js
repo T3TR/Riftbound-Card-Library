@@ -15,6 +15,8 @@ describe('where cards can be added to the collection', () => {
       expect(s).not.toMatch(/collectionStore|addToCollection/);
       expect(s).not.toMatch(/<AddToLibrary[^>]*\bcollection\b/);
     }
+    // The deck builder's owned count only reads the collection
+    expect(src('components/DeckOwned.vue')).not.toMatch(/addToCollection|collectionStore\.(add|update)/);
     // The synergy cards' + lists decks only, and the menu hides the collection there
     expect(src('components/GroupBuilder.vue')).toMatch(/<AddToLibrary[^>]*decks-only/);
     expect(src('components/AddToLibrary.vue')).toMatch(/v-if="collection && !decksOnly"/);

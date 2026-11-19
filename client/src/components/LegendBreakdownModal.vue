@@ -25,6 +25,7 @@ const emit = defineEmits(['close']);
 
 const data = computed(() => legendBreakdown(props.leader, props.entries, props.decks, props.cardIndex));
 const pct = (x) => `${Math.round(x * 100)}%`;
+const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const selected = ref(null);
 const onKey = (e) => e.key === 'Escape' && !selected.value && emit('close');
 const panel = ref(null);
@@ -54,7 +55,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <h3><GlyphIcon v-if="s.domain !== 'Colorless'" :glyph="glyphStore.domainGlyph(s.domain)" /> {{ s.domain }}</h3>
           <div v-if="s.cards.length" class="breakdown-cards">
             <figure v-for="c in s.cards" :key="c.card.id" class="breakdown-card" :title="`${c.card.name}: in ${c.decks} of ${data.decks} decks. ${spreadLabel(c)}`">
-              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" @open="selected = c.card" />
+              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
               <figcaption>{{ shareLabel(c) }}</figcaption>
             </figure>
           </div>
@@ -65,7 +66,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <h3>Battlefields</h3>
           <div v-if="data.battlefields.length" class="breakdown-cards battlefields">
             <figure v-for="b in data.battlefields" :key="b.name" class="breakdown-card battlefield" :title="`${b.name}: in ${b.decks} of ${data.decks} decks`">
-              <DeckTile v-if="b.card" :card="b.card" :id="b.card.id" :label="`${b.card.name}: details`" @open="selected = b.card" />
+              <DeckTile v-if="b.card" :card="b.card" :id="b.card.id" :label="`${b.card.name}: details`" :prices="pricesOn" @open="selected = b.card" />
               <span v-else class="deck-modal-text">{{ b.name }}</span>
               <figcaption>{{ pct(b.share) }}</figcaption>
             </figure>

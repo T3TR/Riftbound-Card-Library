@@ -1,6 +1,6 @@
 // Card store (no Pinia yet). Cards are normalized once on load (see filters/normalize.js)
 // and marked raw: Vue doesn't need to track 1451 deeply nested objects.
-import { markRaw, reactive, readonly, shallowRef } from 'vue';
+import { computed, markRaw, reactive, readonly, shallowRef } from 'vue';
 import { buildPrintingGroups, buildSetOrder, normalizeCard } from '../filters/normalize.js';
 
 const state = reactive({
@@ -14,6 +14,7 @@ const state = reactive({
 const cards = shallowRef([]);
 const ctx = shallowRef({ cards: [], indexes: {}, sets: [], setOrder: new Map() });
 const printingGroups = shallowRef(new Map());
+const lookup = computed(() => new Map(cards.value.map((c) => [c.id, c]))); // id -> card
 
 async function getJson(url, options) {
   const res = await fetch(url, options);
@@ -89,4 +90,5 @@ export const cardStore = {
   checkForUpdates,
   syncNow,
   printingsOf,
+  lookup,
 };

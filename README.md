@@ -169,6 +169,10 @@ starting with the legend), Rename, Change type (groups) and Delete (asks first).
 - Other rules show as warnings: more than 3 copies of a card across the champion and main deck, a champion not
   matching the legend, cards or runes outside the legend's domains, another champion's signature cards, repeated
   battlefields, banned cards, and cards in a section they don't belong in.
+- **Owned:** above the price totals in the side list, how much of the deck your collection covers, e.g. "21 / 56
+  owned" (legend, champion, battlefields, runes and main deck), and the sideboard's own count. A card counts with any
+  printing, at most as many copies as the deck needs; the sideboard gets what the deck doesn't use. It only reads the
+  collection.
 - Click a card in the deck to open its details; choosing another printing there (alternate art, overnumbered,
   signature) swaps it in the deck, and the prices follow. Deck images don't show prices.
 - The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at
@@ -280,15 +284,21 @@ tournaments, top-8 places and decklists that is, then:
 
 - **Domains in the top 8:** a bar per domain, how often it appears among the top-8 legends (a two-domain legend
   counts for both), with the count on each bar; hover for the share.
-- **Legends in the top 8:** each legend's top-8 places, wins (1st places) and share of the top-8 places, most first.
+- **Legends in the top 8:** each legend's top-8 places, wins (1st places), share of the top-8 places and **average
+  deck cost** (TCGplayer $ and Cardmarket €, whole units: every card of each of its decklists, legend, champion,
+  battlefields, runes, main deck and sideboard, at its base printing's price; cards without a price count as 0, and a
+  "~" marks an average deck with any), most first.
   Click one for a popup of its decks in the period (how many it's based on): for each of its domains (and Colorless,
   when its decks run any), the 10 cards the most of its decks run, as "90% of decks ×3" (×3 being the most common
   number of copies; hover for every count, e.g. "×3 in 80% · ×2 in 20%"), and its 4 most common battlefields with
-  the share of decks that run each. Click a card for its details; Escape closes one layer at a time.
+  the share of decks that run each. Cards show their price badges, as in the Card Gallery. Click a card for its
+  details; Escape closes one layer at a time.
 - **Most played cards by domain:** for each domain, in a row that scrolls sideways, the 10 cards the most of those decklists run, counting the
   champion and main deck only (not legends, battlefields, runes or the sideboard), with total copies breaking ties:
-  "in N decks · avg X copies". A two-domain card counts in both; Colorless cards aren't a domain, so they're left out.
+  "in N decks · avg X copies", with price badges. A two-domain card counts in both; Colorless cards aren't a domain, so they're left out.
   Click a card for its details. The server sends these decks compactly at `GET /api/tournaments/decklists`.
+
+The page has no Jump to top / bottom buttons.
 
 It needs a free API key from [topdeck.gg/developers](https://topdeck.gg/developers), in `.env`:
 
@@ -388,6 +398,12 @@ Each time the server starts, it checks the icons against Riot's CDN in the backg
 - looks up any code in the card data that isn't in the map, adds it if the CDN has an icon, and logs it if not
 
 The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/glyphs`.
+
+## Card details
+
+Clicking a card anywhere (the Card Gallery, decks, card groups, the collection, tournament decklists, the Meta
+Breakdown) opens its detail panel. Next to the name, in lighter text, **"— N owned"**: the copies in your collection
+across every printing of the card (hover for each printing when you own more than one).
 
 ## Filters
 

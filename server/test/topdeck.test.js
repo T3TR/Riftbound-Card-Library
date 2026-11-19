@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { HISTORY_START, applyInfo, countryFromAddress, deckRows, battlefieldsOf, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
+import { HISTORY_START, applyInfo, countryFromAddress, deckRows, allCards, battlefieldsOf, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
 
 const SAMPLE = JSON.parse(readFileSync(new URL('./fixtures/topdeck-tournament.json', import.meta.url), 'utf8'));
 
@@ -232,7 +232,10 @@ test('meta breakdown decks: champion and main deck only, top cut only', () => {
   const cache = { tournaments: { [t.tid]: { ...t, topCut: 1 } } };
   const decks = metaDecks(cache);
   assert.equal(decks.length, 1);
-  assert.deepEqual(Object.keys(decks[0]).sort(), ['battlefields', 'cards', 'leader', 'standing', 'tid']);
+  assert.deepEqual(Object.keys(decks[0]).sort(), ['all', 'battlefields', 'cards', 'leader', 'standing', 'tid']);
+  const total = (m) => Object.values(m).reduce((a, b) => a + b, 0);
+  assert.equal(total(decks[0].all), 1 + 1 + 3 + 12 + 39 + 10); // every section, sideboard included
+  assert.deepEqual(allCards({ decklist: first.decklist }), decks[0].all); // the text list gives the same
   assert.deepEqual(decks[0].battlefields, ['Hall of Legends', 'Seat of Power', 'Trifarian War Camp']);
   assert.deepEqual(battlefieldsOf({ decklist: first.decklist }), decks[0].battlefields); // the text list gives the same
   assert.deepEqual(battlefieldsOf({ decklist: 'https://example.com/deck' }), []);

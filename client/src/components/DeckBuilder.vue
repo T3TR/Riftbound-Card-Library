@@ -9,6 +9,7 @@
 // cutting easy; an over-full section gets a red flag, and the summary at the top lists
 // it with the rule warnings (short sections are listed there too, muted). Beside the
 // legend and champion, the energy curve of the main deck and champion.
+import DeckOwned from './DeckOwned.vue';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
@@ -333,6 +334,8 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
 
     <!-- Text list with totals -->
     <aside class="deck-list" aria-label="Deck list">
+      <!-- How much of it you own (read-only: decks never add to the collection) -->
+      <DeckOwned v-if="deck" :deck="deck" :lookup="lookup" />
       <div v-if="pricesOn && totals" class="deck-totals">
         <div class="deck-total">
           <img src="/brand/tcgplayer.png" alt="" width="18" height="18" />

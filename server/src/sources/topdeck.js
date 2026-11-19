@@ -181,9 +181,35 @@ export function playedCards({ deckObj, decklist } = {}) {
   return cards;
 }
 
+/** Every card in the deck, all sections (legend, champion, battlefields, runes, main, sideboard): { name: copies }. */
+export function allCards({ deckObj, decklist } = {}) {
+  const cards = {};
+  const add = (name, n) => {
+    const key = String(name).trim();
+    if (key && n > 0) cards[key] = (cards[key] ?? 0) + n;
+  };
+  if (deckObj && typeof deckObj === 'object') {
+    for (const [section, list] of Object.entries(deckObj)) {
+      if (section === 'metadata' || !list || typeof list !== 'object') continue;
+      for (const [name, v] of Object.entries(list)) add(name, typeof v === 'number' ? v : Number(v?.count ?? 1));
+    }
+    if (Object.keys(cards).length) return cards;
+  }
+  if (typeof decklist === 'string' && !/^https?:\/\//.test(decklist.trim())) {
+    for (const raw of decklist.replace(/\\'/g, "'").split(/\r?\n|\\n/)) {
+      const line = raw.trim();
+      if (!line || /^~~.*~~$/.test(line)) continue;
+      const m = line.match(/^(\d+)\s*x?\s+(.+)$/i);
+      add(m ? m[2] : line, m ? Number(m[1]) : 1);
+    }
+  }
+  return cards;
+}
+
 /**
  * Every published top-8 deck (top cut, if smaller) for the meta breakdown, compact:
- * [{ tid, standing, leader, cards: { name: copies }, battlefields: [names] }].
+ * [{ tid, standing, leader, cards: { name: copies }, battlefields: [names], all: { name: copies } }]
+ * (`cards`: champion and main deck; `all`: every section, for the deck's price).
  */
 export function metaDecks(cache) {
   const out = [];
@@ -192,7 +218,7 @@ export function metaDecks(cache) {
     for (const s of t.top.slice(0, cut)) {
       if (!s.leader || !(s.deckObj || s.decklist)) continue;
       const cards = playedCards(s);
-      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards, battlefields: battlefieldsOf(s) });
+      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards, battlefields: battlefieldsOf(s), all: allCards(s) });
     }
   }
   return out;

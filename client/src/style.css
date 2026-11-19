@@ -2982,3 +2982,33 @@ button.breakdown-legend {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+
+.detail-owned {
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.deck-owned {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.deck-owned b {
+  font-size: 1.1rem;
+}
+.deck-owned small {
+  margin-left: 4px;
+  color: var(--muted);
+}
+.breakdown-table .num.cost {
+  width: 150px;
+  white-space: nowrap;
+}
+.breakdown-table td.cost small {
+  color: var(--muted);
+}
+.cost-approx {
+  color: var(--muted);
+  margin-right: 1px;
+}
