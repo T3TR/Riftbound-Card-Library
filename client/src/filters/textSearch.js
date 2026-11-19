@@ -1,5 +1,8 @@
 // Free-text search. Every word must appear in the card's name, or in its name or
-// rules text. Value: { query: string, nameOnly: boolean }.
+// rules text; text in "double quotes" must appear exactly as written (searchQuery.js).
+// Value: { query: string, nameOnly: boolean }.
+import { matchesSearch } from './searchQuery.js';
+
 export default {
   id: 'text',
   label: 'Search',
@@ -8,12 +11,7 @@ export default {
   defaultValue: () => ({ query: '', nameOnly: false }),
   isActive: (value) => Boolean(value?.query?.trim()),
   test(card, { query, nameOnly }) {
-    const haystack = nameOnly ? card._n.name : card._n.search;
-    return query
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean)
-      .every((word) => haystack.includes(word));
+    return matchesSearch(nameOnly ? card._n.name : card._n.search, query);
   },
   chips(value) {
     return [

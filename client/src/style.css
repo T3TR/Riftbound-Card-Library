@@ -2906,10 +2906,20 @@ input {
   margin: 0 0 8px;
   font-size: 0.95rem;
 }
+/* One row of cards that scrolls sideways */
 .breakdown-cards {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 150px));
+  display: flex;
   gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px; /* room for the scrollbar */
+  scroll-snap-type: x proximity;
+}
+.breakdown-card {
+  flex: 0 0 140px;
+  scroll-snap-align: start;
+}
+.breakdown-cards.battlefields .breakdown-card {
+  flex-basis: 200px;
 }
 .breakdown-card {
   margin: 0;
@@ -2921,8 +2931,8 @@ input {
   text-align: center;
 }
 @media (max-width: 760px) {
-  .breakdown-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .breakdown-card {
+    flex-basis: 112px;
   }
   .breakdown-table .num {
     width: auto;
@@ -2947,4 +2957,28 @@ input {
   .domain-chart-labels span {
     font-size: 0.68rem;
   }
+}
+
+button.breakdown-legend {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.legend-modal-section {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.legend-modal-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.legend-modal .breakdown-card figcaption {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }

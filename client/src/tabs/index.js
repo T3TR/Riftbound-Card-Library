@@ -15,10 +15,10 @@ const MetaView = defineAsyncComponent(() => import('../views/MetaView.vue'));
 
 export const TABS = [
   { id: 'cards', label: 'Card Gallery', component: CardsView },
-  { id: 'library', label: 'Library', component: LibraryView },
+  { id: 'library', label: 'Decks and Card Groups', component: LibraryView }, // #/library/decks, /combos, /synergies
   { id: 'collection', label: 'Collection', component: CollectionView },
-  // Meta Analysis: Tournaments (#/meta/tournaments) and Breakdown (#/meta/breakdown)
-  { id: 'meta', label: 'Meta Analysis', component: MetaView },
+  // Tournaments (#/meta/tournaments) and Meta Breakdown (#/meta/breakdown)
+  { id: 'meta', label: 'Tournaments and Meta Breakdown', component: MetaView },
 ];
 
 export const DEFAULT_TAB = TABS[0].id;

@@ -127,15 +127,13 @@ Inside are accordion menus that open below themselves:
 ```
 RBDB
 Card Gallery             #/cards
-Library ▾
-  Decks ▾                search · + Add new · the decks       #/library/decks/<id>
-  Groups ▾
-    Combos ▾             search · + Add new · the combos      #/library/combos/<id>
-    Synergies ▾          search · + Add new · the synergies   #/library/synergies/<id>
+Decks ▾                  search · + Add new · the decks       #/library/decks/<id>
+Card Groups ▾
+  Combos ▾               search · + Add new · the combos      #/library/combos/<id>
+  Synergies ▾            search · + Add new · the synergies   #/library/synergies/<id>
 Collection               #/collection
-Meta Analysis ▾
-  Tournaments            #/meta/tournaments (the old #/tournaments redirects here)
-  Breakdown              #/meta/breakdown
+Tournaments              #/meta/tournaments (the old #/tournaments redirects here)
+Meta Breakdown           #/meta/breakdown
 ```
 
 Several sections can be open at once; they're remembered for the session, and the path to the current page opens by
@@ -178,7 +176,7 @@ starting with the legend), Rename, Change type (groups) and Delete (asks first).
 
 ### Groups: combos and synergies
 
-Two kinds, each with its own list in the side nav (Library › Groups):
+Two kinds, each with its own list in the side nav (Card Groups):
 
 - **Combos:** cards played together; up to 3 copies of a card (any printing), shown as ×N with − / +. Cards show in
   **columns by domain**, sorted top to bottom. The deck builder's **+ Add synergy** lists combos and inserts one ×1,
@@ -255,7 +253,7 @@ The collection autosaves to `data/collection.json` (git ignores `data/`), at `/a
 
 ## Tournaments (optional)
 
-The **Tournaments** page (side nav › Meta Analysis › Tournaments, `#/meta/tournaments`) lists Riftbound Constructed results from
+The **Tournaments** page (side nav › Tournaments, `#/meta/tournaments`) lists Riftbound Constructed results from
 [TopDeck.gg](https://topdeck.gg). From the top:
 
 - **Tournaments** (the page title), then the **search**: it matches a legend (any of the top 8), a place (country, state or city) or the tournament's name; every
@@ -276,15 +274,18 @@ The **Tournaments** page (side nav › Meta Analysis › Tournaments, `#/meta/to
 
 ### Meta Breakdown
 
-**Meta Analysis › Breakdown** (`#/meta/breakdown`, titled "Meta Breakdown") sums up the top 8s (the top cut, if
+**Meta Breakdown** (side nav › Meta Breakdown, `#/meta/breakdown`) sums up the top 8s (the top cut, if
 smaller) in **1 month** (default) | **6 months** | **All time**, by end date, from the same cache. It says how many
 tournaments, top-8 places and decklists that is, then:
 
 - **Domains in the top 8:** a bar per domain, how often it appears among the top-8 legends (a two-domain legend
   counts for both), with the count on each bar; hover for the share.
 - **Legends in the top 8:** each legend's top-8 places, wins (1st places) and share of the top-8 places, most first.
-  Click one for its tournaments (the Tournaments page searched for it, same period).
-- **Most played cards by domain:** for each domain, the 5 cards the most of those decklists run, counting the
+  Click one for a popup of its decks in the period (how many it's based on): for each of its domains (and Colorless,
+  when its decks run any), the 10 cards the most of its decks run, as "90% of decks ×3" (×3 being the most common
+  number of copies; hover for every count, e.g. "×3 in 80% · ×2 in 20%"), and its 4 most common battlefields with
+  the share of decks that run each. Click a card for its details; Escape closes one layer at a time.
+- **Most played cards by domain:** for each domain, in a row that scrolls sideways, the 10 cards the most of those decklists run, counting the
   champion and main deck only (not legends, battlefields, runes or the sideboard), with total copies breaking ties:
   "in N decks · avg X copies". A two-domain card counts in both; Colorless cards aren't a domain, so they're left out.
   Click a card for its details. The server sends these decks compactly at `GET /api/tournaments/decklists`.
@@ -389,6 +390,11 @@ Each time the server starts, it checks the icons against Riot's CDN in the backg
 The result is at `GET /api/glyphs/status`, and the map itself is at `GET /api/glyphs`.
 
 ## Filters
+
+**Search syntax** (the Card Gallery's search, and the name searches in the deck builder, card groups and
+collection): text in double quotes matches exactly that phrase, ignoring case, e.g. `"deal 3"`; other words keep
+the search's usual rule (in the gallery, each word anywhere in the name or text). They can be mixed: `stun "a unit"`.
+A quote that isn't closed runs to the end. (Riftbound text says "Deal 3 to a unit", without "damage".)
 
 The header is one compact row that stays at the top: the title on the left and the tabs to its right. Directly
 under it, a slim filter bar also stays put while you scroll. Its rows are: the search box, the domain runes with an

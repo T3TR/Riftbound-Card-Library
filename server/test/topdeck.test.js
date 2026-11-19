@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { HISTORY_START, applyInfo, countryFromAddress, deckRows, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
+import { HISTORY_START, applyInfo, countryFromAddress, deckRows, battlefieldsOf, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
 
 const SAMPLE = JSON.parse(readFileSync(new URL('./fixtures/topdeck-tournament.json', import.meta.url), 'utf8'));
 
@@ -232,6 +232,9 @@ test('meta breakdown decks: champion and main deck only, top cut only', () => {
   const cache = { tournaments: { [t.tid]: { ...t, topCut: 1 } } };
   const decks = metaDecks(cache);
   assert.equal(decks.length, 1);
-  assert.deepEqual(Object.keys(decks[0]).sort(), ['cards', 'leader', 'standing', 'tid']);
+  assert.deepEqual(Object.keys(decks[0]).sort(), ['battlefields', 'cards', 'leader', 'standing', 'tid']);
+  assert.deepEqual(decks[0].battlefields, ['Hall of Legends', 'Seat of Power', 'Trifarian War Camp']);
+  assert.deepEqual(battlefieldsOf({ decklist: first.decklist }), decks[0].battlefields); // the text list gives the same
+  assert.deepEqual(battlefieldsOf({ decklist: 'https://example.com/deck' }), []);
   assert.equal(decks[0].leader, 'Azir, Emperor of the Sands');
 });

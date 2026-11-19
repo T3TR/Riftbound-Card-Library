@@ -8,6 +8,7 @@
 // sectionStatus() reports sections that are over (or still short). Everything else
 // is a warning, so a deck in progress is never blocked.
 
+import { matchesSearch, parseSearch } from '../filters/searchQuery.js';
 import { printingCodes } from '../filters/printings.js';
 
 export const SECTIONS = [
@@ -76,8 +77,9 @@ export function isDeckCard(card) {
 
 /** Name search, limited to the legend's domains once a legend is chosen (`legend` null: no limit). */
 export function searchDeckCards(cards, query, legend) {
-  const q = String(query ?? '').trim().toLowerCase();
-  return cards.filter((c) => isDeckCard(c) && (!q || c._n.name.includes(q)) && fitsDomains(c, legend));
+  const q = parseSearch(query);
+  const any = q.words.length || q.phrases.length;
+  return cards.filter((c) => isDeckCard(c) && (!any || matchesSearch(c._n.name, q, { words: 'together' })) && fitsDomains(c, legend));
 }
 
 // --- Slot rules ------------------------------------------------------------------------

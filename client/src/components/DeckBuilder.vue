@@ -196,7 +196,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         <div class="combo-insert">
           <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
           <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
-            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Library › Groups › Combos).</p>
+            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
             <div v-for="s in combos" :key="s.id" class="combo-pick">
               <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
               <span class="combo-times">

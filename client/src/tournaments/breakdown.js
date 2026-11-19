@@ -55,7 +55,7 @@ export function legendTable(entries) {
  * Per domain, the cards the most decks run: { Fury: [{ card, decks, copies, avg }], ... }.
  * `decks` are /api/tournaments/decklists rows; only those of the entries count.
  */
-export function topCards(entries, decks, cardIdx, limit = 5) {
+export function topCards(entries, decks, cardIdx, limit = 10) {
   const wanted = new Set(entries.map((e) => `${e.tid}#${e.standing}`));
   const used = decks.filter((d) => wanted.has(`${d.tid}#${d.standing}`));
   const tally = Object.fromEntries(DOMAINS.map((d) => [d, new Map()]));
@@ -81,3 +81,57 @@ export function topCards(entries, decks, cardIdx, limit = 5) {
   }
   return { byDomain: out, deckCount: used.length };
 }
+
+/**
+ * One legend's decks in the period (the Meta Breakdown's legend popup):
+ * { decks, sections: [{ domain, cards: [{ card, decks, share, copies, mode, spread }] }], battlefields: [{ name, card, decks, share }] }.
+ * A section per legend domain (plus Colorless when those decks run any), each with the
+ * cards the most of its decks run (champion and main deck), `mode` being the most common
+ * copy count and `spread` every count's share ([{ copies, share }], most first).
+ */
+export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, battlefieldLimit = 4 } = {}) {
+  const wanted = new Set(entries.filter((e) => e.leader === leader).map((e) => `${e.tid}#${e.standing}`));
+  const used = decks.filter((d) => d.leader === leader && wanted.has(`${d.tid}#${d.standing}`));
+  const n = used.length;
+  const legendDomains = [...new Set(entries.find((e) => e.leader === leader)?.domains ?? [])];
+  const byCard = new Map();
+  const fields = new Map();
+  for (const deck of used) {
+    for (const [name, copies] of Object.entries(deck.cards)) {
+      const card = cardIdx.get(printingKey(name));
+      if (!card) continue;
+      const t = byCard.get(card.id) ?? { card, decks: 0, copies: 0, counts: new Map() };
+      t.decks++;
+      t.copies += copies;
+      t.counts.set(copies, (t.counts.get(copies) ?? 0) + 1);
+      byCard.set(card.id, t);
+    }
+    for (const name of new Set(deck.battlefields ?? [])) {
+      const key = printingKey(name);
+      const f = fields.get(key) ?? { name, card: cardIdx.get(key) ?? null, decks: 0 };
+      f.decks++;
+      fields.set(key, f);
+    }
+  }
+  const finish = (t) => {
+    const spread = [...t.counts.entries()].map(([copies, k]) => ({ copies, decks: k, share: k / t.decks })).sort((a, b) => b.decks - a.decks || b.copies - a.copies);
+    return { card: t.card, decks: t.decks, share: n ? t.decks / n : 0, copies: t.copies, mode: spread[0]?.copies ?? 0, spread };
+  };
+  const rank = (a, b) => b.decks - a.decks || b.copies - a.copies || a.card.name.localeCompare(b.card.name);
+  const all = [...byCard.values()];
+  const inDomain = (d) => all.filter((t) => (d === 'Colorless' ? !t.card._n.domains.some((x) => x !== 'Colorless') : t.card._n.domains.includes(d)));
+  const domainsShown = [...DOMAINS.filter((d) => legendDomains.includes(d)), ...(inDomain('Colorless').length ? ['Colorless'] : [])];
+  return {
+    decks: n,
+    sections: domainsShown.map((domain) => ({ domain, cards: inDomain(domain).sort(rank).slice(0, limit).map(finish) })),
+    battlefields: [...fields.values()]
+      .sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name))
+      .slice(0, battlefieldLimit)
+      .map((f) => ({ ...f, share: n ? f.decks / n : 0 })),
+  };
+}
+
+/** "90% of decks ×3". */
+export const shareLabel = (c) => `${Math.round(c.share * 100)}% of decks ×${c.mode}`;
+/** "×3 in 80% · ×2 in 10%" (of the decks that run it). */
+export const spreadLabel = (c) => c.spread.map((s) => `×${s.copies} in ${Math.round(s.share * 100)}%`).join(' · ');

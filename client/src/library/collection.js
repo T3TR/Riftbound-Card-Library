@@ -6,6 +6,7 @@
 // already there adds to its quantity. Any number of cards, any quantity of each.
 // Pets are favourite cards from the collection, in the order the user arranges them.
 
+import { matchesSearch } from '../filters/searchQuery.js';
 import domainFilter from '../filters/domain.js';
 import setFilter from '../filters/set.js';
 
@@ -141,7 +142,7 @@ export function filterCollection(c, lookup, f = defaultFilters()) {
   c.entries.forEach((entry, order) => {
     const card = lookup.get(entry.id);
     if (!card) return;
-    if (q && !card._n.name.includes(q)) return;
+    if (q && !matchesSearch(card._n.name, q, { words: 'together' })) return;
     if (f.domain?.values?.length && !domainFilter.test(card, f.domain)) return;
     if (f.set?.values?.length && !setFilter.test(card, f.set)) return;
     if (f.printing?.values?.length && !printingKinds(card).some((k) => f.printing.values.includes(k))) return;

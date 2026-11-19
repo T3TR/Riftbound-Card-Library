@@ -128,6 +128,25 @@ export function listRows(cache) {
 }
 
 const PLAYED = /^(champion|main|mainboard|main deck|deck|cards?)$/i; // what counts as "played" for the meta breakdown
+const BATTLEFIELDS = /^battlefields?$/i;
+
+/** A deck's battlefield names, from deckObj, else the text list. */
+export function battlefieldsOf({ deckObj, decklist } = {}) {
+  if (deckObj && typeof deckObj === 'object') {
+    const key = Object.keys(deckObj).find((k) => BATTLEFIELDS.test(k));
+    if (key && deckObj[key] && typeof deckObj[key] === 'object') return Object.keys(deckObj[key]).map((n) => n.trim()).filter(Boolean);
+  }
+  if (typeof decklist !== 'string' || /^https?:\/\//.test(decklist.trim())) return [];
+  const out = [];
+  let section = '';
+  for (const raw of decklist.replace(/\\'/g, "'").split(/\r?\n|\\n/)) {
+    const line = raw.trim();
+    const head = line.match(/^~~\s*(.+?)\s*~~$/);
+    if (head) section = head[1];
+    else if (line && BATTLEFIELDS.test(section)) out.push(line.replace(/^\d+\s*x?\s+/i, ''));
+  }
+  return out;
+}
 
 /**
  * The cards a deck plays: its champion and main deck, { "Card Name": copies },
@@ -164,7 +183,7 @@ export function playedCards({ deckObj, decklist } = {}) {
 
 /**
  * Every published top-8 deck (top cut, if smaller) for the meta breakdown, compact:
- * [{ tid, standing, leader, cards: { name: copies } }].
+ * [{ tid, standing, leader, cards: { name: copies }, battlefields: [names] }].
  */
 export function metaDecks(cache) {
   const out = [];
@@ -173,7 +192,7 @@ export function metaDecks(cache) {
     for (const s of t.top.slice(0, cut)) {
       if (!s.leader || !(s.deckObj || s.decklist)) continue;
       const cards = playedCards(s);
-      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards });
+      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards, battlefields: battlefieldsOf(s) });
     }
   }
   return out;

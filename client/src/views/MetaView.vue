@@ -1,5 +1,5 @@
 <script setup>
-// Meta Analysis (#/meta/<page>): Tournaments (the default) and Breakdown.
+// #/meta/<page>: Tournaments (the default) and Meta Breakdown, each a top-level side nav entry.
 import { computed, defineAsyncComponent } from 'vue';
 import { router } from '../tabs/router.js';
 

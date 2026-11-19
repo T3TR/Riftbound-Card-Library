@@ -1,8 +1,9 @@
 <script setup>
 // The Meta Breakdown page (#/meta/breakdown): who made top 8 in a period (1 month,
 // 6 months, all time). From the top: a bar chart of the domains among those legends,
-// the legends by top-8 appearances, then for each domain the 5 cards most of their
-// decks run (champion and main deck). Click a card for its details.
+// the legends by top-8 appearances (click one for its most played cards and
+// battlefields), then for each domain the 10 cards most of their decks run (champion
+// and main deck), in a row that scrolls sideways. Click a card for its details.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
@@ -13,6 +14,7 @@ import DomainChart from '../components/DomainChart.vue';
 import DeckTile from '../components/DeckTile.vue';
 import GlyphIcon from '../components/GlyphIcon.vue';
 import LegendLabel from '../components/LegendLabel.vue';
+import LegendBreakdownModal from '../components/LegendBreakdownModal.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
@@ -40,7 +42,7 @@ const cards = computed(() => topCards(entries.value, state.value.decks, cardsByN
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
 const percent = (x) => `${(x * 100).toFixed(1)}%`;
 const avg = (x) => (Math.round(x * 10) / 10).toString();
-const searchHref = (leader) => `?${new URLSearchParams({ q: leader, ...(range.value === DEFAULT_RANGE ? {} : { range: range.value }) })}#/meta/tournaments`;
+const legendOpen = ref(null); // the leader whose popup is open
 
 const selected = ref(null);
 </script>
@@ -76,6 +78,7 @@ const selected = ref(null);
 
       <section class="breakdown-panel">
         <h2>Legends in the top 8</h2>
+        <p class="deck-note">Click a legend for its most played cards and battlefields.</p>
         <table class="breakdown-table">
           <thead>
             <tr>
@@ -88,9 +91,9 @@ const selected = ref(null);
           <tbody>
             <tr v-for="r in table" :key="r.leader">
               <th scope="row">
-                <a :href="searchHref(r.leader)" class="breakdown-legend" title="Show this legend's tournaments">
+                <button type="button" class="breakdown-legend" :title="`${r.leader}: most played cards and battlefields`" @click="legendOpen = r.leader">
                   <LegendLabel :leader="r.leader" :index="legends" />
-                </a>
+                </button>
               </th>
               <td class="num">{{ r.count }}</td>
               <td class="num">{{ r.wins }}</td>
@@ -119,5 +122,15 @@ const selected = ref(null);
       </section>
     </template>
   </main>
+  <LegendBreakdownModal
+    v-if="legendOpen"
+    :leader="legendOpen"
+    :entries="entries"
+    :decks="state.decks"
+    :card-index="cardsByName"
+    :legend-index="legends"
+    :range-label="rangeLabel"
+    @close="legendOpen = null"
+  />
   <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
 </template>

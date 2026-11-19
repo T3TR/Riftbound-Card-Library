@@ -85,7 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             type="button"
             class="deck-button"
             :disabled="!deck.sections || adding"
-            :title="deck.sections ? 'Save a copy in your Library decks' : 'Only a link was published, so there are no cards to copy'"
+            :title="deck.sections ? 'Save a copy in your decks' : 'Only a link was published, so there are no cards to copy'"
             @click="addToDecks"
           >
             {{ adding ? 'Adding…' : 'Add to decks' }}

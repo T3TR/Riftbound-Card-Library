@@ -40,7 +40,7 @@ describe('tab router', () => {
   });
 });
 
-describe('Meta Analysis routes', () => {
+describe('Tournaments and Meta Breakdown routes', () => {
   it('opens Tournaments at #/meta/tournaments, and the old #/tournaments still works', () => {
     expect([tabFromHash('#/meta/tournaments'), subFromHash('#/meta/tournaments')]).toEqual(['meta', 'tournaments']);
     expect([tabFromHash('#/tournaments'), subFromHash('#/tournaments')]).toEqual(['meta', 'tournaments']);
@@ -50,7 +50,7 @@ describe('Meta Analysis routes', () => {
     expect(redirectHash('#/cards')).toBe('#/cards');
   });
   it('keeps Card Gallery first (the default page)', () => {
-    expect(TABS.map((t) => t.label)).toEqual(['Card Gallery', 'Library', 'Collection', 'Meta Analysis']);
+    expect(TABS.map((t) => t.id)).toEqual(['cards', 'library', 'collection', 'meta']);
     expect(DEFAULT_TAB).toBe('cards');
   });
 });
