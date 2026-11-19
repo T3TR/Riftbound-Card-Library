@@ -92,6 +92,15 @@ Notes on the data:
 
 Example output is in `samples/riot-scraper/`.
 
+### Corrections to Riot's data
+
+Riot's gallery feed has mistakes in the Radiance (RAD) set: 15 cards carry another domain's colour (Clocktower
+Guardian as Fury instead of Mind, Disposal Expert as Fury instead of Chaos, The Good Stuff as Body instead of Chaos,
+...) and 11 have no domain and no card type at all; 2 more have no type. `shared/card-corrections.json` lists the
+right values, each checked against the printed card (the name banner's colour and the type line), and every sync
+applies them to every printing of the card, by name and set, before the indexes are built. The sync log says when
+Riot's own data already matches a correction, so that entry can be removed, and names any entry that matches no card.
+
 ## Performance notes
 
 - The server serialises and compresses each API response once (at start-up and after a sync), sends Brotli or

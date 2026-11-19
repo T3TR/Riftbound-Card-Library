@@ -1,0 +1,344 @@
+{
+  "note": "Fixes for mistakes in Riot's card gallery feed, applied by every sync to every printing of the card (matched by name, like legality.json). Riot's Radiance (RAD) data gives some cards another domain's colour or none at all (and a few no card type); each entry was checked against the printed card (the name banner's colour and the type line). 'riot' is what Riot's feed said when the fix was added: the sync log says when Riot's own data matches the fix, so that entry can be removed.",
+  "checked": "2026-11-19",
+  "cards": [
+    {
+      "set": "RAD",
+      "name": "Scorched Earth",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Fury"
+      ],
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Antagonistic Apparatus",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Fury"
+      ],
+      "type": "Unit",
+      "tags": [
+        "Bandle City",
+        "Yordle",
+        "Mech"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Runeblade Anvil",
+      "riot": {
+        "domain": [
+          "Chaos"
+        ]
+      },
+      "domain": [
+        "Fury"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Coalesced Energy",
+      "riot": {
+        "domain": [
+          "Mind"
+        ]
+      },
+      "domain": [
+        "Fury"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Detonation Amplifier",
+      "riot": {
+        "domain": [
+          "Chaos"
+        ]
+      },
+      "domain": [
+        "Fury"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Whirling Twirligig",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Fury"
+      ],
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Entrenched Boar",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Calm"
+      ],
+      "type": "Unit",
+      "tags": [
+        "Freljord"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Hush",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Calm"
+      ],
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Fanfare",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Mind"
+      ],
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Industrious Mechsmith",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Mind"
+      ],
+      "type": "Unit",
+      "tags": [
+        "Zaun"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Supernova",
+      "riot": {
+        "domain": [
+          "Order"
+        ]
+      },
+      "domain": [
+        "Mind"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Gravity Field",
+      "riot": {
+        "domain": [
+          "Calm"
+        ]
+      },
+      "domain": [
+        "Mind"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Clocktower Guardian",
+      "riot": {
+        "domain": [
+          "Fury"
+        ]
+      },
+      "domain": [
+        "Mind"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Nazuman Ntofo",
+      "riot": {
+        "domain": [
+          "Order"
+        ]
+      },
+      "domain": [
+        "Body"
+      ],
+      "tags": [
+        "Equipment"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Pillaged Armory",
+      "riot": {
+        "domain": [
+          "Calm"
+        ]
+      },
+      "domain": [
+        "Body"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Elnuk Herd",
+      "riot": {
+        "domain": [
+          "Fury"
+        ]
+      },
+      "domain": [
+        "Body"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Disposal Expert",
+      "riot": {
+        "domain": [
+          "Fury"
+        ]
+      },
+      "domain": [
+        "Chaos"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Demon Shade",
+      "riot": {
+        "domain": [
+          "Fury"
+        ]
+      },
+      "domain": [
+        "Chaos"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Pitiless Stalker",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Chaos"
+      ],
+      "type": "Unit",
+      "tags": [
+        "Shadow Isles",
+        "Cat"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "The Good Stuff",
+      "riot": {
+        "domain": [
+          "Body"
+        ]
+      },
+      "domain": [
+        "Chaos"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Bushwhack Trap",
+      "riot": {
+        "domain": [
+          "Fury"
+        ]
+      },
+      "domain": [
+        "Chaos"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Mechanical Bandit",
+      "riot": {
+        "domain": [
+          "Fury"
+        ]
+      },
+      "domain": [
+        "Chaos"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "One-Two Punch",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Order"
+      ],
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Protector's Shield",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Order"
+      ],
+      "type": "Gear",
+      "tags": [
+        "Equipment"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Burn Away",
+      "riot": {
+        "domain": [
+          "Body"
+        ]
+      },
+      "domain": [
+        "Order"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Raucous Anthem",
+      "riot": {
+        "domain": []
+      },
+      "domain": [
+        "Order"
+      ],
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Hunker Down",
+      "riot": {
+        "type": null
+      },
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Rousing Display",
+      "riot": {
+        "type": null
+      },
+      "type": "Spell"
+    }
+  ]
+}

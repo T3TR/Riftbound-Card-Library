@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LEGALITY_PATH = path.resolve(__dirname, '../../shared/legality.json');
+const CORRECTIONS_PATH = path.resolve(__dirname, '../../shared/card-corrections.json');
 
 export const DOMAIN_ORDER = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
 export const TYPE_ORDER = ['Unit', 'Spell', 'Gear', 'Legend', 'Battlefield', 'Rune'];
@@ -84,4 +85,62 @@ export function applyLegality(cards, legality = loadLegality()) {
     card.bans = bans.map((b) => ({ ...b }));
   }
   return (legality?.bans ?? []).filter((b) => !used.has(cardNameKey(b.match ?? b.name))).map((b) => b.name);
+}
+
+// --- Corrections to Riot's data (shared/card-corrections.json) ---------------------------------
+
+export function loadCorrections(file = CORRECTIONS_PATH) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+const sameList = (a = [], b = []) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * Fix the fields Riot's feed gets wrong, on every printing of each listed card (matched
+ * by name, and by set when the entry names one): `domain`, and `type`, `supertype` and
+ * `tags` where given. Returns { printings, unmatched: [names], riotFixed: [names] }:
+ * how many printings changed, entries that matched no card, and entries where Riot's
+ * own data already says the same (so the entry can be removed).
+ */
+export function applyCorrections(cards, corrections = loadCorrections()) {
+  const byKey = new Map((corrections?.cards ?? []).map((e) => [cardNameKey(e.name), e]));
+  const matched = new Set();
+  const differs = new Set();
+  let printings = 0;
+  for (const card of cards) {
+    const e = byKey.get(cardNameKey(card.name));
+    if (!e || (e.set && card.set?.set_id !== e.set)) continue;
+    matched.add(e);
+    const cls = (card.classification ??= {});
+    let changed = false;
+    if (e.domain && !sameList(cls.domain, e.domain)) {
+      cls.domain = [...e.domain];
+      changed = true;
+    }
+    for (const field of ['type', 'supertype']) {
+      if (e[field] !== undefined && cls[field] !== e[field]) {
+        cls[field] = e[field];
+        changed = true;
+      }
+    }
+    if (e.tags && !sameList(card.tags, e.tags) && !(card.tags?.length)) {
+      card.tags = [...e.tags]; // only fills in missing tags
+      changed = true;
+    }
+    if (changed) {
+      printings++;
+      differs.add(e);
+    }
+  }
+  const entries = corrections?.cards ?? [];
+  return {
+    printings,
+    unmatched: entries.filter((e) => !matched.has(e)).map((e) => e.name),
+    riotFixed: entries.filter((e) => matched.has(e) && !differs.has(e)).map((e) => e.name),
+  };
 }

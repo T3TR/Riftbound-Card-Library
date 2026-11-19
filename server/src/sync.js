@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as riot from './sources/riot-scraper.js';
 import * as riftcodex from './sources/riftcodex.js';
-import { applyLegality, loadLegality } from './catalog.js';
+import { applyCorrections, applyLegality, buildIndexes, loadCorrections, loadLegality } from './catalog.js';
 
 const SOURCES = { riot, riftcodex };
 export const CARD_SOURCE = process.env.CARD_SOURCE?.trim().toLowerCase() || 'riot';
@@ -38,8 +38,16 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
   const impl = SOURCES[source];
   if (!impl) throw new Error(`Unknown CARD_SOURCE "${source}" (expected: ${Object.keys(SOURCES).join(', ')})`);
 
-  const { cards, sets, indexes, source: info } = await impl.fetchCatalog({ log });
+  const { cards, sets, indexes: sourceIndexes, source: info } = await impl.fetchCatalog({ log });
   if (!cards?.length) throw new Error('The card source returned no cards; existing data was kept');
+
+  // Fixes for Riot's mistakes (shared/card-corrections.json), before anything reads the domains
+  const corrections = loadCorrections();
+  const fixed = applyCorrections(cards, corrections);
+  log(`Corrections: ${corrections?.cards?.length ?? 0} cards in shared/card-corrections.json (checked ${corrections?.checked ?? '?'}), ${fixed.printings} printings fixed`);
+  if (fixed.riotFixed.length) log(`  Riot's data now matches these (their corrections can be removed): ${fixed.riotFixed.join(', ')}`);
+  if (fixed.unmatched.length) log(`  Corrections that match no card: ${fixed.unmatched.join(', ')}`);
+  const indexes = fixed.printings ? buildIndexes(cards) : sourceIndexes;
 
   // Ban list (shared/legality.json): applied to every printing by card name.
   const legality = loadLegality();
@@ -56,6 +64,7 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
     sourceOrigin: info?.origin ?? 'live',
     syncedAt: new Date().toISOString(),
     legalityChecked: legality?.checked ?? null,
+    correctionsChecked: corrections?.checked ?? null,
     cardCount: cards.length,
     setCount: sets.length,
   };
