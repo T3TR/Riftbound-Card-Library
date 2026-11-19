@@ -4,6 +4,7 @@
 // created in the side nav, and the open one's name and ☰ menu sit in the display
 // (ItemHeader). Combos and synergies share the groups store; the stored type
 // ("combo" / "synergy") decides which list a group is in.
+import DeckOwned from '../components/DeckOwned.vue';
 import { computed, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, pendingRename, groupStore } from '../stores/library.js';
@@ -65,7 +66,9 @@ const label = computed(() => ({ decks: 'Decks', combos: 'Combos', synergies: 'Sy
       </p>
     </div>
     <DeckBuilder v-else-if="isDeck" :key="item.id" :lookup="lookup">
-      <template #header><ItemHeader kind="decks" :lookup="lookup" /></template>
+      <template #header>
+        <ItemHeader kind="decks" :lookup="lookup"><DeckOwned :deck="item" :lookup="lookup" /></ItemHeader>
+      </template>
     </DeckBuilder>
     <GroupBuilder v-else :key="item.id" :lookup="lookup">
       <template #header><ItemHeader :kind="kind" :lookup="lookup" /></template>

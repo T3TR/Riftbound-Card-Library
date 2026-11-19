@@ -1,6 +1,6 @@
 <script setup>
-// How much of a deck your collection covers, for the deck builder's side list: "21 / 56
-// owned" (legend, champion, battlefields, runes and main deck) and the sideboard's own
+// How much of a deck your collection covers, in the deck's header next to its ☰ menu: "21 / 56
+// owned" (legend, champion, battlefields, runes and main deck), with the sideboard's own
 // count. It only reads the collection: decks never add to it.
 import { computed } from 'vue';
 import { collectionStore } from '../stores/collection.js';

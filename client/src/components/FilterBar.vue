@@ -131,6 +131,7 @@ function onKey(e) {
     @keydown="onKey"
   >
     <div class="container filter-bar-row">
+      <h1 class="item-title gallery-title">Card Gallery</h1>
       <div class="bar-search">
         <input
           :value="values.text.query"

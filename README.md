@@ -54,7 +54,7 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 
 ### Card Gallery
 
-- Every card, one tile per card (×N printings), with price badges. Optionally add alternate art, overnumbered and
+- Titled **Card Gallery** in the filter bar. Every card, one tile per card (×N printings), with price badges. Optionally add alternate art, overnumbered and
   signature printings as their own tiles.
 - Search names, or names and text. Words can appear anywhere; text in **"double quotes"** must appear exactly, e.g.
   `stun "a unit"`.
@@ -64,13 +64,15 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 
 ### Decks
 
-- Each deck has a legend, a champion, 3 battlefields, 12 runes, a 39-card main deck and a 10-card sideboard. There's
-  an energy curve by domain, and price totals.
-- Add cards by search (name, limited to the legend's domains), click or drag and drop. Rules are checked as you go:
-  copies, domains, the champion matching the legend, signature cards, bans.
-- Hover a card for a larger image. **+ Add combo** inserts a saved combo. The side list shows the deck as text, with
-  its price and how much you own ("21 / 56 owned").
-- Copy list, rename and delete are in the ☰ menu. Changes save automatically.
+- The top row: the deck's name, its ☰ menu (copy list, rename, delete), how much you own ("20 / 56 owned"), then
+  Saved and **+ Add combo**. Changes save automatically, and the side nav lists decks newest saved first.
+- A legend, a champion (shown large), 12 runes, 3 battlefields, a 39-card main deck and a 10-card sideboard.
+  The energy curve shows cards by cost and domain, with the deck's **power costs** below it (e.g. 8 Calm, 5 Chaos,
+  3 Calm / Chaos for two-domain cards).
+- The card search (by name, limited to the legend's domains) shows every match: **×1 ×2 ×3** add copies, **SB** adds
+  to the sideboard, or drag a card in; click a card for its details. Hover any card for a larger image.
+- Rules are checked as you go (copies, domains, champion and legend, signature cards, bans). The side list shows the
+  deck as text with its price.
 
 ### Card Groups (Combos, Synergies)
 
@@ -84,7 +86,7 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 - Totals: cards, printings, and value on TCGplayer and Cardmarket.
 - **Showcase** of your most valuable printings (choose domains, how many, which market), and **Pet cards**, your
   favourites, which you drag in and reorder.
-- Search your collection, or **Add** any printing by name. Filter by domain, minimum price, minimum quantity, set and
+- Search your collection, or **Add** any printing by name: click a card to add a copy. Filter by domain, minimum price, minimum quantity, set and
   printing. Sort by date added, name, price or quantity.
 - − / + change quantities; × removes a card. Decks never add to the collection.
 

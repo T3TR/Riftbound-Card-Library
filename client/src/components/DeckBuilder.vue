@@ -9,7 +9,6 @@
 // cutting easy; an over-full section gets a red flag, and the summary at the top lists
 // it with the rule warnings (short sections are listed there too, muted). Beside the
 // legend and champion, the energy curve of the main deck and champion.
-import DeckOwned from './DeckOwned.vue';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
@@ -18,6 +17,7 @@ import {
   LABEL,
   LIMIT,
   addCard,
+  addCopies,
   deckList,
   deckTotals,
   deckWarnings,
@@ -61,8 +61,14 @@ const apply = (r) => (r.error ? say(r.error) : update(r.deck));
 
 // --- adding by click ----------------------------------------------------------------------
 const add = (card, sideboard = false) => apply(addCard(deck.value, card, props.lookup, { sideboard }));
+// ×1 ×2 ×3: that many copies where clicks would send them, stopping at the first the rules refuse
+function addMany(card, n) {
+  const r = addCopies(deck.value, card, n, props.lookup);
+  if (r.added) update(r.deck);
+  if (r.error) say(r.added ? `Added ${r.added} × ${card.name}. ${r.error}` : r.error);
+}
 const searchHint = computed(
-  () => `${legend.value ? `${legend.value._n.domains.join(' and ')} cards, from your legend. ` : ''}Click or drag to add · Shift+click or SB for the sideboard.`,
+  () => `${legend.value ? `${legend.value._n.domains.join(' and ')} cards, from your legend. ` : ''}×1 ×2 ×3 add copies, SB adds to the sideboard, or drag a card in. Click a card for its details.`,
 );
 
 // --- sections --------------------------------------------------------------------------------
@@ -177,37 +183,40 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
 </script>
 
 <template>
-  <div v-if="deck" class="deck-layout">
+  <div v-if="deck" class="deck-builder">
+  <!-- Top row: name, ☰, owned (the header slot), then Saved and + Add combo at the far right -->
+  <div class="deck-board-bar deck-head">
+    <slot name="header" />
+    <div class="combo-insert">
+      <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
+      <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
+        <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
+        <div v-for="s in combos" :key="s.id" class="combo-pick">
+          <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
+          <span class="combo-times">
+            <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addCombo(s.id, n)">×{{ n }}</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-layout">
     <CardSearch
       :cards="cards"
       :limit-to="legend"
       :hint="searchHint"
       alt-label="SB"
       :message="message"
+      times
       @add="add($event)"
       @alt="add($event, true)"
+      @add-many="addMany"
       @details="openDetail($event)"
       @remove="removeDragged"
     />
 
     <!-- Deck -->
     <section class="deck-board" aria-label="Deck">
-      <div class="deck-board-bar">
-        <slot name="header" />
-        <div class="combo-insert">
-          <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
-          <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
-            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
-            <div v-for="s in combos" :key="s.id" class="combo-pick">
-              <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
-              <span class="combo-times">
-                <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addCombo(s.id, n)">×{{ n }}</button>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Problems first: sections over their size and rule warnings in red, short sections muted -->
       <div v-if="problems.length || shorts.length" class="deck-summary">
         <ul v-if="problems.length" class="deck-warnings">
@@ -337,8 +346,6 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
 
     <!-- Text list with totals -->
     <aside class="deck-list" aria-label="Deck list">
-      <!-- How much of it you own (read-only: decks never add to the collection) -->
-      <DeckOwned v-if="deck" :deck="deck" :lookup="lookup" />
       <div v-if="pricesOn && totals" class="deck-totals">
         <div class="deck-total">
           <img src="/brand/tcgplayer.png" alt="" width="18" height="18" />
@@ -374,5 +381,6 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
       @select="choosePrinting"
       @close="detail = null"
     />
+  </div>
   </div>
 </template>

@@ -147,6 +147,22 @@ export function addCard(deck, card, lookup, options) {
   return { ...r, section };
 }
 
+/**
+ * Add `n` copies where clicks would send them, one after another (the deck builder's ×1 ×2 ×3).
+ * Stops at the first copy the rules refuse: { deck, added, error? }.
+ */
+export function addCopies(deck, card, n, lookup, options) {
+  let current = deck;
+  let added = 0;
+  for (let i = 0; i < n; i++) {
+    const r = addCard(current, card, lookup, options);
+    if (r.error) return { deck: current, added, error: r.error };
+    current = r.deck;
+    added++;
+  }
+  return { deck: current, added };
+}
+
 /** Remove one copy of an id from a section (for battlefields, the one at `index` when given). */
 export function removeCard(deck, section, id, index) {
   if (SINGLE.has(section)) return deck[section] === id ? { ...deck, [section]: null } : deck;

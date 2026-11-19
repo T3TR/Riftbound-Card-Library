@@ -297,7 +297,7 @@ const selected = ref(null);
           </div>
         </template>
       </div>
-      <p v-if="mode === 'add'" class="deck-hint">Any printing: click + to add a copy (click again for more). The number shows how many you own.</p>
+      <p v-if="mode === 'add'" class="deck-hint">Any printing: click a card to add a copy (click again for more). The number shows how many you own.</p>
     </div>
 
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
@@ -306,10 +306,10 @@ const selected = ref(null);
     <div v-if="mode === 'add'" class="collection-grid" aria-label="Cards to add">
       <p v-if="filters.query.trim().length < 2" class="status">Type at least two letters of a card name.</p>
       <p v-else-if="!addResults.length" class="status">No cards match.</p>
-      <CardGrid v-else :cards="addVisible" :count-of="qty" :count-title="(c) => `${qty(c)} owned`" :add-button="false" @select="selected = $event">
+      <!-- Add mode: a click adds one copy -->
+      <CardGrid v-else :cards="addVisible" :count-of="qty" :count-title="(c) => `${qty(c)} owned`" :add-button="false" @select="addCopies($event)">
         <template #actions="{ card }">
           <span v-if="qty(card)" class="owned">{{ qty(card) }} owned</span>
-          <button type="button" class="tile-action add" :title="`Add ${card.name} to your collection`" @click="addCopies(card)">+ Add</button>
         </template>
       </CardGrid>
       <button v-if="addResults.length > addShown" type="button" class="deck-button more" @click="addShown += ADD_PAGE">Show more ({{ addResults.length - addShown }})</button>

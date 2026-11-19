@@ -22,3 +22,18 @@ describe('where cards can be added to the collection', () => {
     expect(src('components/AddToLibrary.vue')).toMatch(/v-if="collection && !decksOnly"/);
   });
 });
+
+describe('click-to-add and the deck search buttons', () => {
+  it('Add mode adds a copy when a card is clicked, with no Add button', () => {
+    const s = src('views/CollectionView.vue');
+    expect(s).toMatch(/:cards="addVisible"[\s\S]{0,200}?@select="addCopies\(\$event\)"/);
+    expect(s).not.toMatch(/\+ Add<\/button>/);
+  });
+  it('the deck builder search has SB and ×1 ×2 ×3, no details button, and no Show more', () => {
+    expect(src('components/DeckBuilder.vue')).toMatch(/<CardSearch[\s\S]*?\btimes\b[\s\S]*?@add-many="addMany"/);
+    const s = src('components/CardSearch.vue');
+    expect(s).toMatch(/v-for="n in 3"[^>]*@click="emit\('add-many', c, n\)"/);
+    expect(s).toMatch(/<button v-else[^>]*emit\('details', c\)/); // the "i" button only without `times`
+    expect(s).not.toMatch(/Show more/);
+  });
+});
