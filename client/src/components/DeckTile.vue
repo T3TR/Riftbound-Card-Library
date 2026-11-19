@@ -6,6 +6,7 @@
 import { imageSrcset, sizedImage } from '../images.js';
 import CardBadges from './CardBadges.vue';
 import { tilePrices } from '../prices.js';
+import { hoverPreview } from '../library/hoverPreview.js';
 
 defineProps({
   card: { type: Object, default: null },
@@ -13,15 +14,24 @@ defineProps({
   qty: { type: Number, default: 1 },
   label: { type: String, default: '' }, // accessible name for the main button
   prices: { type: Boolean, default: false }, // show the TCGplayer / Cardmarket badges
+  preview: { type: Boolean, default: false }, // hover for a larger image (the deck builder)
 });
 defineEmits(['open']);
+const at = (e) => ({ x: e.clientX, y: e.clientY });
 
 const WIDTHS = [160, 240, 360];
 const SIZES = '(max-width: 520px) 30vw, 130px';
 </script>
 
 <template>
-  <div class="deck-tile">
+  <div
+    class="deck-tile"
+    @mouseenter="preview && card && hoverPreview.enter(card, at($event))"
+    @mousemove="preview && hoverPreview.move(at($event))"
+    @mouseleave="preview && hoverPreview.leave()"
+    @mousedown="preview && hoverPreview.leave()"
+    @dragstart="preview && hoverPreview.leave()"
+  >
     <button type="button" class="deck-tile-card" :aria-label="label || card?.name || `Unknown card ${id}`" @click="$emit('open', $event)">
       <span class="card-img-wrap">
         <img

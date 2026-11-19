@@ -1,0 +1,30 @@
+<script setup>
+// The larger card image for the deck builder's hover preview (library/hoverPreview.js).
+// It never takes the pointer (pointer-events: none), so clicks and drag and drop work as usual.
+import { computed, ref, watch } from 'vue';
+import { hoverPreview, previewPosition, previewSize } from '../library/hoverPreview.js';
+import { sizedImage } from '../images.js';
+
+const s = hoverPreview.state;
+const size = computed(() => previewSize(s.card));
+const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
+const pos = computed(() => previewPosition({ x: s.x, y: s.y }, size.value, viewport.value));
+// Full-size image, the thumbnail if that fails
+const failed = ref(false);
+watch(() => s.card, () => {
+  failed.value = false;
+  viewport.value = { width: window.innerWidth, height: window.innerHeight };
+});
+const src = computed(() => (failed.value ? sizedImage(s.card?.media?.image_url, 240) : s.card?.media?.image_url));
+</script>
+
+<template>
+  <div
+    v-if="s.visible && s.card?.media?.image_url"
+    class="hover-preview"
+    :style="{ left: `${pos.left}px`, top: `${pos.top}px`, width: `${size.width}px`, height: `${size.height}px` }"
+    aria-hidden="true"
+  >
+    <img :src="src" alt="" @error="failed = true" />
+  </div>
+</template>

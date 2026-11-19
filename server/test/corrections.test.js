@@ -26,6 +26,8 @@ const riot = () => [
   card('rad-106-167', 'The Good Stuff', ['Body'], 'Gear'),
   card('rad-104-167', 'Pitiless Stalker', [], null),
   card('rad-034-167', 'Hunker Down', ['Calm'], null),
+  card('rad-001-167', 'Amateur Demolitionist', ['Chaos']), // a Fury card Riot lists as Chaos
+  card('rad-024-167', 'Blossoming Dreamroot', ['Chaos'], 'Gear'), // a Calm card Riot lists as Chaos
   card('sfd-004-221', 'Bushwhack', ['Fury'], 'Spell'), // a real Fury card with a similar name
   card('ogn-001-298', 'Blazing Scorcher', ['Fury']),
 ];
@@ -35,7 +37,8 @@ test('the cards Riot lists as Fury by mistake get their printed domain', () => {
   const cards = riot();
   assert.deepEqual(fury(cards), ['Clocktower Guardian', 'Elnuk Herd', 'Disposal Expert', 'Demon Shade', 'Bushwhack Trap', 'Mechanical Bandit', 'Bushwhack', 'Blazing Scorcher']);
   const r = applyCorrections(cards);
-  assert.deepEqual(fury(cards), ['Bushwhack', 'Blazing Scorcher']); // only the real Fury cards are left
+  assert.deepEqual(fury(cards), ['Amateur Demolitionist', 'Bushwhack', 'Blazing Scorcher']); // only the real Fury cards are left
+  assert.deepEqual(cards.find((c) => c.name === 'Blossoming Dreamroot').classification.domain, ['Calm']);
   const domainOf = Object.fromEntries(cards.map((c) => [c.name, c.classification.domain.join('+')]));
   assert.equal(domainOf['Clocktower Guardian'], 'Mind');
   assert.equal(domainOf['Elnuk Herd'], 'Body');
@@ -45,7 +48,7 @@ test('the cards Riot lists as Fury by mistake get their printed domain', () => {
   assert.equal(stalker.classification.type, 'Unit');
   assert.deepEqual(stalker.tags, ['Shadow Isles', 'Cat']);
   assert.equal(cards.find((c) => c.name === 'Hunker Down').classification.type, 'Spell');
-  assert.equal(r.printings, 9);
+  assert.equal(r.printings, 11);
   assert.ok(r.unmatched.includes('Raucous Anthem')); // not in this small sample
   // the indexes follow
   assert.ok(buildIndexes(cards)['card-types'].every(Boolean));
@@ -68,7 +71,7 @@ test('every printing of a corrected card is fixed, and a fix Riot has made itsel
 test('shared/card-corrections.json is well formed', () => {
   const c = loadCorrections();
   assert.match(c.checked, /^\d{4}-\d{2}-\d{2}$/);
-  assert.ok(c.cards.length >= 26);
+  assert.ok(c.cards.length >= 32);
   const names = new Set();
   for (const e of c.cards) {
     assert.ok(e.name && e.set && e.riot, JSON.stringify(e));

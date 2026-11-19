@@ -94,12 +94,21 @@ Example output is in `samples/riot-scraper/`.
 
 ### Corrections to Riot's data
 
-Riot's gallery feed has mistakes in the Radiance (RAD) set: 15 cards carry another domain's colour (Clocktower
-Guardian as Fury instead of Mind, Disposal Expert as Fury instead of Chaos, The Good Stuff as Body instead of Chaos,
-...) and 11 have no domain and no card type at all; 2 more have no type. `shared/card-corrections.json` lists the
-right values, each checked against the printed card (the name banner's colour and the type line), and every sync
-applies them to every printing of the card, by name and set, before the indexes are built. The sync log says when
-Riot's own data already matches a correction, so that entry can be removed, and names any entry that matches no card.
+Riot's gallery feed has mistakes in the Radiance (RAD) set: 19 cards carry another domain's colour (Amateur
+Demolitionist as Chaos instead of Fury, Clocktower Guardian as Fury instead of Mind, Disposal Expert as Fury instead of
+Chaos, The Good Stuff as Body instead of Chaos, ...) and 11 have no domain and no card type at all; 2 more have no type.
+`shared/card-corrections.json` lists the right values, each checked against the printed card, and every sync applies
+them to every printing of the card, by name and set, before the indexes are built. The sync log says when Riot's own
+data already matches a correction, so that entry can be removed, and names any entry that matches no card.
+
+**`npm run audit:domains`** checks every card again (read-only), from two independent sources:
+- the card image: the colour of the name banner's left end (red Fury, green Calm, blue Mind, orange Body, purple Chaos,
+  yellow Order, grey Colorless), for every unit, spell and gear with the usual frame (legends, battlefields, runes,
+  tokens and showcase printings are skipped);
+- Riftcodex, the old card source, for the sets it has (everything but Radiance), by set, number and name.
+
+It lists every disagreement and exits with 1 if there are any. `--set RAD` checks one set, `--no-riftcodex` skips
+Riftcodex, and `--cards file.json` checks another copy of the data. Run it after a sync that brings new cards.
 
 ## Performance notes
 
@@ -182,6 +191,9 @@ starting with the legend), Rename, Change type (groups) and Delete (asks first).
   owned" (legend, champion, battlefields, runes and main deck), and the sideboard's own count. A card counts with any
   printing, at most as many copies as the deck needs; the sideboard gets what the deck doesn't use. It only reads the
   collection.
+- **Hover preview:** resting the pointer on any card (the deck, the search results) for a moment shows a larger image
+  next to it, kept inside the window; it hides when the pointer leaves or a drag starts, and never gets in the way of
+  clicks or drag and drop.
 - Click a card in the deck to open its details; choosing another printing there (alternate art, overnumbered,
   signature) swaps it in the deck, and the prices follow. Deck images don't show prices.
 - The text list shows the quantity of each card per section, with the deck's total TCGplayer and Cardmarket price at

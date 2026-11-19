@@ -231,6 +231,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
               <div class="deck-slots">
                 <DeckTile
+                preview
                   v-if="deck[section]"
                   :card="lookup.get(deck[section])"
                   :id="deck[section]"
@@ -267,6 +268,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
             </h3>
             <div class="deck-slots">
               <DeckTile
+                preview
                 v-for="(t, i) in tiles(section)"
                 :key="section === 'runes' ? t.id : `${t.id}-${i}`"
                 :card="lookup.get(t.id)"
@@ -311,6 +313,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
         </h3>
         <div class="deck-slots grid">
           <DeckTile
+                preview
             v-for="(t, i) in tiles(section)"
             :key="t.id"
             :card="lookup.get(t.id)"

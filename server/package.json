@@ -8,6 +8,7 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "sync": "node src/sync.js",
+    "audit:domains": "node src/audit-domains.js",
     "glyphs:refresh": "node src/glyphs.js",
     "test": "node --test"
   },

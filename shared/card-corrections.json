@@ -1,7 +1,43 @@
 {
-  "note": "Fixes for mistakes in Riot's card gallery feed, applied by every sync to every printing of the card (matched by name, like legality.json). Riot's Radiance (RAD) data gives some cards another domain's colour or none at all (and a few no card type); each entry was checked against the printed card (the name banner's colour and the type line). 'riot' is what Riot's feed said when the fix was added: the sync log says when Riot's own data matches the fix, so that entry can be removed.",
+  "note": "Fixes for mistakes in Riot's card gallery feed, applied by every sync to every printing of the card (matched by name, like legality.json). Riot's Radiance (RAD) data gives some cards another domain's colour or none at all (and a few no card type); each entry was checked against the printed card (the name banner's colour and the type line). `npm run audit:domains` re-checks every card's banner colour and compares the older sets with Riftcodex. 'riot' is what Riot's feed said when the fix was added: the sync log says when Riot's own data matches the fix, so that entry can be removed.",
   "checked": "2026-11-19",
   "cards": [
+    {
+      "set": "RAD",
+      "name": "Brawl",
+      "riot": {
+        "domain": [
+          "Chaos"
+        ]
+      },
+      "domain": [
+        "Fury"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Bilgewater Tracker",
+      "riot": {
+        "domain": [
+          "Body"
+        ]
+      },
+      "domain": [
+        "Fury"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Amateur Demolitionist",
+      "riot": {
+        "domain": [
+          "Chaos"
+        ]
+      },
+      "domain": [
+        "Fury"
+      ]
+    },
     {
       "set": "RAD",
       "name": "Scorched Earth",
@@ -39,6 +75,18 @@
       },
       "domain": [
         "Fury"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Blossoming Dreamroot",
+      "riot": {
+        "domain": [
+          "Chaos"
+        ]
+      },
+      "domain": [
+        "Calm"
       ]
     },
     {

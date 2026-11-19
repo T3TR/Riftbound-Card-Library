@@ -1,4 +1,5 @@
 <script setup>
+import HoverPreview from './components/HoverPreview.vue';
 import { onBeforeUnmount, onMounted } from 'vue';
 import { cardStore } from './stores/cards.js';
 import { glyphStore } from './stores/glyphs.js';
@@ -47,4 +48,5 @@ onBeforeUnmount(() => {
     :syncing="state.syncing"
     @sync="cardStore.syncNow"
   />
+  <HoverPreview />
 </template>
