@@ -16,6 +16,7 @@ defineProps({
   label: { type: String, default: '' }, // accessible name for the main button
   prices: { type: Boolean, default: false }, // show the TCGplayer / Cardmarket badges
   preview: { type: Boolean, default: false }, // hover for a larger image (the deck builder)
+  legality: { type: Boolean, default: true }, // the BANNED badge
 });
 defineEmits(['open']);
 const at = (e) => ({ x: e.clientX, y: e.clientY });
@@ -53,7 +54,7 @@ const SIZES = '(max-width: 520px) 30vw, 130px';
           height="1039"
         />
         <span v-else class="card-img deck-unknown">Unknown card<br /><small>{{ id }}</small></span>
-        <CardBadges v-if="card" :card="card" :count="qty" :count-title="`${qty} copies`" />
+        <CardBadges v-if="card" :card="card" :count="qty" :count-title="`${qty} copies`" :legality="legality" />
       </span>
     </button>
     <PriceLinks v-if="prices && card?.price" :card="card" />

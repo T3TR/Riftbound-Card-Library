@@ -9,7 +9,7 @@
 // cutting easy; an over-full section gets a red flag, and the summary at the top lists
 // it with the rule warnings (short sections are listed there too, muted). Beside the
 // legend and champion, the energy curve of the main deck and champion.
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
 import {
@@ -33,6 +33,7 @@ import {
 } from '../library/deck.js';
 import { dragging, endDrag, startDrag } from '../library/drag.js';
 import { formatEur, formatUsd } from '../prices.js';
+import { stackGap } from '../library/stack.js';
 import CardSearch from './CardSearch.vue';
 import DeckCurve from './DeckCurve.vue';
 import DeckTile from './DeckTile.vue';
@@ -66,6 +67,31 @@ const add = (card, sideboard = false) => apply(addCard(deck.value, card, props.l
 const slot = (section) => idsOf(deck.value ?? {}, section);
 const tiles = (section) => (GROUPED.has(section) ? groupIds(slot(section)) : slot(section).map((id) => ({ id, qty: 1 })));
 const empties = (section) => Math.max(0, LIMIT[section] - slot(section).length);
+
+// The runes stack: its top and bottom line up with the legend's card image. The tiles keep
+// their width (the column's), and the space between them (negative: overlapping) is what
+// makes the stack exactly as tall as the legend.
+const legendSlots = ref(null);
+const runeSlots = ref(null);
+const runeGap = ref(8);
+// (the runes block sits in a v-for, so its template ref is a list)
+const one = (r) => (Array.isArray(r) ? r[0] : r) ?? null;
+function fitRunes() {
+  const target = one(legendSlots.value)?.firstElementChild?.getBoundingClientRect().height;
+  const box = one(runeSlots.value);
+  const items = box ? [...box.children] : [];
+  if (!target || !items.length) return;
+  const h = items[0].getBoundingClientRect().height;
+  runeGap.value = items.length > 1 ? stackGap(target, h, items.length) : 0;
+}
+let fitObserver = null;
+onMounted(() => {
+  fitObserver = new ResizeObserver(() => fitRunes());
+  for (const el of [one(legendSlots.value), one(runeSlots.value)]) if (el) fitObserver.observe(el);
+  nextTick(fitRunes);
+});
+onBeforeUnmount(() => fitObserver?.disconnect());
+watch(() => [deck.value?.runes?.length, deck.value?.legend], () => nextTick(fitRunes));
 
 function addCopy(section, id) {
   const card = props.lookup.get(id);
@@ -195,7 +221,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
     <CardSearch
       :cards="cards"
       :limit-to="legend"
-      alt-label="Sideboard"
+      alt-label="+ Sideboard"
       :details="false"
       :message="message"
       @add="add($event)"
@@ -226,7 +252,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               @drop="onDrop(section, 0, $event)"
             >
               <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
-              <div class="deck-slots">
+              <div :ref="(el) => section === 'legend' && (legendSlots = el)" class="deck-slots">
                 <DeckTile
                 preview
                   v-if="deck[section]"
@@ -258,7 +284,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               <span :class="['deck-count', { over: status(section) === 'over' }]">{{ slot(section).length }}/{{ LIMIT[section] }}</span>
               <FlagIcon v-if="status(section) === 'over'" :title="overTitle(section)" />
             </h3>
-            <div class="deck-slots">
+            <div ref="runeSlots" class="deck-slots" :style="{ '--rune-gap': `${runeGap}px` }">
               <DeckTile
                 preview
                 v-for="(t, i) in tiles(section)"

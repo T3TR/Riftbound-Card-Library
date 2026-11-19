@@ -294,3 +294,48 @@ export function asFoil(card) {
   if (!foilViews.has(card)) foilViews.set(card, { ...card, _foil: true, _key: entryKey(card.id, true) });
   return foilViews.get(card);
 }
+
+// --- Foil-only printings -------------------------------------------------------------------------
+
+/** Rarities above Common and Uncommon: in Riftbound these are only printed as foil. */
+export const FOIL_ONLY_RARITIES = ['Rare', 'Epic', 'Showcase', 'Promo'];
+
+/** Whether a printing only exists as foil: Rare and above, or a signature or overnumbered printing. */
+export function foilOnly(card) {
+  if (!card) return false;
+  const rarity = card._n?.rarity ?? card.classification?.rarity;
+  const sig = card._n ? card._n.isSig : card.metadata?.signature;
+  const over = card._n ? card._n.isOver : card.metadata?.overnumbered;
+  return FOIL_ONLY_RARITIES.includes(rarity) || Boolean(sig) || Boolean(over);
+}
+
+/** The finish to store a new copy as: always foil for foil-only printings, else what was asked. */
+export const finishFor = (card, foil = false) => foilOnly(card) || Boolean(foil);
+
+/**
+ * Make every foil-only printing's entries foil: { collection, migrated }. A normal entry
+ * becomes foil; if the printing also had a foil entry the two merge (quantities added, the
+ * earlier date kept, at the earlier entry's place).
+ */
+export function migrateFoilOnly(c, lookup) {
+  let migrated = 0;
+  const out = [];
+  const foilAt = new Map(); // id -> index in out of its foil entry
+  for (const e of c.entries) {
+    const card = lookup.get(e.id);
+    const foil = e.foil === true || foilOnly(card);
+    if (foil && e.foil !== true) migrated++;
+    if (!foil) {
+      out.push(e);
+      continue;
+    }
+    if (foilAt.has(e.id)) {
+      const prev = out[foilAt.get(e.id)];
+      out[foilAt.get(e.id)] = { ...prev, qty: prev.qty + e.qty, addedAt: prev.addedAt < e.addedAt ? prev.addedAt : e.addedAt };
+    } else {
+      foilAt.set(e.id, out.length);
+      out.push({ ...e, foil: true });
+    }
+  }
+  return { collection: { ...c, entries: out }, migrated };
+}

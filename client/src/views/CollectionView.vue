@@ -21,6 +21,8 @@ import {
   addToCollection,
   asFoil,
   collectionOptions,
+  finishFor,
+  foilOnly,
   entryKey,
   collectionTotals,
   defaultFilters,
@@ -153,8 +155,9 @@ const addResults = computed(() => {
 const addVisible = computed(() => addResults.value.slice(0, addShown.value));
 const addFoil = ref(false); // Add mode: clicks add foil copies
 function addCopies(card, n = 1) {
-  update(addToCollection(col.value, card.id, n, new Date(), addFoil.value));
-  say(`Added ${n > 1 ? `${n}× ` : ''}${addFoil.value ? 'foil ' : ''}${card.name} to your collection (${ownedMap.value.get(card.id) ?? 0} owned)`);
+  const foil = finishFor(card, addFoil.value); // Rare and above are always foil
+  update(addToCollection(col.value, card.id, n, new Date(), foil));
+  say(`Added ${n > 1 ? `${n}× ` : ''}${foil ? 'foil ' : ''}${card.name} to your collection (${ownedMap.value.get(card.id) ?? 0} owned)`);
 }
 
 // --- quantities ------------------------------------------------------------------------------------------
@@ -214,6 +217,7 @@ const selected = ref(null);
         </div>
       </div>
       <CardGrid
+        :legality="false"
         v-if="showcaseCards.length"
         class="showcase-grid"
         :cards="showcaseCards"
@@ -243,6 +247,7 @@ const selected = ref(null);
       <div v-if="pets.length" class="pet-row">
         <DeckTile
           v-for="(p, i) in pets"
+          :legality="false"
           :key="p.id"
           :card="p.card"
           :id="p.id"
@@ -315,7 +320,9 @@ const selected = ref(null);
       </div>
       <p v-if="mode === 'add'" class="deck-hint">
         Any printing: click a card to add a copy (click again for more). The number shows how many you own.
-        <label class="inline-check add-foil"><input v-model="addFoil" type="checkbox" /> Foil</label>
+        <label class="inline-check add-foil" title="Commons and uncommons: add foil copies. Rare and above are always foil.">
+          <input v-model="addFoil" type="checkbox" /> Foil <small>(Rare and above are always foil)</small>
+        </label>
       </p>
     </div>
 
@@ -326,7 +333,7 @@ const selected = ref(null);
       <p v-if="filters.query.trim().length < 2" class="status">Type at least two letters of a card name.</p>
       <p v-else-if="!addResults.length" class="status">No cards match.</p>
       <!-- Add mode: a click adds one copy -->
-      <CardGrid v-else :cards="addVisible" :count-of="qty" :count-title="(c) => `${qty(c)} owned`" :add-button="false" @select="addCopies($event)">
+      <CardGrid v-else :legality="false" :cards="addVisible" :count-of="qty" :count-title="(c) => `${qty(c)} owned`" :add-button="false" @select="addCopies($event)">
         <template #actions="{ card }">
           <span v-if="qty(card)" class="owned">{{ qty(card) }} owned</span>
         </template>
@@ -343,6 +350,7 @@ const selected = ref(null);
       </p>
       <p v-else-if="!items.length" class="status">No cards in your collection match these filters.</p>
       <CardGrid
+        :legality="false"
         v-else
         :cards="gridCards"
         :count-of="entryQty"
@@ -356,7 +364,9 @@ const selected = ref(null);
         <!-- On hover: + at the left, − at the right (centred), remove all at the top right -->
         <template #overlay="{ card }">
           <span class="tile-controls">
-            <button type="button" class="tile-ctl add" :title="`One more${card._foil ? ' foil' : ''}`" :aria-label="`One more ${card.name}`" @click="inc(card)">+</button>
+            <button type="button" class="tile-ctl add" :title="`One more${card._foil ? ' foil' : ''}`" :aria-label="`One more ${card.name}`" @click="inc(card)">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+            </button>
             <button
               type="button"
               class="tile-ctl minus"
@@ -364,7 +374,7 @@ const selected = ref(null);
               :aria-label="`One fewer ${card.name}`"
               @click="dec(card)"
             >
-              −
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
             </button>
             <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil)">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">

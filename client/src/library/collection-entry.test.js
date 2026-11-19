@@ -31,7 +31,7 @@ describe('click-to-add and the deck search buttons', () => {
   });
   it('the deck builder search: a click adds, a "Sideboard" button, no ×1-3, no details button, no Show more', () => {
     const db = src('components/DeckBuilder.vue');
-    expect(db).toMatch(/<CardSearch[\s\S]*?alt-label="Sideboard"[\s\S]*?:details="false"[\s\S]*?@add="add\(\$event\)"/);
+    expect(db).toMatch(/<CardSearch[\s\S]*?alt-label="\+ Sideboard"[\s\S]*?:details="false"[\s\S]*?@add="add\(\$event\)"/);
     expect(db).not.toMatch(/addMany|×\{\{ n \}\}" *\n? *<\/button>\s*<\/template>\s*<\/CardSearch/);
     const s = src('components/CardSearch.vue');
     expect(s).toMatch(/const onTile = \(e, c\) => emit\(e\.shiftKey && props\.altLabel \? 'alt' : 'add', c\)/);
@@ -42,6 +42,12 @@ describe('click-to-add and the deck search buttons', () => {
     const s = src('views/CollectionView.vue');
     expect(s).toMatch(/#overlay="\{ card \}"[\s\S]*tile-ctl add[\s\S]*tile-ctl minus[\s\S]*tile-ctl remove/);
     expect(s).not.toMatch(/window\.confirm/);
+  });
+  it('the collection shows no BANNED badges; the deck search button reads "+ Sideboard"', () => {
+    const s = src('views/CollectionView.vue');
+    expect((s.match(/:legality="false"/g) ?? []).length).toBeGreaterThanOrEqual(4); // showcase, add, grid, pets
+    expect(src('components/CardBadges.vue')).toMatch(/v-if="legality && card\._n\.banned"/);
+    expect(src('components/DeckBuilder.vue')).toMatch(/alt-label="\+ Sideboard"/);
   });
 
 });

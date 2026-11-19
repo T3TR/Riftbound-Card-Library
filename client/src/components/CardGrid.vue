@@ -23,6 +23,7 @@ const props = defineProps({
   countTitle: { type: Function, default: null },
   addButton: { type: Boolean, default: true },
   draggable: { type: Boolean, default: false },
+  legality: { type: Boolean, default: true }, // BANNED badges
 });
 const count = (card) => (props.countOf ? props.countOf(card) : card._n.groupSize ?? 0);
 const countLabel = (card) => (props.countTitle ? props.countTitle(card) : `${card._n.groupSize} printings`);
@@ -84,7 +85,7 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
             height="1039"
             :draggable="draggable ? 'false' : undefined"
           />
-          <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" />
+          <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" :legality="legality" />
         </span>
       </button>
       <!-- Outside the button: links to buy, and the tile's own controls (e.g. the collection's + − ×) -->

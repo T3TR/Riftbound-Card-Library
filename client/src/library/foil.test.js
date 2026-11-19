@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToCollection, asFoil, collectionTotals, entryKey, foilPrice, priceOf, qtyOf, removeEntry, setQuantity, withDefaults } from './collection.js';
+import { FOIL_ONLY_RARITIES, addToCollection, asFoil, collectionTotals, entryKey, finishFor, foilOnly, foilPrice, migrateFoilOnly, priceOf, qtyOf, removeEntry, setQuantity, withDefaults } from './collection.js';
 import { buyUrl, tilePrices } from '../prices.js';
 
 const now = new Date('2026-11-19T12:00:00Z');
@@ -63,5 +63,44 @@ describe('price badges link to the shops', () => {
     expect(buyUrl(unknown, 'tcgplayer')).toMatch(/^https:\/\/www\.tcgplayer\.com\/search\/.+\?q=Blade%20of%20the%20Exile%20Radiance$/);
     expect(buyUrl(unknown, 'cardmarket')).toMatch(/^https:\/\/www\.cardmarket\.com\/.+searchString=Blade%20of%20the%20Exile%20Radiance$/);
     expect(tilePrices(unknown).map((p) => p.url)).toEqual([buyUrl(unknown, 'tcgplayer'), buyUrl(unknown, 'cardmarket')]);
+  });
+});
+
+describe('Rare and above are only printed as foil', () => {
+  const raw = (id, rarity, metadata = {}) => ({ id, name: id, classification: { rarity }, metadata });
+  const normalized = (id, rarity, n = {}) => ({ id, name: id, _n: { rarity, isSig: false, isOver: false, ...n } });
+  it('knows which printings are foil-only', () => {
+    expect(FOIL_ONLY_RARITIES).toEqual(['Rare', 'Epic', 'Showcase', 'Promo']);
+    expect(['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'].map((r) => foilOnly(raw('x', r)))).toEqual([false, false, true, true, true, true]);
+    expect(foilOnly(raw('x', 'Common', { signature: true }))).toBe(true);
+    expect(foilOnly(normalized('x', 'Uncommon', { isOver: true }))).toBe(true);
+    expect(foilOnly(normalized('x', 'Common'))).toBe(false);
+    expect(foilOnly(null)).toBe(false);
+  });
+  it('adds foil-only cards as foil whatever the toggle says', () => {
+    expect([finishFor(raw('r', 'Rare'), false), finishFor(raw('c', 'Common'), false), finishFor(raw('c', 'Common'), true)]).toEqual([true, false, true]);
+  });
+  it('migrates saved rare-and-above entries to foil, merging with a foil entry that exists', () => {
+    const lookup = new Map([['r', raw('r', 'Rare')], ['e', raw('e', 'Epic')], ['c', raw('c', 'Common')]]);
+    const c = withDefaults({
+      entries: [
+        { id: 'c', qty: 2, addedAt: '2026-11-01T00:00:00.000Z' },
+        { id: 'r', qty: 1, addedAt: '2026-11-03T00:00:00.000Z', foil: true },
+        { id: 'r', qty: 2, addedAt: '2026-11-02T00:00:00.000Z' },
+        { id: 'e', qty: 1, addedAt: '2026-11-04T00:00:00.000Z' },
+        { id: 'gone', qty: 1, addedAt: '2026-11-05T00:00:00.000Z' },
+      ],
+      pets: ['r'],
+    });
+    const { collection, migrated } = migrateFoilOnly(c, lookup);
+    expect(migrated).toBe(2);
+    expect(collection.entries).toEqual([
+      { id: 'c', qty: 2, addedAt: '2026-11-01T00:00:00.000Z' },
+      { id: 'r', qty: 3, addedAt: '2026-11-02T00:00:00.000Z', foil: true }, // merged, the earlier date
+      { id: 'e', qty: 1, addedAt: '2026-11-04T00:00:00.000Z', foil: true },
+      { id: 'gone', qty: 1, addedAt: '2026-11-05T00:00:00.000Z' }, // not in the card data: left alone
+    ]);
+    expect(collection.pets).toEqual(['r']);
+    expect(migrateFoilOnly(collection, lookup).migrated).toBe(0); // idempotent
   });
 });

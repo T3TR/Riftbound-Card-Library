@@ -70,10 +70,7 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
 <template>
   <figure class="deck-curve">
     <div class="deck-curve-main">
-    <figcaption class="deck-curve-head">
-      <span>Energy curve</span>
-      <span class="deck-count">main deck + champion<br />{{ curve.counted }} cards</span>
-    </figcaption>
+    <figcaption class="deck-curve-head" :title="`Main deck and champion: ${curve.counted} cards`">Energy curve</figcaption>
     <div ref="plot" class="deck-curve-plot">
     <svg :viewBox="`0 0 ${W} ${H}`" :width="W" :height="H" class="deck-curve-svg" role="img" :aria-label="`Energy curve: ${curve.counted} cards by energy cost`">
       <defs>
@@ -113,9 +110,10 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
 
     <!-- Power costs: the power symbols the main deck + champion need, per domain -->
     <div v-if="curve.domains.length" class="deck-power">
-      <span class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">Power costs</span>
+      <span class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">Power costs:</span>
       <ul v-if="power.length" class="deck-power-list">
-        <li v-for="p in power" :key="p.key">
+        <li v-for="(p, i) in power" :key="p.key">
+          <span v-if="i" class="deck-power-sep" aria-hidden="true">·</span>
           <b>{{ p.count }}</b>
           <template v-if="p.domains.length">
             <GlyphIcon v-for="d in p.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />

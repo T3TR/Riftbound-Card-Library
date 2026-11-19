@@ -3058,18 +3058,15 @@ button.breakdown-legend {
 /* Energy curve: the title to the side of the chart, power costs below */
 .deck-curve-main {
   display: flex;
+  flex-direction: column; /* a slim title line, then the curve from the far left */
   flex: 1;
-  gap: 10px;
+  gap: 2px;
   min-height: 0;
 }
 .deck-curve-main .deck-curve-head {
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-start;
   flex: 0 0 auto;
-  width: 64px;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
 }
 .deck-curve-main .deck-curve-head .deck-count {
   font-size: 0.68rem;
@@ -3089,7 +3086,7 @@ button.breakdown-legend {
   font-size: 0.8rem;
 }
 .deck-power-title {
-  width: 64px;
+  white-space: nowrap;
   font-weight: 700;
 }
 .deck-power-list {
@@ -3286,4 +3283,43 @@ a.price-label:focus-visible {
 }
 .deck-top > .deck-curve {
   min-height: 170px;
+}
+
+/* Power costs on one line */
+.deck-power {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.deck-power-list {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.deck-power-sep {
+  margin-right: 4px;
+  color: var(--muted);
+}
+.deck-top > .deck-curve {
+  min-height: 150px;
+}
+/* Runes: a column whose tiles are spaced (or overlap) to match the legend's height */
+.deck-section.runes .deck-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.deck-section.runes .deck-slots > * + * {
+  margin-top: var(--rune-gap, 8px);
+}
+.deck-section.runes .deck-slots > * {
+  position: relative;
+}
+.deck-section.runes .deck-slots > *:hover {
+  z-index: 2; /* an overlapped rune comes forward under the pointer, with its − / + */
+}
+/* Collection hover buttons: icons centred in their circles */
+.tile-ctl svg {
+  display: block;
+}
+.add-foil small {
+  color: var(--muted);
 }

@@ -1,8 +1,18 @@
 // Collection store: the one collection, from /api/collection, saved a moment after
 // each change (status drives the "Saved" note). Adding from the Cards gallery goes
 // through `add`, which waits for the collection to load first.
-import { reactive, readonly } from 'vue';
-import { addToCollection, emptyCollection, withDefaults } from '../library/collection.js';
+import { reactive, readonly, watch } from 'vue';
+import { addToCollection, emptyCollection, migrateFoilOnly, withDefaults } from '../library/collection.js';
+import { cardStore } from './cards.js';
+
+// Rare-and-above printings only exist as foil: their entries are made foil on load and on
+// every save (needs the card data, so it also runs when the cards arrive).
+function foilFix(data) {
+  const lookup = cardStore.lookup?.value;
+  if (!lookup?.size) return { data, migrated: 0 };
+  const r = migrateFoilOnly(data, lookup);
+  return { data: r.collection, migrated: r.migrated };
+}
 
 const SAVE_DELAY_MS = 600;
 
@@ -32,9 +42,11 @@ function init() {
   loading ??= (async () => {
     state.status = 'loading';
     try {
-      state.data = withDefaults(await api());
+      const fixed = foilFix(withDefaults(await api()));
+      state.data = fixed.data;
       state.loaded = true;
       state.status = 'idle';
+      if (fixed.migrated) save(); // saved collections from before the foil rule
     } catch (err) {
       state.status = 'error';
       state.error = `Could not load your collection: ${err.message}`;
@@ -65,7 +77,7 @@ async function save() {
 
 /** Replace the collection (a change from the rules in library/collection.js) and autosave. */
 function update(next) {
-  state.data = withDefaults(next);
+  state.data = foilFix(withDefaults(next)).data;
   state.status = 'saving';
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, SAVE_DELAY_MS);
@@ -82,3 +94,18 @@ async function add(id, qty = 1, { foil = false } = {}) {
 if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => saveTimer && save());
 
 export const collectionStore = { state: readonly(state), init, update, add };
+
+// Cards loaded after the collection: apply the foil rule then
+if (typeof window !== 'undefined') {
+  watch(
+    () => cardStore.lookup?.value?.size,
+    (size) => {
+      if (!size || !state.loaded) return;
+      const fixed = foilFix(state.data);
+      if (fixed.migrated) {
+        state.data = fixed.data;
+        save();
+      }
+    },
+  );
+}

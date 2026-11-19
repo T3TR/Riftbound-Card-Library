@@ -68,7 +68,7 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 - The top row: the deck's name, its ☰ menu (copy list, rename, delete), how much you own ("20 / 56 owned") and
   Saved, with **+ Add combo** at the right. Changes save automatically, and the side nav lists decks newest saved
   first.
-- The legend and champion (large) with the 12 runes stacked beside them; then the energy curve by cost and domain
+- The legend and champion (large) with the 12 runes stacked beside them, exactly as tall; then the energy curve by cost and domain
   with the deck's **power costs** (e.g. 8 Calm, 5 Chaos, 3 Calm / Chaos for two-domain cards); then the 3
   battlefields, the 39-card main deck and the 10-card sideboard.
 - The card search (by name, limited to the legend's domains) shows every match: click a card to add it,
@@ -91,7 +91,8 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 - Search your collection, or **Add** any printing by name: click a card to add a copy (tick **Foil** to add foil
   copies; the Card Gallery's + menu has a Foil option too).
 - Foil copies are their own tiles, with a rainbow **FOIL** badge and the foil price (or the normal price marked "~"
-  when the shop has no foil price). Filter by domain, minimum price, minimum quantity, set and
+  when the shop has no foil price). Rare, Epic, Showcase and Promo cards (and signature and overnumbered printings)
+  only exist as foil, so they're always added as foil. Legality doesn't matter here, so there are no BANNED badges. Filter by domain, minimum price, minimum quantity, set and
   printing. Sort by date added, name, price or quantity.
 - Hover a card: **+** (left) and **−** (right) change the quantity, the red bin (top right) removes every copy after
   asking. Decks never add to the collection.
