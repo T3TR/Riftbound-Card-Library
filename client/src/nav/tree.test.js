@@ -38,9 +38,18 @@ describe('side nav tree', () => {
 });
 
 describe('side nav order and Meta Analysis', () => {
-  it('has Card Gallery, Library, Collection, then Meta Analysis with Tournaments inside', () => {
+  it('has Card Gallery, Library, Collection, then Meta Analysis with Tournaments and Breakdown inside', () => {
     expect(NAV.children.map((n) => n.label)).toEqual(['Card Gallery', 'Library', 'Collection', 'Meta Analysis']);
-    expect(nodeAt(['meta']).children.map((n) => [n.label, n.href])).toEqual([['Tournaments', '#/meta/tournaments']]);
+    expect(nodeAt(['meta']).children.map((n) => [n.label, n.href])).toEqual([
+      ['Tournaments', '#/meta/tournaments'],
+      ['Breakdown', '#/meta/breakdown'],
+    ]);
+  });
+  it('marks Breakdown current only on its own page (#/meta alone is Tournaments)', () => {
+    const breakdown = nodeAt(['meta', 'breakdown']);
+    expect(isLinkActive(breakdown, 'meta', 'breakdown')).toBe(true);
+    expect(isLinkActive(breakdown, 'meta', '')).toBe(false);
+    expect(isLinkActive(nodeAt(['meta', 'tournaments']), 'meta', 'breakdown')).toBe(false);
   });
   it('marks Tournaments current on its page and opens Meta Analysis there', () => {
     const tournaments = nodeAt(['meta', 'tournaments']);

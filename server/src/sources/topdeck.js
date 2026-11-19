@@ -127,6 +127,58 @@ export function listRows(cache) {
     .sort((a, b) => (b.endDate ?? b.startDate ?? 0) - (a.endDate ?? a.startDate ?? 0));
 }
 
+const PLAYED = /^(champion|main|mainboard|main deck|deck|cards?)$/i; // what counts as "played" for the meta breakdown
+
+/**
+ * The cards a deck plays: its champion and main deck, { "Card Name": copies },
+ * from deckObj, else the text list (~~Section~~ headers, literal \n escapes).
+ * Legends, battlefields, runes and the sideboard aren't counted.
+ */
+export function playedCards({ deckObj, decklist } = {}) {
+  const cards = {};
+  const add = (name, n) => {
+    const key = String(name).trim();
+    if (key && n > 0) cards[key] = (cards[key] ?? 0) + n;
+  };
+  if (deckObj && typeof deckObj === 'object') {
+    for (const [section, list] of Object.entries(deckObj)) {
+      if (!PLAYED.test(section) || !list || typeof list !== 'object') continue;
+      for (const [name, v] of Object.entries(list)) add(name, typeof v === 'number' ? v : Number(v?.count ?? 1));
+    }
+    if (Object.keys(cards).length) return cards;
+  }
+  if (typeof decklist === 'string' && !/^https?:\/\//.test(decklist.trim())) {
+    let section = 'Mainboard';
+    for (const raw of decklist.replace(/\\'/g, "'").split(/\r?\n|\\n/)) {
+      const line = raw.trim();
+      const head = line.match(/^~~\s*(.+?)\s*~~$/);
+      if (head) section = head[1];
+      else if (line && PLAYED.test(section)) {
+        const m = line.match(/^(\d+)\s*x?\s+(.+)$/i);
+        add(m ? m[2] : line, m ? Number(m[1]) : 1);
+      }
+    }
+  }
+  return cards;
+}
+
+/**
+ * Every published top-8 deck (top cut, if smaller) for the meta breakdown, compact:
+ * [{ tid, standing, leader, cards: { name: copies } }].
+ */
+export function metaDecks(cache) {
+  const out = [];
+  for (const t of Object.values(cache.tournaments ?? {})) {
+    const cut = t.topCut > 0 ? Math.min(t.topCut, TOP) : TOP;
+    for (const s of t.top.slice(0, cut)) {
+      if (!s.leader || !(s.deckObj || s.decklist)) continue;
+      const cards = playedCards(s);
+      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards });
+    }
+  }
+  return out;
+}
+
 /** The top 8's decklists for one tournament. */
 export function deckRows(cache, tid) {
   const t = cache.tournaments?.[tid];

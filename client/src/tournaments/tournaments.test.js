@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import SAMPLE from '../../../server/test/fixtures/topdeck-tournament.json';
-import { cardIndex, countryCode, deckText, filterTournaments, flagUrl, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, deckLayout, deckText, filterTournaments, rangeOf, sinceOf, flagUrl, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
 
 let n = 0;
 const card = (name, type = 'Unit', domain = ['Fury'], meta = {}) =>
@@ -60,8 +60,17 @@ describe('search and time', () => {
   const t = (tid, daysAgo, extra = {}) => ({ tid, name: `Cup ${tid}`, endDate: now - daysAgo * day, startDate: now - daysAgo * day, country: 'Germany', city: 'Berlin', state: null, top: [{ leader: 'Jinx, Loose Cannon', hasDeck: true }], ...extra });
   const list = [t('recent', 3), t('month', 40, { country: 'France', city: 'Paris', top: [{ leader: 'Ahri, Nine-Tailed Fox', hasDeck: true }] }), t('old', 400), t('noend', 5, { endDate: null })];
   const ids = (f) => filterTournaments(list, f, now).map((x) => x.tid);
-  it('filters by end date (start date when there is none)', () => {
+  it('offers 1 month (the default), 6 months and all time; old values open at 1 month', () => {
+    expect(RANGES.map((r) => r.label)).toEqual(['1 month', '6 months', 'All time']);
+    expect(DEFAULT_RANGE).toBe('1m');
+    expect(['1m', '6m', 'all', '2w', null, 'junk'].map(rangeOf)).toEqual(['1m', '6m', 'all', '1m', '1m', '1m']);
+    expect(sinceOf('1m', now)).toBe(now - 31 * day);
+    expect(sinceOf('all', now)).toBe(-Infinity);
+    expect(ids({})).toEqual(['recent', 'noend']); // default range
     expect(ids({ range: '2w' })).toEqual(['recent', 'noend']);
+  });
+  it('filters by end date (start date when there is none)', () => {
+    expect(ids({ range: '1m' })).toEqual(['recent', 'noend']);
     expect(ids({ range: '6m' })).toEqual(['recent', 'month', 'noend']);
     expect(ids({ range: 'all' })).toEqual(['recent', 'month', 'old', 'noend']);
   });
@@ -192,5 +201,18 @@ describe('adding a tournament deck to the Library', () => {
     const { deck: out } = toLibraryDeck({ sections: [] }, cards[0]);
     expect(out.legend).toBe('c1');
     expect(toLibraryDeck(null).deck.main).toEqual([]);
+  });
+});
+
+describe('decklist popup layout', () => {
+  const sec = (id) => ({ id, label: id, rows: [] });
+  it('puts Legend, Champion, Battlefields and Runes in the top row, in that order, then the rest', () => {
+    const layout = deckLayout({ sections: ['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard', 'other'].map(sec) });
+    expect(layout.top.map((s) => s.id)).toEqual(['legend', 'champion', 'battlefields', 'runes']);
+    expect(layout.rows.map((s) => s.id)).toEqual(['main', 'sideboard', 'other']);
+  });
+  it('leaves out what a deck doesn\'t have', () => {
+    expect(deckLayout({ sections: ['main', 'legend'].map(sec) })).toEqual({ top: [sec('legend')], rows: [sec('main')] });
+    expect(deckLayout(null)).toEqual({ top: [], rows: [] });
   });
 });

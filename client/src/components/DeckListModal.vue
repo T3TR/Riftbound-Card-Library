@@ -3,8 +3,10 @@
 // Battlefields, Runes, Main deck, Sideboard) with our card images where the names
 // match, names as text where they don't, Copy list, and Add to decks (a copy in our
 // Library named after the legend and the record, e.g. "Riven, The Exile 9-0-2").
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
+// Click a card for its details (the Card Gallery's panel), stacked above the popup.
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { deckLayout, deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
+import { cardStore } from '../stores/cards.js';
 import { deckStore } from '../stores/library.js';
 import { itemHref } from '../nav/tree.js';
 import DeckTile from './DeckTile.vue';
@@ -18,7 +20,10 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'added']); // added: { text, href }
 
+const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 const deck = computed(() => parseDeck(props.entry, props.cardIndex));
+const layout = computed(() => deckLayout(deck.value));
+const selected = ref(null); // the card whose details are open
 const host = (url) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -58,7 +63,7 @@ async function addToDecks() {
     adding.value = false;
   }
 }
-const onKey = (e) => e.key === 'Escape' && emit('close');
+const onKey = (e) => e.key === 'Escape' && !selected.value && emit('close'); // Escape closes the card panel first
 const panel = ref(null);
 onMounted(() => {
   window.addEventListener('keydown', onKey);
@@ -94,16 +99,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         The decklist is a link: <a :href="deck.url" target="_blank" rel="noopener noreferrer">{{ deck.url }}</a>
       </p>
       <template v-else>
-        <section v-for="s in deck.sections" :key="s.label" :class="['deck-modal-section', s.id]">
+        <div class="deck-modal-top">
+          <section v-for="s in layout.top" :key="s.id" :class="['deck-modal-section', s.id]">
+            <h3>{{ s.label }} <span class="deck-count">{{ total(s) }}</span></h3>
+            <div class="deck-modal-cards">
+              <template v-for="r in s.rows" :key="r.name">
+                <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" @open="selected = r.card" />
+                <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+              </template>
+            </div>
+          </section>
+        </div>
+        <section v-for="s in layout.rows" :key="s.label" :class="['deck-modal-section', s.id]">
           <h3>{{ s.label }} <span class="deck-count">{{ total(s) }}</span></h3>
           <div class="deck-modal-cards">
             <template v-for="r in s.rows" :key="r.name">
-              <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}`" @open="() => {}" />
+              <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" @open="selected = r.card" />
               <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
             </template>
           </div>
         </section>
       </template>
     </div>
+    <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
   </div>
 </template>

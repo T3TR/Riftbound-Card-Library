@@ -93,10 +93,18 @@ export function ordinal(n) {
 // --- search and time ---------------------------------------------------------------------------------
 
 export const RANGES = [
-  { value: '2w', label: '2 weeks', days: 14 },
+  { value: '1m', label: '1 month', days: 31 },
   { value: '6m', label: '6 months', days: 183 },
   { value: 'all', label: 'All time', days: null },
 ];
+export const DEFAULT_RANGE = '1m';
+/** A known range, else the default (old links with "2w" open at 1 month). */
+export const rangeOf = (value) => (RANGES.some((r) => r.value === value) ? value : DEFAULT_RANGE);
+/** The earliest end date (unix seconds) a range includes. */
+export function sinceOf(range, nowSec = Date.now() / 1000) {
+  const days = RANGES.find((r) => r.value === rangeOf(range))?.days ?? null;
+  return days === null ? -Infinity : nowSec - days * 86400;
+}
 export const endOf = (t) => t.endDate ?? t.startDate ?? 0;
 
 /**
@@ -107,14 +115,13 @@ export const endOf = (t) => t.endDate ?? t.startDate ?? 0;
  * Whether any of the tournament's top 8 (or its top cut, when that's smaller)
  * published a decklist: text, structured, or just a link.
  */
+export const topCutOf = (t) => (t.topCut > 0 ? Math.min(t.topCut, 8) : 8);
 export function hasDecklists(t) {
-  const cut = t.topCut > 0 ? Math.min(t.topCut, 8) : 8;
-  return (t.top ?? []).slice(0, cut).some((s) => s.hasDeck);
+  return (t.top ?? []).slice(0, topCutOf(t)).some((s) => s.hasDeck);
 }
 
-export function filterTournaments(list, { query = '', range = '2w', withoutDecks = false } = {}, nowSec = Date.now() / 1000) {
-  const days = RANGES.find((r) => r.value === range)?.days ?? null;
-  const since = days === null ? -Infinity : nowSec - days * 86400;
+export function filterTournaments(list, { query = '', range = DEFAULT_RANGE, withoutDecks = false } = {}, nowSec = Date.now() / 1000) {
+  const since = sinceOf(range, nowSec);
   const q = plain(query);
   return list.filter((t) => {
     if (endOf(t) < since) return false;
@@ -252,4 +259,18 @@ export function toLibraryDeck(deck, leaderCard = null) {
   }
   if (!out.legend && leaderCard) out.legend = leaderCard.id;
   return { deck: out, missing };
+}
+
+/**
+ * The decklist popup's layout: Legend, Champion, Battlefields and Runes side by side
+ * in the top row (in that order), then the main deck, the sideboard and anything else
+ * each on a row of its own.
+ */
+export const TOP_ROW = ['legend', 'champion', 'battlefields', 'runes'];
+export function deckLayout(deck) {
+  const sections = deck?.sections ?? [];
+  return {
+    top: TOP_ROW.map((id) => sections.find((s) => s.id === id)).filter(Boolean),
+    rows: sections.filter((s) => !TOP_ROW.includes(s.id)),
+  };
 }

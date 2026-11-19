@@ -135,6 +135,7 @@ Library ▾
 Collection               #/collection
 Meta Analysis ▾
   Tournaments            #/meta/tournaments (the old #/tournaments redirects here)
+  Breakdown              #/meta/breakdown
 ```
 
 Several sections can be open at once; they're remembered for the session, and the path to the current page opens by
@@ -255,21 +256,38 @@ The collection autosaves to `data/collection.json` (git ignores `data/`), at `/a
 ## Tournaments (optional)
 
 The **Tournaments** page (side nav › Meta Analysis › Tournaments, `#/meta/tournaments`) lists Riftbound Constructed results from
-[TopDeck.gg](https://topdeck.gg). It has no header. From the top:
+[TopDeck.gg](https://topdeck.gg). From the top:
 
-- **Search:** matches a legend (any of the top 8), a place (country, state or city) or the tournament's name; every
-  word must match. Next to it: **2 weeks** (default) | **6 months** | **All time**, by end date; **Show no decklist**
+- **Tournaments** (the page title), then the **search**: it matches a legend (any of the top 8), a place (country, state or city) or the tournament's name; every
+  word must match. Next to it: **1 month** (default) | **6 months** | **All time**, by end date (`?range=6m`; old or
+  unknown values open at 1 month); **Show no decklist**
   (off by default, kept in the URL as `?nodecks=1`): without it, only tournaments where someone in the top 8 (or the
   top cut, if smaller) published a decklist are listed; and the number of tournaments shown. On the right: when the data was last updated, and **Refresh**.
 - **The list,** newest first: Date (ended), Country (flag; hover for the place; a globe for online or unknown),
   Tournament, Winner (the 1st-place legend with its domains) and No. Players. 100 rows at a time, then Show more.
-- Click a row to open its **top 8**: place, player, legend with domains, and record (wins-losses-draws). Click a legend
-  (the winner's too) for the **decklist**: its sections with our card images, names as text where they don't match a
-  card, Copy list, and **Add to decks**: a copy in your Library decks named after the legend and the record ("Riven,
+- Click a row to open its **top 8**, under the headings Placing, Player, Legend and Score (wins-losses-draws). Click a
+  legend (the winner's too) for the **decklist**: Legend, Champion, Battlefields and Runes side by side on top, then the
+  Main deck, then the Sideboard, with our card images (click one for its details, as in the Card Gallery; Escape closes
+  the card first), names as text where they don't match a card, Copy list, and **Add to decks**: a copy in your Library decks named after the legend and the record ("Riven,
   The Exile 9-0-2"; " (2)" and so on when the name is taken). Legend, Champion, Battlefields, Runes, Main deck and
   Sideboard go to the same slots (a second legend or champion copy, and any other section, to the main deck), as
   base printings; names that match none of our cards are left out and listed in the toast, which links to the new
   deck. Add to decks is off for decks published only as a link. "No decklist published" when there's none.
+
+### Meta Breakdown
+
+**Meta Analysis › Breakdown** (`#/meta/breakdown`, titled "Meta Breakdown") sums up the top 8s (the top cut, if
+smaller) in **1 month** (default) | **6 months** | **All time**, by end date, from the same cache. It says how many
+tournaments, top-8 places and decklists that is, then:
+
+- **Domains in the top 8:** a bar per domain, how often it appears among the top-8 legends (a two-domain legend
+  counts for both), with the count on each bar; hover for the share.
+- **Legends in the top 8:** each legend's top-8 places, wins (1st places) and share of the top-8 places, most first.
+  Click one for its tournaments (the Tournaments page searched for it, same period).
+- **Most played cards by domain:** for each domain, the 5 cards the most of those decklists run, counting the
+  champion and main deck only (not legends, battlefields, runes or the sideboard), with total copies breaking ties:
+  "in N decks · avg X copies". A two-domain card counts in both; Colorless cards aren't a domain, so they're left out.
+  Click a card for its details. The server sends these decks compactly at `GET /api/tournaments/decklists`.
 
 It needs a free API key from [topdeck.gg/developers](https://topdeck.gg/developers), in `.env`:
 

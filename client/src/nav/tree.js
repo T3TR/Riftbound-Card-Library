@@ -9,7 +9,8 @@
 //   │     └─ Synergies        (stored type "synergy")
 //   ├─ Collection             #/collection
 //   └─ Meta Analysis
-//      └─ Tournaments         #/meta/tournaments (#/tournaments still works)
+//      ├─ Tournaments         #/meta/tournaments (#/tournaments still works)
+//      └─ Breakdown           #/meta/breakdown
 //
 // Each section is an accordion that opens below itself; `expanded` is the set of open
 // section ids, and the path to the current page opens by itself.
@@ -38,13 +39,18 @@ export const NAV = {
     {
       id: 'meta',
       label: 'Meta Analysis',
-      children: [{ id: 'tournaments', label: 'Tournaments', href: '#/meta/tournaments', tab: 'meta', sub: 'tournaments' }],
+      children: [
+        { id: 'tournaments', label: 'Tournaments', href: '#/meta/tournaments', tab: 'meta', sub: 'tournaments' },
+        { id: 'breakdown', label: 'Breakdown', href: '#/meta/breakdown', tab: 'meta', sub: 'breakdown' },
+      ],
     },
   ],
 };
 
 /** Whether a link entry is the current page: its tab (and sub-page, for pages inside a section). */
-export const isLinkActive = (node, tab, sub) => Boolean(node.href) && (node.tab ?? node.id) === tab && (!node.sub || node.sub === (sub || node.sub));
+export const isLinkActive = (node, tab, sub) =>
+  Boolean(node.href) && (node.tab ?? node.id) === tab && (!node.sub || node.sub === (sub || DEFAULT_SUB[tab] || node.sub));
+const DEFAULT_SUB = { meta: 'tournaments' };
 
 /** The node at a path of ids (the root for []); null if the path doesn't exist. */
 export function nodeAt(path, root = NAV) {
