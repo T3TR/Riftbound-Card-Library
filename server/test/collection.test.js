@@ -58,3 +58,16 @@ test('store and routes: empty by default, then saved as one file', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('foil copies: a printing can have a normal and a foil entry; old entries stay normal', async () => {
+  const { validateCollection } = await import('../src/library.js');
+  const at = '2026-11-19T12:00:00.000Z';
+  const c = validateCollection({ entries: [{ id: 'ogn-001-298', qty: 2, addedAt: at }, { id: 'ogn-001-298', qty: 1, addedAt: at, foil: true }, { id: 'ogn-002-298', qty: 1, addedAt: at, foil: false }], pets: ['ogn-001-298'] });
+  assert.deepEqual(c.entries, [
+    { id: 'ogn-001-298', qty: 2, addedAt: at },
+    { id: 'ogn-001-298', qty: 1, addedAt: at, foil: true },
+    { id: 'ogn-002-298', qty: 1, addedAt: at },
+  ]);
+  assert.deepEqual(c.pets, ['ogn-001-298']);
+  assert.throws(() => validateCollection({ entries: [{ id: 'ogn-001-298', qty: 1, addedAt: at, foil: true }, { id: 'ogn-001-298', qty: 1, addedAt: at, foil: true }] }), /listed twice/);
+});

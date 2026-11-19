@@ -63,13 +63,14 @@ const WIDTH = 240;
 
 // The collection: ×1 ×2 ×3, or any number
 const customQty = ref('');
+const foil = ref(false); // add foil copies
 async function toCollection(n) {
   const count = Math.floor(Number(n));
   if (!Number.isFinite(count) || count < 1) return;
   busy.value = true;
-  const r = await collectionStore.add(props.card.id, count);
+  const r = await collectionStore.add(props.card.id, count, { foil: foil.value });
   busy.value = false;
-  emit('done', r.error ? r.error : `Added ${count > 1 ? `${count}× ` : ''}${props.card.name} to your collection (${r.qty} owned)`);
+  emit('done', r.error ? r.error : `Added ${count > 1 ? `${count}× ` : ''}${foil.value ? 'foil ' : ''}${props.card.name} to your collection (${r.qty} owned)`);
 }
 
 const lookup = computed(() => new Map(cardStore.cards.value.map((c) => [c.id, c])));
@@ -161,6 +162,9 @@ async function newGroup(type) {
           <input id="add-custom-qty" v-model="customQty" type="number" min="1" max="9999" inputmode="numeric" placeholder="Other amount" />
           <button type="submit" class="split-count" :disabled="busy || !(Number(customQty) >= 1)">Add</button>
         </form>
+        <label v-if="picking === 'collection'" class="add-menu-foil inline-check">
+          <input v-model="foil" type="checkbox" /> Foil
+        </label>
       </template>
       <p class="add-menu-head">Decks</p>
       <template v-for="d in deckStore.state.list" :key="d.id">

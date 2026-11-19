@@ -47,12 +47,29 @@ export function marketLinks(card) {
   ];
 }
 
-/** The small price badges for a grid tile (only the prices that exist). */
-export function tilePrices(card) {
+/** Where to buy a card on a market: its product page when PokéWallet has one, else a search by name and set. */
+export function buyUrl(card, market) {
+  const p = card?.price ?? {};
+  const q = encodeURIComponent([card?.name, card?.set?.label].filter(Boolean).join(' '));
+  if (market === 'tcgplayer') return p.tcgplayerUrl || TCGPLAYER_SEARCH + q;
+  return p.cardmarketUrl || CARDMARKET_SEARCH + q;
+}
+
+/**
+ * The small price badges for a tile (only the prices that exist), each a link to buy the card.
+ * Foil copies (`card._foil`, or `foil`) show the foil price; when a market has none, its normal
+ * price with "~" (`approx`).
+ */
+export function tilePrices(card, foil = Boolean(card?._foil)) {
   const p = card?.price;
   if (!p) return [];
+  const pick = (m) => (foil && typeof p[`${m}Foil`] === 'number' ? { v: p[`${m}Foil`], approx: false } : { v: p[m], approx: foil });
+  const u = pick('usd');
+  const e = pick('eur');
   return [
-    { id: 'tcgplayer', label: `TCGplayer ${PRICE_KIND.tcgplayer}`, logo: '/brand/tcgplayer.png', text: formatUsd(p.usd) },
-    { id: 'cardmarket', label: `Cardmarket ${PRICE_KIND.cardmarket}`, logo: '/brand/cardmarket.png', text: formatEur(p.eur) },
-  ].filter((b) => b.text);
+    { id: 'tcgplayer', market: 'TCGplayer', label: `TCGplayer ${PRICE_KIND.tcgplayer}`, logo: '/brand/tcgplayer.png', text: formatUsd(u.v), approx: u.approx, url: buyUrl(card, 'tcgplayer') },
+    { id: 'cardmarket', market: 'Cardmarket', label: `Cardmarket ${PRICE_KIND.cardmarket}`, logo: '/brand/cardmarket.png', text: formatEur(e.v), approx: e.approx, url: buyUrl(card, 'cardmarket') },
+  ]
+    .filter((b) => b.text)
+    .map((b) => ({ ...b, text: b.approx ? `~${b.text}` : b.text }));
 }

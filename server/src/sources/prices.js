@@ -131,12 +131,18 @@ export function normalizeResult(result) {
   };
 }
 
-/** The shown prices of a cached row (rows cached before raw fields were kept: their stored pick). */
+/** A foil-finish price, or null when the product has none. */
+const foilPrice = (prices = [], field) => num(prices.find(isFinish('foil'))?.[field]);
+
+/**
+ * The shown prices of a cached row (rows cached before raw fields were kept: their stored
+ * pick): the normal finish's (else the foil's), plus the foil finish's own for foil copies.
+ */
 export function rowPrices(row) {
-  if (!row.tcg && !row.cm) return { usd: row.usd ?? null, usdFinish: row.usdFinish ?? null, eur: row.eur ?? null, eurFinish: row.eurFinish ?? null };
+  if (!row.tcg && !row.cm) return { usd: row.usd ?? null, usdFinish: row.usdFinish ?? null, eur: row.eur ?? null, eurFinish: row.eurFinish ?? null, usdFoil: null, eurFoil: null };
   const t = pick(row.tcg, PRICE_FIELDS.tcgplayer);
   const c = pick(row.cm, PRICE_FIELDS.cardmarket);
-  return { usd: t.price, usdFinish: t.finish, eur: c.price, eurFinish: c.finish };
+  return { usd: t.price, usdFinish: t.finish, eur: c.price, eurFinish: c.finish, usdFoil: foilPrice(row.tcg, PRICE_FIELDS.tcgplayer), eurFoil: foilPrice(row.cm, PRICE_FIELDS.cardmarket) };
 }
 
 /** Map(key -> rows) from the cached searches (all of them, or `only` these), fresh rows first. */
@@ -172,9 +178,9 @@ export function matchPrice(card, index) {
 export function priceFields(card, index) {
   const row = matchPrice(card, index);
   if (!row) return null;
-  const { usd, usdFinish, eur, eurFinish } = rowPrices(row);
+  const { usd, usdFinish, eur, eurFinish, usdFoil, eurFoil } = rowPrices(row);
   if (usd === null && eur === null && !row.tcgplayerUrl && !row.cardmarketUrl) return null;
-  return { usd, usdFinish, eur, eurFinish, tcgplayerUrl: row.tcgplayerUrl, cardmarketUrl: row.cardmarketUrl };
+  return { usd, usdFinish, eur, eurFinish, usdFoil, eurFoil, tcgplayerUrl: row.tcgplayerUrl, cardmarketUrl: row.cardmarketUrl };
 }
 
 /** How many of our printings matched a product and how many have a price (logs, /api/meta). */

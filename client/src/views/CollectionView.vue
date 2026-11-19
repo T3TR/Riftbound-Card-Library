@@ -19,7 +19,9 @@ import {
   SORTS,
   addPet,
   addToCollection,
+  asFoil,
   collectionOptions,
+  entryKey,
   collectionTotals,
   defaultFilters,
   filterCollection,
@@ -43,8 +45,16 @@ onMounted(() => collectionStore.init());
 const lookup = computed(() => new Map(cardStore.cards.value.map((c) => [c.id, c])));
 const col = computed(() => collectionStore.state.data);
 const update = (next) => collectionStore.update(next);
-const qtyMap = computed(() => new Map(col.value.entries.map((e) => [e.id, e.qty])));
-const qty = (card) => qtyMap.value.get(card.id) ?? 0;
+// Quantities per entry (a printing's normal and foil copies are separate tiles) and per printing
+const qtyMap = computed(() => new Map(col.value.entries.map((e) => [entryKey(e.id, e.foil), e.qty])));
+const ownedMap = computed(() => {
+  const m = new Map();
+  for (const e of col.value.entries) m.set(e.id, (m.get(e.id) ?? 0) + e.qty);
+  return m;
+});
+const qty = (card) => ownedMap.value.get(card.id) ?? 0; // every copy, normal and foil (Add mode)
+const entryQty = (card) => qtyMap.value.get(entryKey(card.id, Boolean(card._foil))) ?? 0;
+const view = (card, entry) => (entry?.foil ? asFoil(card) : card);
 
 const totals = computed(() => collectionTotals(col.value, lookup.value));
 const opts = computed(() => collectionOptions(col.value, lookup.value, cardStore.ctx.value));
@@ -61,7 +71,7 @@ function say(text) {
 
 // --- showcase ------------------------------------------------------------------------------------
 const prefsOpen = ref(false);
-const showcaseCards = computed(() => showcase(col.value, lookup.value, col.value.prefs).map((s) => s.card));
+const showcaseCards = computed(() => showcase(col.value, lookup.value, col.value.prefs).map((s) => view(s.card, s.entry)));
 const setPrefs = (prefs) => update({ ...col.value, prefs });
 const showcaseTitle = computed(() => {
   const p = col.value.prefs;
@@ -127,7 +137,7 @@ function clearFilters() {
 }
 
 const items = computed(() => sortCollection(filterCollection(col.value, lookup.value, filters), sort.value, dir.value));
-const gridCards = computed(() => items.value.map((i) => i.card));
+const gridCards = computed(() => items.value.map((i) => view(i.card, i.entry)));
 // "12 cards (8 printings)" for what the filters show
 const shownCount = computed(() => ({ cards: items.value.reduce((n, i) => n + i.entry.qty, 0), printings: items.value.length }));
 const unknown = computed(() => col.value.entries.filter((e) => !lookup.value.has(e.id)));
@@ -141,16 +151,22 @@ const addResults = computed(() => {
   return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token');
 });
 const addVisible = computed(() => addResults.value.slice(0, addShown.value));
+const addFoil = ref(false); // Add mode: clicks add foil copies
 function addCopies(card, n = 1) {
-  update(addToCollection(col.value, card.id, n));
-  say(`Added ${n > 1 ? `${n}× ` : ''}${card.name} to your collection (${qty(card)} owned)`);
+  update(addToCollection(col.value, card.id, n, new Date(), addFoil.value));
+  say(`Added ${n > 1 ? `${n}× ` : ''}${addFoil.value ? 'foil ' : ''}${card.name} to your collection (${ownedMap.value.get(card.id) ?? 0} owned)`);
 }
 
 // --- quantities ------------------------------------------------------------------------------------------
-const inc = (card) => update(addToCollection(col.value, card.id, 1));
-const dec = (card) => update(setQuantity(col.value, card.id, qty(card) - 1)); // 1 → 0 removes it
+const foilOf = (card) => Boolean(card._foil);
+const inc = (card) => update(addToCollection(col.value, card.id, 1, new Date(), foilOf(card)));
+const dec = (card) => update(setQuantity(col.value, card.id, entryQty(card) - 1, foilOf(card))); // 1 → 0 removes it
+// Remove all: asked on the tile itself (Remove / Keep), not in a browser dialog
+const confirming = ref(null); // the entry key being confirmed
 function removeAll(card) {
-  if (window.confirm(`Remove all ${qty(card)} of ${card.name} from your collection?`)) update(removeEntry(col.value, card.id));
+  update(removeEntry(col.value, card.id, foilOf(card)));
+  confirming.value = null;
+  say(`Removed ${card.name}${card._foil ? ' (foil)' : ''} from your collection`);
 }
 const removeUnknown = (id) => update(removeEntry(col.value, id));
 
@@ -201,8 +217,8 @@ const selected = ref(null);
         v-if="showcaseCards.length"
         class="showcase-grid"
         :cards="showcaseCards"
-        :count-of="qty"
-        :count-title="(c) => `${qty(c)} owned`"
+        :count-of="entryQty"
+        :count-title="(c) => `${entryQty(c)} owned${c._foil ? ' (foil)' : ''}`"
         :add-button="false"
         draggable
         @drag="startDrag"
@@ -297,7 +313,10 @@ const selected = ref(null);
           </div>
         </template>
       </div>
-      <p v-if="mode === 'add'" class="deck-hint">Any printing: click a card to add a copy (click again for more). The number shows how many you own.</p>
+      <p v-if="mode === 'add'" class="deck-hint">
+        Any printing: click a card to add a copy (click again for more). The number shows how many you own.
+        <label class="inline-check add-foil"><input v-model="addFoil" type="checkbox" /> Foil</label>
+      </p>
     </div>
 
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
@@ -326,19 +345,38 @@ const selected = ref(null);
       <CardGrid
         v-else
         :cards="gridCards"
-        :count-of="qty"
-        :count-title="(c) => `${qty(c)} owned`"
+        :count-of="entryQty"
+        :count-title="(c) => `${entryQty(c)} owned${c._foil ? ' (foil)' : ''}`"
         :add-button="false"
         draggable
         @drag="startDrag"
         @dragend="endDrag"
         @select="selected = $event"
       >
-        <template #actions="{ card }">
-          <button type="button" class="tile-action" :title="qty(card) > 1 ? 'One fewer' : 'Remove from your collection'" @click="dec(card)">−</button>
-          <span class="qty-value" :aria-label="`${qty(card)} owned`">{{ qty(card) }}</span>
-          <button type="button" class="tile-action" title="One more" @click="inc(card)">+</button>
-          <button type="button" class="tile-action remove" title="Remove all copies" @click="removeAll(card)">×</button>
+        <!-- On hover: + at the left, − at the right (centred), remove all at the top right -->
+        <template #overlay="{ card }">
+          <span class="tile-controls">
+            <button type="button" class="tile-ctl add" :title="`One more${card._foil ? ' foil' : ''}`" :aria-label="`One more ${card.name}`" @click="inc(card)">+</button>
+            <button
+              type="button"
+              class="tile-ctl minus"
+              :title="entryQty(card) > 1 ? 'One fewer' : 'Remove from your collection'"
+              :aria-label="`One fewer ${card.name}`"
+              @click="dec(card)"
+            >
+              −
+            </button>
+            <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil)">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </span>
+          <span v-if="confirming === entryKey(card.id, card._foil)" class="tile-confirm" role="alertdialog" :aria-label="`Remove all ${card.name}?`">
+            <span>Remove all {{ entryQty(card) }}?</span>
+            <button type="button" class="tile-confirm-yes" @click="removeAll(card)">Remove</button>
+            <button type="button" class="tile-confirm-no" @click="confirming = null">Keep</button>
+          </span>
         </template>
       </CardGrid>
       <div v-if="unknown.length" class="collection-unknown">

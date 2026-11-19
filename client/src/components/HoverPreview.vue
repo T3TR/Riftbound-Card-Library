@@ -1,8 +1,8 @@
 <script setup>
 // The larger card image for the deck builder's hover preview (library/hoverPreview.js).
 // It never takes the pointer (pointer-events: none), so clicks and drag and drop work as usual.
-import { computed, ref, watch } from 'vue';
-import { hoverPreview, previewPosition, previewSize } from '../library/hoverPreview.js';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { bindPreviewCleanup, hoverPreview, previewPosition, previewSize } from '../library/hoverPreview.js';
 import { sizedImage } from '../images.js';
 
 const s = hoverPreview.state;
@@ -15,10 +15,15 @@ watch(() => s.card, () => {
   failed.value = false;
   viewport.value = { width: window.innerWidth, height: window.innerHeight };
 });
+// Route changes, blur, scrolling or a press anywhere hide it
+let unbind = () => {};
+onMounted(() => (unbind = bindPreviewCleanup()));
+onBeforeUnmount(() => unbind());
 const src = computed(() => (failed.value ? sizedImage(s.card?.media?.image_url, 240) : s.card?.media?.image_url));
 </script>
 
 <template>
+  <Teleport to="body">
   <div
     v-if="s.visible && s.card?.media?.image_url"
     class="hover-preview"
@@ -27,4 +32,5 @@ const src = computed(() => (failed.value ? sizedImage(s.card?.media?.image_url, 
   >
     <img :src="src" alt="" @error="failed = true" />
   </div>
+  </Teleport>
 </template>

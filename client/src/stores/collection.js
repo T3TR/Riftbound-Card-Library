@@ -71,12 +71,12 @@ function update(next) {
   saveTimer = setTimeout(save, SAVE_DELAY_MS);
 }
 
-/** Add copies of a printing (from the Cards gallery's + or the collection's Add mode). */
-async function add(id, qty = 1) {
+/** Add copies of a printing, normal or foil (from the Cards gallery's + or the collection's Add mode). */
+async function add(id, qty = 1, { foil = false } = {}) {
   await init();
   if (!state.loaded) return { error: state.error ?? 'Your collection could not be loaded' };
-  update(addToCollection(state.data, id, qty));
-  return { qty: state.data.entries.find((e) => e.id === id)?.qty ?? 0 };
+  update(addToCollection(state.data, id, qty, new Date(), foil));
+  return { qty: state.data.entries.filter((e) => e.id === id).reduce((n, e) => n + e.qty, 0) };
 }
 
 if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => saveTimer && save());

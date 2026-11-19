@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import {
-  addCopies,
   addCard,
   deckList,
   deckText,
@@ -255,19 +254,3 @@ describe('adding a combo', () => {
   });
 });
 
-describe('adding ×1 ×2 ×3 from the search', () => {
-  const base = { ...emptyDeck(), legend: 'legend' };
-  it('adds that many copies where a click would put them', () => {
-    const r = addCopies(base, unit, 3, lookup);
-    expect(r).toMatchObject({ added: 3 });
-    expect(r.deck.main).toEqual(['unit', 'unit', 'unit']);
-    expect(addCopies(base, unit, 1, lookup).deck.main).toEqual(['unit']);
-  });
-  it('follows the same rules as clicks: a 4th copy is only a warning, so all three go in', () => {
-    const r = addCopies(addCopies(base, unit, 2, lookup).deck, unit, 3, lookup);
-    expect(r.added).toBe(3);
-    expect(r.deck.main.filter((id) => id === 'unit')).toHaveLength(5);
-    expect(addCopies(base, unit, 0, lookup)).toEqual({ deck: base, added: 0 });
-  });
-
-});

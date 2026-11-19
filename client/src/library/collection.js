@@ -14,35 +14,53 @@ export const MAX_SHOWCASE = 50;
 export const defaultPrefs = () => ({ showcaseCount: 10, showcaseDomains: domainFilter.defaultValue(), showcaseMarket: 'usd' });
 export const emptyCollection = () => ({ entries: [], pets: [], prefs: defaultPrefs() });
 
-/** A stored collection with every field present. */
+/**
+ * A stored collection with every field present. Entries are { id, qty, addedAt, foil? }:
+ * a printing can have a normal entry and a foil entry, with their own quantities. Entries
+ * saved before foils existed have no `foil` and are normal copies, unchanged.
+ */
 export function withDefaults(c = {}) {
   const prefs = { ...defaultPrefs(), ...(c.prefs ?? {}) };
-  return { entries: c.entries ?? [], pets: c.pets ?? [], prefs };
+  const entries = (c.entries ?? []).map((e) => (e.foil === true ? e : stripFoil(e)));
+  return { entries, pets: c.pets ?? [], prefs };
 }
+const stripFoil = ({ foil, ...e }) => e;
+
+/** An entry's key: the printing id, plus "#foil" for foil copies. */
+export const entryKey = (id, foil = false) => `${id}${foil ? '#foil' : ''}`;
+const isEntry = (id, foil) => (e) => e.id === id && Boolean(e.foil) === Boolean(foil);
 
 // --- editing (each returns a new collection) -------------------------------------------------
 
-/** Add `qty` copies of a printing: a new entry at the end, or more of an existing one (its date kept). */
-export function addToCollection(c, id, qty = 1, now = new Date()) {
+/** Add `qty` copies of a printing (foil or not): a new entry at the end, or more of an existing one (its date kept). */
+export function addToCollection(c, id, qty = 1, now = new Date(), foil = false) {
   const n = Math.max(0, Math.floor(Number(qty) || 0));
   if (!n) return c;
-  const at = c.entries.findIndex((e) => e.id === id);
-  if (at === -1) return { ...c, entries: [...c.entries, { id, qty: n, addedAt: now.toISOString() }] };
+  const at = c.entries.findIndex(isEntry(id, foil));
+  if (at === -1) return { ...c, entries: [...c.entries, { id, qty: n, addedAt: now.toISOString(), ...(foil ? { foil: true } : {}) }] };
   const entries = [...c.entries];
   entries[at] = { ...entries[at], qty: entries[at].qty + n };
   return { ...c, entries };
 }
 
-/** Set a printing's quantity; 0 removes it (and from the pets). */
-export function setQuantity(c, id, qty) {
+/** Set a printing's quantity (foil or not); 0 removes that entry. */
+export function setQuantity(c, id, qty, foil = false) {
   const n = Math.max(0, Math.floor(Number(qty) || 0));
-  if (!n) return removeEntry(c, id);
-  return { ...c, entries: c.entries.map((e) => (e.id === id ? { ...e, qty: n } : e)) };
+  if (!n) return removeEntry(c, id, foil);
+  return { ...c, entries: c.entries.map((e) => (isEntry(id, foil)(e) ? { ...e, qty: n } : e)) };
 }
 
-export const removeEntry = (c, id) => ({ ...c, entries: c.entries.filter((e) => e.id !== id), pets: c.pets.filter((p) => p !== id) });
+/** Remove one entry (normal or foil); the pet goes too once no copy of the printing is left. */
+export function removeEntry(c, id, foil = false) {
+  const entries = c.entries.filter((e) => !isEntry(id, foil)(e));
+  const stillOwned = entries.some((e) => e.id === id);
+  return { ...c, entries, pets: stillOwned ? c.pets : c.pets.filter((p) => p !== id) };
+}
 
-export const qtyOf = (c, id) => c.entries.find((e) => e.id === id)?.qty ?? 0;
+/** Copies of a printing: all of them, or only foil (true) or only normal (false) ones. */
+export function qtyOf(c, id, foil) {
+  return c.entries.filter((e) => e.id === id && (foil === undefined || Boolean(e.foil) === Boolean(foil))).reduce((n, e) => n + e.qty, 0);
+}
 
 // --- pets ------------------------------------------------------------------------------------------
 
@@ -70,10 +88,19 @@ export const removePet = (c, id) => ({ ...c, pets: c.pets.filter((p) => p !== id
 // --- prices, totals and the showcase ---------------------------------------------------------------
 
 const MARKETS = { usd: 'usd', eur: 'eur' };
-export const priceOf = (card, market = 'usd') => {
-  const v = card?.price?.[MARKETS[market] ?? 'usd'];
-  return typeof v === 'number' ? v : null;
-};
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+/**
+ * A copy's price on a market. Foil copies use the foil finish's price; when the market has
+ * none, the normal price stands in (`foilPrice` says whether it's the real foil price).
+ */
+export const priceOf = (card, market = 'usd', foil = false) => foilPrice(card, market, foil).value;
+export function foilPrice(card, market = 'usd', foil = false) {
+  const m = MARKETS[market] ?? 'usd';
+  const own = card?.price?.[`${m}Foil`];
+  if (foil && isNum(own)) return { value: own, exact: true };
+  const v = card?.price?.[m];
+  return { value: isNum(v) ? v : null, exact: !foil };
+}
 
 /** Totals over every copy: count (sum of quantities), distinct printings, values and unpriced copies. */
 export function collectionTotals(c, lookup) {
@@ -85,8 +112,8 @@ export function collectionTotals(c, lookup) {
   for (const e of c.entries) {
     const card = lookup.get(e.id);
     count += e.qty;
-    const u = priceOf(card, 'usd');
-    const r = priceOf(card, 'eur');
+    const u = priceOf(card, 'usd', e.foil);
+    const r = priceOf(card, 'eur', e.foil);
     if (u === null) missingUsd += e.qty;
     else usd += u * e.qty;
     if (r === null) missingEur += e.qty;
@@ -103,8 +130,8 @@ export function showcase(c, lookup, prefs = defaultPrefs()) {
   const domains = prefs.showcaseDomains ?? domainFilter.defaultValue();
   return c.entries
     .map((e) => ({ entry: e, card: lookup.get(e.id) }))
-    .filter(({ card }) => card && priceOf(card, market) !== null && (!domains.values?.length || domainFilter.test(card, domains)))
-    .sort((a, b) => priceOf(b.card, market) - priceOf(a.card, market) || a.card.name.localeCompare(b.card.name))
+    .filter(({ card, entry }) => card && priceOf(card, market, entry.foil) !== null && (!domains.values?.length || domainFilter.test(card, domains)))
+    .sort((a, b) => priceOf(b.card, market, b.entry.foil) - priceOf(a.card, market, a.entry.foil) || a.card.name.localeCompare(b.card.name))
     .slice(0, count);
 }
 
@@ -147,7 +174,7 @@ export function filterCollection(c, lookup, f = defaultFilters()) {
     if (f.set?.values?.length && !setFilter.test(card, f.set)) return;
     if (f.printing?.values?.length && !printingKinds(card).some((k) => f.printing.values.includes(k))) return;
     // Price compares whole dollars ($5 = anything from $5.00 to $5.99 for "="), so the counter stays simple.
-    const usd = priceOf(card, 'usd');
+    const usd = priceOf(card, 'usd', entry.foil);
     if (f.price?.n !== null && f.price?.n !== undefined && !compare(usd === null ? null : Math.floor(usd), f.price)) return;
     if (!compare(entry.qty, f.quantity)) return;
     out.push({ entry, card, order });
@@ -167,7 +194,7 @@ export function sortCollection(items, sort = 'added', dir = 'asc') {
   const key = {
     added: (i) => i.order,
     name: (i) => i.card.name,
-    price: (i) => priceOf(i.card, 'usd') ?? -Infinity,
+    price: (i) => priceOf(i.card, 'usd', i.entry.foil) ?? -Infinity,
     quantity: (i) => i.entry.qty,
   }[sort] ?? ((i) => i.order);
   return [...items].sort((a, b) => {
@@ -206,7 +233,7 @@ export function ownedByCard(c, lookup) {
     const key = card._n.printingKey;
     const o = out.get(key) ?? { total: 0, printings: [] };
     o.total += e.qty;
-    o.printings.push({ id: e.id, card, qty: e.qty });
+    o.printings.push({ id: e.id, card, qty: e.qty, foil: Boolean(e.foil) });
     out.set(key, o);
   }
   return out;
@@ -218,7 +245,7 @@ export function ownedLabel(card, owned) {
   const text = `— ${o?.total ?? 0} owned`;
   const title =
     o && o.printings.length > 1
-      ? o.printings.map((p) => `${p.qty} × ${p.card.public_code ?? p.id}${p.card._n.isBase ? '' : ` (${printingKinds(p.card).join(', ')})`}`).join('\n')
+      ? o.printings.map((p) => `${p.qty} × ${p.card.public_code ?? p.id}${p.card._n.isBase ? '' : ` (${printingKinds(p.card).join(', ')})`}${p.foil ? ' foil' : ''}`).join('\n')
       : '';
   return { text, title, total: o?.total ?? 0 };
 }
@@ -254,4 +281,16 @@ export function deckOwned(deck, owned, lookup) {
   };
   const main = count(mainIds);
   return { ...main, sideboard: count(sideIds) };
+}
+
+/**
+ * A foil copy as the grid shows it: the card with `_foil` (the FOIL badge and foil prices)
+ * and its own `_key`, so a printing's normal and foil entries are separate tiles. Cached per
+ * card so the grid keeps the same objects between renders.
+ */
+const foilViews = new WeakMap();
+export function asFoil(card) {
+  if (!card) return card;
+  if (!foilViews.has(card)) foilViews.set(card, { ...card, _foil: true, _key: entryKey(card.id, true) });
+  return foilViews.get(card);
 }

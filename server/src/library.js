@@ -284,11 +284,15 @@ export function validateCollection(input) {
   const entries = list.map((e) => {
     if (!e || typeof e !== 'object') throw new LibraryError('Bad entry');
     if (typeof e.id !== 'string' || !ID_RE.test(e.id)) throw new LibraryError('Bad card id in entries');
-    if (seen.has(e.id)) throw new LibraryError(`${e.id} is listed twice`);
+    // A printing can be listed twice: once normal, once foil (entries without `foil` are normal)
+    const foil = e.foil === true;
+    const key = `${e.id}${foil ? '#foil' : ''}`;
+    if (seen.has(key)) throw new LibraryError(`${e.id}${foil ? ' (foil)' : ''} is listed twice`);
+    seen.add(key);
     seen.add(e.id);
     if (!Number.isInteger(e.qty) || e.qty < 1 || e.qty > COLLECTION_LIMITS.qty) throw new LibraryError(`Bad quantity for ${e.id}`);
     if (typeof e.addedAt !== 'string' || e.addedAt.length > 40 || Number.isNaN(Date.parse(e.addedAt))) throw new LibraryError(`Bad date for ${e.id}`);
-    return { id: e.id, qty: e.qty, addedAt: e.addedAt };
+    return foil ? { id: e.id, qty: e.qty, addedAt: e.addedAt, foil: true } : { id: e.id, qty: e.qty, addedAt: e.addedAt };
   });
   const petList = input.pets ?? [];
   if (!Array.isArray(petList) || petList.length > COLLECTION_LIMITS.pets) throw new LibraryError(`pets: at most ${COLLECTION_LIMITS.pets}`);

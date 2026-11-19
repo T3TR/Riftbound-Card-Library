@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PREVIEW_DELAY_MS, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
+import { PREVIEW_DELAY_MS, bindPreviewCleanup, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
 
 const viewport = { width: 1200, height: 800 };
 const size = previewSize({ orientation: 'portrait' }); // 300 x 419
@@ -65,6 +65,51 @@ describe('hover preview delay', () => {
     expect(p.state.visible).toBe(false);
     vi.advanceTimersByTime(100);
     expect(p.state).toMatchObject({ visible: true, card: { id: 'c3' } });
+    vi.useRealTimers();
+  });
+});
+
+describe('hover preview cleanup (it never stays stuck)', () => {
+  it('a tile that goes away (page change, unmount) hides its preview, before or after it shows', () => {
+    vi.useFakeTimers();
+    const p = createHoverPreview();
+    const tile = { isConnected: true };
+    p.enter({ id: 'c1' }, { x: 0, y: 0 }, tile);
+    tile.isConnected = false; // the page changed under the pointer before mouseleave
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    expect(p.state).toMatchObject({ visible: false, card: null });
+    // shown, then its tile unmounts
+    const tile2 = { isConnected: true };
+    p.enter({ id: 'c2' }, { x: 0, y: 0 }, tile2);
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    expect(p.state.visible).toBe(true);
+    p.leaveIf({ isConnected: true }); // another tile unmounting: not ours
+    expect(p.state.visible).toBe(true);
+    p.leaveIf(tile2);
+    expect(p.state).toMatchObject({ visible: false, card: null });
+    vi.useRealTimers();
+  });
+  it('a route change, blur, scroll or a press anywhere hides it', () => {
+    vi.useFakeTimers();
+    const listeners = {};
+    const target = { addEventListener: (t, f) => (listeners[t] = f), removeEventListener: (t) => delete listeners[t] };
+    const p = createHoverPreview();
+    const unbind = bindPreviewCleanup(p, target);
+    expect(Object.keys(listeners).sort()).toEqual(['blur', 'hashchange', 'pointerdown', 'popstate', 'scroll', 'wheel']);
+    for (const type of Object.keys(listeners)) {
+      p.enter({ id: 'c' }, { x: 0, y: 0 });
+      vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+      expect(p.state.visible).toBe(true);
+      listeners[type]();
+      expect(p.state.visible, type).toBe(false);
+    }
+    // a pending preview is cancelled too (the nav closing over a card, then the page changing)
+    p.enter({ id: 'c' }, { x: 0, y: 0 });
+    listeners.hashchange();
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS * 2);
+    expect(p.state.visible).toBe(false);
+    unbind();
+    expect(Object.keys(listeners)).toEqual([]);
     vi.useRealTimers();
   });
 });

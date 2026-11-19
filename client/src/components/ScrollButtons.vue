@@ -13,8 +13,8 @@ import { router } from '../tabs/router.js';
 
 const SCOPES = { collection: { section: '.collection-section', bar: '.collection-bar' } };
 const scope = computed(() => SCOPES[router.activeTabId.value] ?? null);
-// Pages without the buttons (the Meta Breakdown is short sections, not a long grid)
-const HIDDEN = (tab, sub) => tab === 'meta' && sub === 'breakdown';
+// Pages without the buttons: the Meta Breakdown (short sections) and the deck builder
+const HIDDEN = (tab, sub) => (tab === 'meta' && sub === 'breakdown') || (tab === 'library' && sub === 'decks');
 const hidden = computed(() => HIDDEN(router.activeTabId.value, router.activeSub.value));
 
 const atTop = ref(true);

@@ -50,7 +50,8 @@ Run these from the project root.
 
 A side nav sits on the left edge: hover (or focus) the strip to open it. Clicking any card anywhere opens its
 details: the image, type, domains, stats, text, legality, every printing, prices with links to TCGplayer and
-Cardmarket, and **"— N owned"**, how many you have across all printings.
+Cardmarket, and **"— N owned"**, how many you have across all printings. The price badges on card tiles are links
+too: they open the card on TCGplayer or Cardmarket in a new tab.
 
 ### Card Gallery
 
@@ -64,13 +65,14 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 
 ### Decks
 
-- The top row: the deck's name, its ☰ menu (copy list, rename, delete), how much you own ("20 / 56 owned"), then
-  Saved and **+ Add combo**. Changes save automatically, and the side nav lists decks newest saved first.
-- A legend, a champion (shown large), 12 runes, 3 battlefields, a 39-card main deck and a 10-card sideboard.
-  The energy curve shows cards by cost and domain, with the deck's **power costs** below it (e.g. 8 Calm, 5 Chaos,
-  3 Calm / Chaos for two-domain cards).
-- The card search (by name, limited to the legend's domains) shows every match: **×1 ×2 ×3** add copies, **SB** adds
-  to the sideboard, or drag a card in; click a card for its details. Hover any card for a larger image.
+- The top row: the deck's name, its ☰ menu (copy list, rename, delete), how much you own ("20 / 56 owned") and
+  Saved, with **+ Add combo** at the right. Changes save automatically, and the side nav lists decks newest saved
+  first.
+- The legend and champion (large) with the 12 runes stacked beside them; then the energy curve by cost and domain
+  with the deck's **power costs** (e.g. 8 Calm, 5 Chaos, 3 Calm / Chaos for two-domain cards); then the 3
+  battlefields, the 39-card main deck and the 10-card sideboard.
+- The card search (by name, limited to the legend's domains) shows every match: click a card to add it,
+  **Sideboard** to add it to the sideboard, or drag it onto a slot. Hover any card for a larger image.
 - Rules are checked as you go (copies, domains, champion and legend, signature cards, bans). The side list shows the
   deck as text with its price.
 
@@ -86,9 +88,13 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 - Totals: cards, printings, and value on TCGplayer and Cardmarket.
 - **Showcase** of your most valuable printings (choose domains, how many, which market), and **Pet cards**, your
   favourites, which you drag in and reorder.
-- Search your collection, or **Add** any printing by name: click a card to add a copy. Filter by domain, minimum price, minimum quantity, set and
+- Search your collection, or **Add** any printing by name: click a card to add a copy (tick **Foil** to add foil
+  copies; the Card Gallery's + menu has a Foil option too).
+- Foil copies are their own tiles, with a rainbow **FOIL** badge and the foil price (or the normal price marked "~"
+  when the shop has no foil price). Filter by domain, minimum price, minimum quantity, set and
   printing. Sort by date added, name, price or quantity.
-- − / + change quantities; × removes a card. Decks never add to the collection.
+- Hover a card: **+** (left) and **−** (right) change the quantity, the red bin (top right) removes every copy after
+  asking. Decks never add to the collection.
 
 ### Tournaments
 

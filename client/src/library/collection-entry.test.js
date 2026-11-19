@@ -29,11 +29,19 @@ describe('click-to-add and the deck search buttons', () => {
     expect(s).toMatch(/:cards="addVisible"[\s\S]{0,200}?@select="addCopies\(\$event\)"/);
     expect(s).not.toMatch(/\+ Add<\/button>/);
   });
-  it('the deck builder search has SB and ×1 ×2 ×3, no details button, and no Show more', () => {
-    expect(src('components/DeckBuilder.vue')).toMatch(/<CardSearch[\s\S]*?\btimes\b[\s\S]*?@add-many="addMany"/);
+  it('the deck builder search: a click adds, a "Sideboard" button, no ×1-3, no details button, no Show more', () => {
+    const db = src('components/DeckBuilder.vue');
+    expect(db).toMatch(/<CardSearch[\s\S]*?alt-label="Sideboard"[\s\S]*?:details="false"[\s\S]*?@add="add\(\$event\)"/);
+    expect(db).not.toMatch(/addMany|×\{\{ n \}\}" *\n? *<\/button>\s*<\/template>\s*<\/CardSearch/);
     const s = src('components/CardSearch.vue');
-    expect(s).toMatch(/v-for="n in 3"[^>]*@click="emit\('add-many', c, n\)"/);
-    expect(s).toMatch(/<button v-else[^>]*emit\('details', c\)/); // the "i" button only without `times`
-    expect(s).not.toMatch(/Show more/);
+    expect(s).toMatch(/const onTile = \(e, c\) => emit\(e\.shiftKey && props\.altLabel \? 'alt' : 'add', c\)/);
+    expect(s).toMatch(/<button v-if="details"/);
+    expect(s).not.toMatch(/add-many|Show more/);
   });
+  it('collection tiles: + − and remove all sit on the card (on hover), and remove all asks in the app', () => {
+    const s = src('views/CollectionView.vue');
+    expect(s).toMatch(/#overlay="\{ card \}"[\s\S]*tile-ctl add[\s\S]*tile-ctl minus[\s\S]*tile-ctl remove/);
+    expect(s).not.toMatch(/window\.confirm/);
+  });
+
 });

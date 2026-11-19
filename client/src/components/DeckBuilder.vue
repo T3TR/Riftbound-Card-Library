@@ -17,7 +17,6 @@ import {
   LABEL,
   LIMIT,
   addCard,
-  addCopies,
   deckList,
   deckTotals,
   deckWarnings,
@@ -61,15 +60,7 @@ const apply = (r) => (r.error ? say(r.error) : update(r.deck));
 
 // --- adding by click ----------------------------------------------------------------------
 const add = (card, sideboard = false) => apply(addCard(deck.value, card, props.lookup, { sideboard }));
-// ×1 ×2 ×3: that many copies where clicks would send them, stopping at the first the rules refuse
-function addMany(card, n) {
-  const r = addCopies(deck.value, card, n, props.lookup);
-  if (r.added) update(r.deck);
-  if (r.error) say(r.added ? `Added ${r.added} × ${card.name}. ${r.error}` : r.error);
-}
-const searchHint = computed(
-  () => `${legend.value ? `${legend.value._n.domains.join(' and ')} cards, from your legend. ` : ''}×1 ×2 ×3 add copies, SB adds to the sideboard, or drag a card in. Click a card for its details.`,
-);
+
 
 // --- sections --------------------------------------------------------------------------------
 const slot = (section) => idsOf(deck.value ?? {}, section);
@@ -204,14 +195,11 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
     <CardSearch
       :cards="cards"
       :limit-to="legend"
-      :hint="searchHint"
-      alt-label="SB"
+      alt-label="Sideboard"
+      :details="false"
       :message="message"
-      times
       @add="add($event)"
       @alt="add($event, true)"
-      @add-many="addMany"
-      @details="openDetail($event)"
       @remove="removeDragged"
     />
 
@@ -226,7 +214,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
       </div>
 
       <div class="deck-top">
-        <!-- Row 1: legend and champion (one slot each), and the energy curve at the same height -->
+        <!-- Row 1: legend and champion (one slot each), then the runes in a column -->
         <div class="deck-row deck-row-1">
           <div class="deck-pair">
             <div
@@ -256,13 +244,57 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
             </div>
           </div>
-          <DeckCurve :deck="deck" :lookup="lookup" />
+          <div
+            v-for="section in ['runes']"
+            :key="section"
+            :class="['deck-section', section, 'drop-zone', dropClass(section)]"
+            :style="section === 'runes' ? { '--rune-cols': Math.max(1, tiles('runes').length + (empties('runes') ? 1 : 0)) } : null"
+            @dragover="onOver(section, $event)"
+            @dragleave="onLeave(section, $event)"
+            @drop="onDrop(section, Infinity, $event)"
+          >
+            <h3>
+              {{ LABEL[section] }}
+              <span :class="['deck-count', { over: status(section) === 'over' }]">{{ slot(section).length }}/{{ LIMIT[section] }}</span>
+              <FlagIcon v-if="status(section) === 'over'" :title="overTitle(section)" />
+            </h3>
+            <div class="deck-slots">
+              <DeckTile
+                preview
+                v-for="(t, i) in tiles(section)"
+                :key="section === 'runes' ? t.id : `${t.id}-${i}`"
+                :card="lookup.get(t.id)"
+                :id="t.id"
+                :qty="t.qty"
+                draggable="true"
+                @dragstart="dragTile($event, section, t.id, i)"
+                @dragend="onDragEnd"
+                @dragover="onOver(section, $event)"
+                @drop="onDrop(section, i, $event)"
+                @open="openDetail(lookup.get(t.id), section)"
+              >
+                <template v-if="section === 'runes'">
+                  <button type="button" class="tile-action" title="Remove one" @click="remove(section, t.id)">−</button>
+                  <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy(section, t.id)">+</button>
+                </template>
+                <button v-else type="button" class="tile-action" title="Remove" @click="remove(section, t.id, i)">×</button>
+              </DeckTile>
+              <div v-if="section === 'runes' && empties(section)" class="deck-empty">{{ empties(section) }} empty</div>
+              <template v-if="section === 'battlefields'">
+                <div v-for="n in empties(section)" :key="`empty-${n}`" class="deck-empty">Battlefield</div>
+              </template>
+            </div>
+            <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
+          </div>
         </div>
 
-        <!-- Row 2: runes, then battlefields -->
+        <!-- Row 2: the energy curve and power costs, the full width -->
+        <DeckCurve :deck="deck" :lookup="lookup" />
+
+        <!-- Row 3: battlefields -->
         <div class="deck-row deck-row-2">
           <div
-            v-for="section in ['runes', 'battlefields']"
+            v-for="section in ['battlefields']"
             :key="section"
             :class="['deck-section', section, 'drop-zone', dropClass(section)]"
             :style="section === 'runes' ? { '--rune-cols': Math.max(1, tiles('runes').length + (empties('runes') ? 1 : 0)) } : null"

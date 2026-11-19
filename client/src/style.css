@@ -1100,10 +1100,14 @@ input {
   display: flex;
   gap: 4px;
 }
+.card-face {
+  position: relative;
+}
 .price-labels {
   position: absolute;
   right: 6px;
   bottom: 6px;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -3130,4 +3134,156 @@ button.breakdown-legend {
   height: 20px;
   padding: 0 2px;
   font-size: 0.66rem;
+}
+
+/* Price badges are links: a hover hint */
+a.price-label {
+  text-decoration: none;
+}
+a.price-label:hover,
+a.price-label:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+.deck-tile .price-labels {
+  right: 4px;
+  bottom: 4px;
+}
+/* Foil copies: a glossy rainbow sheen behind the badge row, and a FOIL badge */
+.variant-labels.foil {
+  padding: 2px;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #ff5f6d, #ffc371, #f9f871, #6ee7b7, #60a5fa, #a78bfa, #f472b6);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 0 10px rgb(255 255 255 / 0.35);
+}
+.variant-label.foil-label {
+  background: linear-gradient(110deg, #ff5f6d, #ffc371, #6ee7b7, #60a5fa, #a78bfa);
+  color: #111;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+}
+/* Collection tiles: + (left), − (right), remove all (top right), shown on hover */
+.tile-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.card-cell:hover .tile-controls,
+.card-cell:focus-within .tile-controls {
+  opacity: 1;
+}
+.tile-ctl {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.78);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tile-ctl.add {
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tile-ctl.minus {
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tile-ctl.remove {
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
+.tile-ctl:hover,
+.tile-ctl:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.tile-ctl.remove:hover,
+.tile-ctl.remove:focus-visible {
+  background: #dc2626;
+  border-color: #fff;
+}
+@media (hover: none) {
+  .tile-controls {
+    opacity: 1; /* touch screens: always shown */
+  }
+}
+.tile-confirm {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  left: 6px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #b91c1c;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.5);
+  font-size: 0.8rem;
+}
+.tile-confirm span {
+  width: 100%;
+  text-align: center;
+}
+.tile-confirm button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.tile-confirm .tile-confirm-yes {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
+.add-foil,
+.add-menu-foil {
+  margin-left: 10px;
+}
+.add-menu-foil {
+  display: flex;
+  padding: 4px 10px;
+}
+/* Deck builder: Saved right after the owned count; Add combo keeps the far right */
+.deck-head .item-header .deck-status {
+  margin-left: 0;
+}
+.deck-head .combo-insert {
+  margin-left: auto;
+}
+/* Row 1: legend | champion | runes in a column; the curve below runs the full width */
+.deck-row-1 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.5fr);
+}
+.deck-section.runes .deck-slots {
+  grid-template-columns: minmax(0, 1fr);
+}
+.deck-top > .deck-curve {
+  min-height: 170px;
 }

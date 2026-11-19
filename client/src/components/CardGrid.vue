@@ -11,7 +11,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import CardBadges from './CardBadges.vue';
 import { imageSrcset, sizedImage } from '../images.js';
-import { tilePrices } from '../prices.js';
+import PriceLinks from './PriceLinks.vue';
 
 // Tiles are ~160-230px wide (two columns on phones); the browser picks the width.
 const TILE_WIDTHS = [240, 360, 480];
@@ -63,13 +63,14 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
   <ul class="card-grid">
     <li
       v-for="card in shown"
-      :key="card.id"
+      :key="card._key ?? card.id"
       class="card-cell"
       :draggable="draggable ? 'true' : undefined"
       @dragstart="draggable && $emit('drag', { card, event: $event })"
       @dragend="draggable && $emit('dragend')"
     >
-      <button type="button" class="card-tile" :aria-label="card.name" @click="$emit('select', card)">
+      <div class="card-face">
+      <button type="button" class="card-tile" :aria-label="card._foil ? `${card.name} (foil)` : card.name" @click="$emit('select', card)">
         <span class="card-img-wrap">
           <img
             :src="sizedImage(card.media?.image_url, 360)"
@@ -84,13 +85,12 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
             :draggable="draggable ? 'false' : undefined"
           />
           <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" />
-          <span v-if="card.price" class="price-labels">
-            <span v-for="p in tilePrices(card)" :key="p.id" class="price-label" :title="`${p.label} price`">
-              <img :src="p.logo" alt="" width="14" height="14" />{{ p.text }}
-            </span>
-          </span>
         </span>
       </button>
+      <!-- Outside the button: links to buy, and the tile's own controls (e.g. the collection's + − ×) -->
+      <PriceLinks v-if="card.price" :card="card" />
+      <slot name="overlay" :card="card" />
+      </div>
       <span v-if="$slots.actions" class="card-actions"><slot name="actions" :card="card" /></span>
       <button
         v-if="addButton"
