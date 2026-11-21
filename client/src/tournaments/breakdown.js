@@ -154,8 +154,13 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   };
 }
 
-/** "90% of decks ×3". */
-export const shareLabel = (c) => `${Math.round(c.share * 100)}% of decks ×${c.mode}`;
+/** "20/22 decks · avg 2.9 copies": decks that run the card out of `total`, and their average copies. */
+export function fractionLabel(c, total) {
+  const avg = Math.round((c.copies / c.decks) * 10) / 10;
+  return `${c.decks}/${total} decks · avg ${avg} ${avg === 1 ? 'copy' : 'copies'}`;
+}
+/** "7/10": out of `total` decks (battlefields, the chosen champion). */
+export const fraction = (decks, total) => `${decks}/${total}`;
 /** "×3 in 80% · ×2 in 10%" (of the decks that run it). */
 export const spreadLabel = (c) => c.spread.map((s) => `×${s.copies} in ${Math.round(s.share * 100)}%`).join(' · ');
 
@@ -187,4 +192,26 @@ export function legendCosts(entries, decks, cardIdx) {
     sums.set(d.leader, s);
   }
   return new Map([...sums].map(([leader, s]) => [leader, { decks: s.decks, usd: Math.round(s.usd / s.decks), eur: Math.round(s.eur / s.decks), unpriced: s.unpriced / s.decks }]));
+}
+
+/** The legends table's sortable columns. */
+export const LEGEND_SORTS = {
+  count: { label: 'Top 8 placements', value: (r) => r.count },
+  wins: { label: 'Wins', value: (r) => r.wins },
+  share: { label: 'Meta share', value: (r) => r.share },
+  price: { label: 'Avg deck price', value: (r, costs) => costs?.get(r.leader)?.usd ?? null },
+};
+/**
+ * The legends table sorted by one column, ascending or descending; ties (and legends without a
+ * price, always last) by name. Default: top 8 placements, most first.
+ */
+export function sortLegendTable(rows, key = 'count', dir = 'desc', costs = null) {
+  const value = (LEGEND_SORTS[key] ?? LEGEND_SORTS.count).value;
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = value(a, costs);
+    const y = value(b, costs);
+    if (x === null || y === null) return x === y ? a.leader.localeCompare(b.leader) : x === null ? 1 : -1;
+    return sign * (x - y) || a.leader.localeCompare(b.leader);
+  });
 }

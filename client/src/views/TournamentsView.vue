@@ -170,7 +170,8 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
               <small>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
-              <span v-if="t.top[0] && !t.top[0].leader && !t.top[0].hasDeck" class="t-legend"><LegendLabel :leader="null" :index="legends" /></span>
+              <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->
+              <span v-if="t.top[0] && !(t.top[0].leader && t.top[0].hasDeck)" class="t-legend plain"><LegendLabel :leader="t.top[0].leader" :index="legends" /></span>
               <button v-else-if="t.top[0]" type="button" class="t-legend" :title="`${t.top[0].name}'s deck`" @click.stop="openDeck(t, t.top[0].standing)">
                 <LegendLabel :leader="t.top[0].leader" :index="legends" />
               </button>
@@ -188,9 +189,10 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
               <li v-for="s in t.top" :key="s.standing" class="t-standing">
                 <span class="t-place">{{ ordinal(s.standing) }}</span>
                 <span class="t-player">{{ s.name }}</span>
-                <button type="button" class="t-legend" :disabled="!s.hasDeck && !s.leader" :title="s.hasDeck ? `${s.name}'s deck` : 'No decklist published'" @click="openDeck(t, s.standing)">
+                <button v-if="s.leader && s.hasDeck" type="button" class="t-legend" :title="`${s.name}'s deck`" @click="openDeck(t, s.standing)">
                   <LegendLabel :leader="s.leader" :index="legends" />
                 </button>
+                <span v-else class="t-legend plain" :title="s.hasDeck ? 'No legend given' : 'No decklist published'"><LegendLabel :leader="s.leader" :index="legends" /></span>
                 <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
               </li>
             </ol>

@@ -8,7 +8,7 @@ import { hoverPreview } from '../library/hoverPreview.js';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { DOMAINS, domainCounts, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { DOMAINS, LEGEND_SORTS, fractionLabel, domainCounts, legendCosts, legendTable, sortLegendTable, topCards, topEntries } from '../tournaments/breakdown.js';
 import { formatEur, formatUsd } from '../prices.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
@@ -39,10 +39,21 @@ const cardsByName = computed(() => cardIndex(cardStore.cards.value));
 const entries = computed(() => topEntries(state.value.tournaments, range.value, legends.value));
 const tournamentCount = computed(() => new Set(entries.value.map((e) => e.tid)).size);
 const domains = computed(() => domainCounts(entries.value));
-const table = computed(() => legendTable(entries.value));
+const costs = computed(() => legendCosts(entries.value, state.value.decks, cardsByName.value));
+// Sort by one column at a time: Top 8 placements (most first) unless a header is clicked
+const sortKey = ref('count');
+const sortDir = ref('desc');
+function sortBy(key) {
+  if (sortKey.value === key) sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc';
+  else {
+    sortKey.value = key;
+    sortDir.value = 'desc';
+  }
+}
+const ariaSort = (key) => (sortKey.value === key ? (sortDir.value === 'desc' ? 'descending' : 'ascending') : 'none');
+const table = computed(() => sortLegendTable(legendTable(entries.value), sortKey.value, sortDir.value, costs.value));
 const cards = computed(() => topCards(entries.value, state.value.decks, cardsByName.value));
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
-const costs = computed(() => legendCosts(entries.value, state.value.decks, cardsByName.value));
 const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–';
 const approxTip = (c) => `About ${Math.round(c.unpriced)} cards per deck have no price and count as $0`;
 // Hover a legend's name for a large image of its card (the deck builder's hover preview)
@@ -50,7 +61,6 @@ const at = (e) => ({ x: e.clientX, y: e.clientY });
 const legendCardOf = (r) => r.legends?.[0]?.card ?? null;
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
 const percent = (x) => `${(x * 100).toFixed(1)}%`;
-const avg = (x) => (Math.round(x * 10) / 10).toString();
 const legendOpen = ref(null); // the leader whose popup is open
 
 const selected = ref(null);
@@ -81,7 +91,7 @@ const selected = ref(null);
     <template v-else>
       <section class="breakdown-panel">
         <h2>Domains in the top 8</h2>
-        <p class="deck-note">How often each domain appears among the top-8 legends; a two-domain legend counts for both.</p>
+        <p class="deck-note" title="A two-domain legend counts for both of its domains">Domain distribution of legends in the top 8</p>
         <DomainChart :counts="domains" :total="entries.length" />
       </section>
 
@@ -92,10 +102,19 @@ const selected = ref(null);
           <thead>
             <tr>
               <th scope="col">Legend</th>
-              <th scope="col" class="num">Top 8</th>
-              <th scope="col" class="num">Wins</th>
-              <th scope="col" class="num">Share</th>
-              <th v-if="pricesOn" scope="col" class="num cost">Avg deck cost</th>
+              <th
+                v-for="(col, key) in LEGEND_SORTS"
+                v-show="key !== 'price' || pricesOn"
+                :key="key"
+                scope="col"
+                :class="['num', { cost: key === 'price' }]"
+                :aria-sort="ariaSort(key)"
+              >
+                <button type="button" :class="['sort-head', { active: sortKey === key }]" :title="`Sort by ${col.label.toLowerCase()}`" @click="sortBy(key)">
+                  {{ col.label }}
+                  <span class="sort-arrow" aria-hidden="true">{{ sortKey === key ? (sortDir === 'desc' ? '▼' : '▲') : '↕' }}</span>
+                </button>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -120,6 +139,7 @@ const selected = ref(null);
                 <template v-if="costs.get(r.leader)">
                   <span v-if="costs.get(r.leader).unpriced >= 0.5" class="cost-approx" :title="approxTip(costs.get(r.leader))">~</span>
                   <span class="cost-price" title="TCGplayer market price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ whole(formatUsd, costs.get(r.leader).usd) }}</span>
+                  <span class="cost-sep" aria-hidden="true">/</span>
                   <span class="cost-price" title="Cardmarket low price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ whole(formatEur, costs.get(r.leader).eur) }}</span>
                 </template>
                 <template v-else>–</template>
@@ -140,7 +160,7 @@ const selected = ref(null);
           <div v-if="cards.byDomain[d].length" class="breakdown-cards">
             <figure v-for="c in cards.byDomain[d]" :key="c.card.id" class="breakdown-card">
               <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
-              <figcaption>in {{ c.decks }} {{ c.decks === 1 ? 'deck' : 'decks' }} · avg {{ avg(c.avg) }} {{ c.avg === 1 ? 'copy' : 'copies' }}</figcaption>
+              <figcaption>{{ fractionLabel(c, cards.deckCount) }}</figcaption>
             </figure>
           </div>
           <p v-else class="deck-note">No data</p>

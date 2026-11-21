@@ -3373,3 +3373,59 @@ a.price-label:focus-visible {
     flex-basis: calc(50% - 8px);
   }
 }
+
+/* A legend with no deck to open: plain text */
+.t-legend.plain {
+  display: inline-block;
+  cursor: default;
+}
+.t-legend.plain:hover {
+  border-color: transparent;
+  color: var(--text);
+}
+/* Meta Breakdown legends table: sortable headers, striped rows, "$ / €" */
+.sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.sort-head:hover,
+.sort-head:focus-visible,
+.sort-head.active {
+  color: var(--text);
+}
+.sort-arrow {
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+.sort-head.active .sort-arrow {
+  color: var(--accent);
+  opacity: 1;
+}
+.breakdown-table tbody tr:nth-child(even) {
+  background: rgb(255 255 255 / 0.035);
+}
+.breakdown-table tbody tr:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.breakdown-table .num.cost {
+  width: 210px;
+}
+.cost-sep {
+  margin-left: 8px;
+  color: var(--muted);
+}
+.cost-sep + .cost-price {
+  margin-left: 8px;
+}
+.legend-hero-card figcaption {
+  white-space: nowrap;
+}

@@ -4,7 +4,7 @@
 // "90% of decks ×3" (hover for every copy count), and its 4 most common battlefields.
 // Click a card for its details, stacked above; Escape closes one layer at a time.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
-import { legendBreakdown, shareLabel, spreadLabel } from '../tournaments/breakdown.js';
+import { fraction, fractionLabel, legendBreakdown, spreadLabel } from '../tournaments/breakdown.js';
 import { printingKey } from '../filters/normalize.js';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
@@ -27,8 +27,6 @@ const emit = defineEmits(['close']);
 const data = computed(() => legendBreakdown(props.leader, props.entries, props.decks, props.cardIndex));
 const legendCard = computed(() => props.legendIndex.get(printingKey(props.leader.split(' / ')[0])) ?? null);
 const topChampion = computed(() => data.value.champions[0] ?? null);
-const otherChampions = computed(() => data.value.champions.slice(1).filter((c) => c.card));
-const pct = (x) => `${Math.round(x * 100)}%`;
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const selected = ref(null);
 const onKey = (e) => e.key === 'Escape' && !selected.value && emit('close');
@@ -59,26 +57,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         <div class="legend-modal-hero">
           <figure v-if="legendCard" class="legend-hero-card">
             <figcaption>Legend</figcaption>
-            <DeckTile :card="legendCard" :id="legendCard.id" :label="`${legendCard.name}: details`" @open="selected = legendCard" />
+            <DeckTile :card="legendCard" :id="legendCard.id" :label="`${legendCard.name}: details`" :prices="pricesOn" @open="selected = legendCard" />
           </figure>
           <figure v-if="topChampion?.card" class="legend-hero-card">
-            <figcaption>Champion · {{ Math.round(topChampion.share * 100) }}% of decks</figcaption>
-            <DeckTile :card="topChampion.card" :id="topChampion.card.id" :label="`${topChampion.card.name}: details`" @open="selected = topChampion.card" />
+            <figcaption>Chosen champion · {{ fraction(topChampion.decks, data.decks) }} decks</figcaption>
+            <DeckTile :card="topChampion.card" :id="topChampion.card.id" :label="`${topChampion.card.name}: details`" :prices="pricesOn" @open="selected = topChampion.card" />
           </figure>
-          <div v-if="otherChampions.length" class="legend-hero-others">
-            <p class="deck-note">Other champions</p>
-            <figure v-for="c in otherChampions" :key="c.card.id" class="breakdown-card">
-              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" @open="selected = c.card" />
-              <figcaption>{{ Math.round(c.share * 100) }}% of decks</figcaption>
-            </figure>
-          </div>
         </div>
         <section v-for="s in data.sections" :key="s.domain" class="legend-modal-section">
           <h3><GlyphIcon v-if="s.domain !== 'Colorless'" :glyph="glyphStore.domainGlyph(s.domain)" /> {{ s.domain }}</h3>
           <div v-if="s.cards.length" class="breakdown-cards">
             <figure v-for="c in s.cards" :key="c.card.id" class="breakdown-card" :title="`${c.card.name}: in ${c.decks} of ${data.decks} decks. ${spreadLabel(c)}`">
               <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
-              <figcaption>{{ shareLabel(c) }}</figcaption>
+              <figcaption>{{ fractionLabel(c, data.decks) }}</figcaption>
             </figure>
           </div>
           <p v-else class="deck-note">No data</p>
@@ -90,7 +81,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             <figure v-for="b in data.battlefields" :key="b.name" class="breakdown-card battlefield" :title="`${b.name}: in ${b.decks} of ${data.decks} decks`">
               <DeckTile v-if="b.card" :card="b.card" :id="b.card.id" :label="`${b.card.name}: details`" :prices="pricesOn" @open="selected = b.card" />
               <span v-else class="deck-modal-text">{{ b.name }}</span>
-              <figcaption>{{ pct(b.share) }}</figcaption>
+              <figcaption>{{ fraction(b.decks, data.decks) }}</figcaption>
             </figure>
           </div>
           <p v-else class="deck-note">No data</p>
