@@ -201,12 +201,13 @@ describe('sortLegendTable', () => {
     { leader: 'Annie', count: 1, wins: 1, share: 0.1 },
   ];
   const names = (r) => r.map((x) => x.leader);
-  it('defaults to top 8 placements, most first, ties by name', () => {
-    expect(names(sortLegendTable(rows))).toEqual(['Viktor', 'Ahri', 'Jinx', 'Annie']);
-    expect(names(sortLegendTable(rows, 'count', 'asc'))).toEqual(['Annie', 'Ahri', 'Jinx', 'Viktor']);
+  it('defaults to wins, most first, ties by top 8 placements then name', () => {
+    expect(names(sortLegendTable(rows))).toEqual(['Ahri', 'Jinx', 'Annie', 'Viktor']);
+    expect(names(sortLegendTable(rows, 'wins', 'asc'))).toEqual(['Viktor', 'Jinx', 'Annie', 'Ahri']);
   });
-  it('sorts by wins or meta share', () => {
-    expect(names(sortLegendTable(rows, 'wins', 'desc'))).toEqual(['Ahri', 'Annie', 'Jinx', 'Viktor']);
+  it('sorts by top 8 placements or meta share', () => {
+    expect(names(sortLegendTable(rows, 'count', 'desc'))).toEqual(['Viktor', 'Ahri', 'Jinx', 'Annie']);
+    expect(names(sortLegendTable(rows, 'count', 'asc'))).toEqual(['Annie', 'Ahri', 'Jinx', 'Viktor']);
     expect(names(sortLegendTable(rows, 'share', 'asc'))).toEqual(['Annie', 'Ahri', 'Jinx', 'Viktor']);
   });
   it('sorts by avg deck price, unpriced legends last either way', () => {

@@ -202,16 +202,17 @@ export const LEGEND_SORTS = {
   price: { label: 'Avg deck price', value: (r, costs) => costs?.get(r.leader)?.usd ?? null },
 };
 /**
- * The legends table sorted by one column, ascending or descending; ties (and legends without a
- * price, always last) by name. Default: top 8 placements, most first.
+ * The legends table sorted by one column, ascending or descending; ties by top 8 placements (most
+ * first), then name. Legends without a price are always last. Default: wins, most first.
  */
-export function sortLegendTable(rows, key = 'count', dir = 'desc', costs = null) {
+export const DEFAULT_LEGEND_SORT = { key: 'wins', dir: 'desc' };
+export function sortLegendTable(rows, key = DEFAULT_LEGEND_SORT.key, dir = DEFAULT_LEGEND_SORT.dir, costs = null) {
   const value = (LEGEND_SORTS[key] ?? LEGEND_SORTS.count).value;
   const sign = dir === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {
     const x = value(a, costs);
     const y = value(b, costs);
-    if (x === null || y === null) return x === y ? a.leader.localeCompare(b.leader) : x === null ? 1 : -1;
-    return sign * (x - y) || a.leader.localeCompare(b.leader);
+    if (x === null || y === null) return x === y ? b.count - a.count || a.leader.localeCompare(b.leader) : x === null ? 1 : -1;
+    return sign * (x - y) || b.count - a.count || a.leader.localeCompare(b.leader);
   });
 }

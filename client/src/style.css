@@ -3410,7 +3410,7 @@ a.price-label:focus-visible {
   color: var(--accent);
   opacity: 1;
 }
-.breakdown-table tbody tr:nth-child(even) {
+.breakdown-table tbody tr:nth-child(odd) {
   background: rgb(255 255 255 / 0.035);
 }
 .breakdown-table tbody tr:hover {
@@ -3428,4 +3428,23 @@ a.price-label:focus-visible {
 }
 .legend-hero-card figcaption {
   white-space: nowrap;
+}
+
+/* Legend popup title: the legend, then a small decklist count pill */
+.legend-modal-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.legend-modal-count {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
 }

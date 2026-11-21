@@ -87,7 +87,7 @@ export const hoverPreview = createHoverPreview();
 export function bindPreviewCleanup(preview = hoverPreview, target = typeof window === 'undefined' ? null : window) {
   if (!target) return () => {};
   const hide = () => preview.leave();
-  const events = [['hashchange', false], ['popstate', false], ['blur', false], ['scroll', true], ['pointerdown', true], ['wheel', true]];
+  const events = [['hashchange', false], ['popstate', false], ['blur', false], ['scroll', true], ['pointerdown', true], ['wheel', true], ['keydown', true]];
   for (const [type, capture] of events) target.addEventListener(type, hide, { capture, passive: true });
   return () => events.forEach(([type, capture]) => target.removeEventListener(type, hide, { capture }));
 }

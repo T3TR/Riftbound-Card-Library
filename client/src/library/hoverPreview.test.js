@@ -95,7 +95,7 @@ describe('hover preview cleanup (it never stays stuck)', () => {
     const target = { addEventListener: (t, f) => (listeners[t] = f), removeEventListener: (t) => delete listeners[t] };
     const p = createHoverPreview();
     const unbind = bindPreviewCleanup(p, target);
-    expect(Object.keys(listeners).sort()).toEqual(['blur', 'hashchange', 'pointerdown', 'popstate', 'scroll', 'wheel']);
+    expect(Object.keys(listeners).sort()).toEqual(['blur', 'hashchange', 'keydown', 'pointerdown', 'popstate', 'scroll', 'wheel']);
     for (const type of Object.keys(listeners)) {
       p.enter({ id: 'c' }, { x: 0, y: 0 });
       vi.advanceTimersByTime(PREVIEW_DELAY_MS);

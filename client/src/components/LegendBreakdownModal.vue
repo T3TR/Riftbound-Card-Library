@@ -27,6 +27,10 @@ const emit = defineEmits(['close']);
 const data = computed(() => legendBreakdown(props.leader, props.entries, props.decks, props.cardIndex));
 const legendCard = computed(() => props.legendIndex.get(printingKey(props.leader.split(' / ')[0])) ?? null);
 const topChampion = computed(() => data.value.champions[0] ?? null);
+const countTip = computed(
+  () =>
+    `Top-8 decklists${props.rangeLabel ? ` from the last ${props.rangeLabel}` : ''}. Champion and main deck cards by how many decks run them, with the average copies in those decks (hover a card's label for every copy count).`,
+);
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const selected = ref(null);
 const onKey = (e) => e.key === 'Escape' && !selected.value && emit('close');
@@ -43,12 +47,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <div ref="panel" class="deck-modal legend-modal" role="dialog" aria-modal="true" :aria-label="`${leader}: most played cards`" tabindex="-1">
       <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
       <header class="deck-modal-head">
-        <p class="deck-note">Top-8 decks{{ rangeLabel ? `, last ${rangeLabel}` : '' }}</p>
-        <h2><LegendLabel :leader="leader" :index="legendIndex" /></h2>
-        <p class="deck-note">
-          From <b>{{ data.decks }}</b> {{ data.decks === 1 ? 'decklist' : 'decklists' }}. Champion and main deck cards, by the share of decks
-          that run them, with the most common number of copies (hover a card for every count).
-        </p>
+        <h2 class="legend-modal-title">
+          <LegendLabel :leader="leader" :index="legendIndex" />
+          <span class="legend-modal-count" :title="countTip">{{ data.decks }} {{ data.decks === 1 ? 'decklist' : 'decklists' }}</span>
+        </h2>
       </header>
 
       <p v-if="!data.decks" class="status">No published decklists for this legend in this period.</p>
@@ -57,18 +59,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         <div class="legend-modal-hero">
           <figure v-if="legendCard" class="legend-hero-card">
             <figcaption>Legend</figcaption>
-            <DeckTile :card="legendCard" :id="legendCard.id" :label="`${legendCard.name}: details`" :prices="pricesOn" @open="selected = legendCard" />
+            <DeckTile :card="legendCard" :id="legendCard.id" :label="`${legendCard.name}: details`" :prices="pricesOn" preview @open="selected = legendCard" />
           </figure>
           <figure v-if="topChampion?.card" class="legend-hero-card">
             <figcaption>Chosen champion · {{ fraction(topChampion.decks, data.decks) }} decks</figcaption>
-            <DeckTile :card="topChampion.card" :id="topChampion.card.id" :label="`${topChampion.card.name}: details`" :prices="pricesOn" @open="selected = topChampion.card" />
+            <DeckTile :card="topChampion.card" :id="topChampion.card.id" :label="`${topChampion.card.name}: details`" :prices="pricesOn" preview @open="selected = topChampion.card" />
           </figure>
         </div>
         <section v-for="s in data.sections" :key="s.domain" class="legend-modal-section">
           <h3><GlyphIcon v-if="s.domain !== 'Colorless'" :glyph="glyphStore.domainGlyph(s.domain)" /> {{ s.domain }}</h3>
           <div v-if="s.cards.length" class="breakdown-cards">
             <figure v-for="c in s.cards" :key="c.card.id" class="breakdown-card" :title="`${c.card.name}: in ${c.decks} of ${data.decks} decks. ${spreadLabel(c)}`">
-              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
+              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" preview @open="selected = c.card" />
               <figcaption>{{ fractionLabel(c, data.decks) }}</figcaption>
             </figure>
           </div>
@@ -79,9 +81,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <h3>Battlefields</h3>
           <div v-if="data.battlefields.length" class="breakdown-cards battlefields">
             <figure v-for="b in data.battlefields" :key="b.name" class="breakdown-card battlefield" :title="`${b.name}: in ${b.decks} of ${data.decks} decks`">
-              <DeckTile v-if="b.card" :card="b.card" :id="b.card.id" :label="`${b.card.name}: details`" :prices="pricesOn" @open="selected = b.card" />
+              <DeckTile v-if="b.card" :card="b.card" :id="b.card.id" :label="`${b.card.name}: details`" :prices="pricesOn" preview @open="selected = b.card" />
               <span v-else class="deck-modal-text">{{ b.name }}</span>
-              <figcaption>{{ fraction(b.decks, data.decks) }}</figcaption>
+              <figcaption>{{ fraction(b.decks, data.decks) }} decks</figcaption>
             </figure>
           </div>
           <p v-else class="deck-note">No data</p>

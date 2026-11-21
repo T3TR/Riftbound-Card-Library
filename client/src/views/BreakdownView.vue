@@ -8,7 +8,7 @@ import { hoverPreview } from '../library/hoverPreview.js';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { DOMAINS, LEGEND_SORTS, fractionLabel, domainCounts, legendCosts, legendTable, sortLegendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { DOMAINS, DEFAULT_LEGEND_SORT, LEGEND_SORTS, fractionLabel, domainCounts, legendCosts, legendTable, sortLegendTable, topCards, topEntries } from '../tournaments/breakdown.js';
 import { formatEur, formatUsd } from '../prices.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
@@ -40,9 +40,9 @@ const entries = computed(() => topEntries(state.value.tournaments, range.value, 
 const tournamentCount = computed(() => new Set(entries.value.map((e) => e.tid)).size);
 const domains = computed(() => domainCounts(entries.value));
 const costs = computed(() => legendCosts(entries.value, state.value.decks, cardsByName.value));
-// Sort by one column at a time: Top 8 placements (most first) unless a header is clicked
-const sortKey = ref('count');
-const sortDir = ref('desc');
+// Sort by one column at a time: wins (most first) unless a header is clicked
+const sortKey = ref(DEFAULT_LEGEND_SORT.key);
+const sortDir = ref(DEFAULT_LEGEND_SORT.dir);
 function sortBy(key) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc';
   else {
@@ -76,8 +76,7 @@ const selected = ref(null);
         </button>
       </div>
       <span v-if="!state.loading && state.enabled && !state.error" class="collection-count" role="status">
-        From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments: <b>{{ entries.length.toLocaleString() }}</b> top-8 places,
-        <b>{{ cards.deckCount.toLocaleString() }}</b> decklists
+        From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments, <b>{{ cards.deckCount.toLocaleString() }}</b> top 8 decklists
       </span>
     </div>
 
@@ -159,7 +158,7 @@ const selected = ref(null);
           <h3><GlyphIcon :glyph="glyphStore.domainGlyph(d)" /> {{ d }}</h3>
           <div v-if="cards.byDomain[d].length" class="breakdown-cards">
             <figure v-for="c in cards.byDomain[d]" :key="c.card.id" class="breakdown-card">
-              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
+              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" preview @open="selected = c.card" />
               <figcaption>{{ fractionLabel(c, cards.deckCount) }}</figcaption>
             </figure>
           </div>
