@@ -13,10 +13,10 @@ const props = defineProps({
   total: { type: Number, default: 0 }, // top-8 places, for the share in the tooltip
 });
 
-const SLOT = 64; // px per domain
-const BAR = 36;
-const PLOT = 150;
-const TOP = 22; // room for the count above the tallest bar
+const SLOT = 96; // px per domain
+const BAR = 54;
+const PLOT = 225;
+const TOP = 30; // room for the count above the tallest bar
 const max = computed(() => Math.max(1, ...props.counts.map((c) => c.count)));
 const bars = computed(() =>
   props.counts.map((c, i) => {
@@ -30,8 +30,8 @@ const pct = (n) => (props.total ? `${Math.round((n / props.total) * 100)}%` : ''
 
 <template>
   <figure class="domain-chart">
-    <!-- scales down to fit narrow screens; never wider than its natural size -->
-    <svg :viewBox="`0 0 ${width} ${TOP + PLOT + 1}`" :style="{ maxWidth: `${width}px` }" width="100%" role="img" aria-label="Domains among the top 8 legends">
+    <!-- fills its panel's width (scales down on narrow screens) -->
+    <svg :viewBox="`0 0 ${width} ${TOP + PLOT + 1}`" width="100%" role="img" aria-label="Domains among the top 8 legends">
       <line :x1="0" :x2="width" :y1="TOP + PLOT + 0.5" :y2="TOP + PLOT + 0.5" class="domain-chart-axis" />
       <g v-for="b in bars" :key="b.domain">
         <title>{{ b.domain }}: {{ b.count }} top-8 places{{ total ? ` (${pct(b.count)} of ${total})` : '' }}</title>
@@ -47,7 +47,7 @@ const pct = (n) => (props.total ? `${Math.round((n / props.total) * 100)}%` : ''
         <text :x="b.cx" :y="b.y - 6" text-anchor="middle" class="domain-chart-value">{{ b.count }}</text>
       </g>
     </svg>
-    <div class="domain-chart-labels" :style="{ maxWidth: `${width}px` }" aria-hidden="true">
+    <div class="domain-chart-labels" aria-hidden="true">
       <span v-for="b in bars" :key="b.domain">
         <GlyphIcon :glyph="glyphStore.domainGlyph(b.domain)" />
         {{ b.domain }}

@@ -8,7 +8,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckFraction, domainCounts, fieldEntries, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckEntries, deckFraction, domainCounts, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
 import DomainChart from '../components/DomainChart.vue';
@@ -19,11 +19,11 @@ import LegendBreakdownModal from '../components/LegendBreakdownModal.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
-const state = ref({ loading: true, enabled: true, error: null, tournaments: [], decks: [], field: [] });
+const state = ref({ loading: true, enabled: true, error: null, tournaments: [], decks: [] });
 onMounted(async () => {
   try {
     const [list, decks] = await Promise.all(['/api/tournaments', '/api/tournaments/decklists'].map((u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))));
-    state.value = { loading: false, enabled: list.enabled, error: null, tournaments: list.tournaments ?? [], decks: decks.decks ?? [], field: decks.field ?? [] };
+    state.value = { loading: false, enabled: list.enabled, error: null, tournaments: list.tournaments ?? [], decks: decks.decks ?? [] };
   } catch (err) {
     state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
   }
@@ -35,19 +35,16 @@ onBeforeUnmount(() => writeQuery('range', null));
 
 const legends = computed(() => legendIndex(cardStore.cards.value));
 const cardsByName = computed(() => cardIndex(cardStore.cards.value));
-// The top 8 (the first table and the chart) and every player (the rest of the page)
+// The top 8 (the first table and the chart) and every published decklist (the rest of the page)
 const entries = computed(() => topEntries(state.value.tournaments, range.value, legends.value));
-const everyone = computed(() => fieldEntries(state.value.tournaments, state.value.field, range.value, legends.value));
-const tournamentCount = computed(() => new Set(everyone.value.map((e) => e.tid)).size);
+const deckList = computed(() => deckEntries(state.value.tournaments, state.value.decks, range.value, legends.value));
+const tournamentCount = computed(() => new Set([...entries.value, ...deckList.value].map((e) => e.tid)).size);
 const domains = computed(() => domainCounts(entries.value));
 const topTable = computed(() => legendTable(entries.value));
-const allTable = computed(() => legendTable(everyone.value));
-const costs = computed(() => legendCosts(everyone.value, state.value.decks, cardsByName.value));
-const cards = computed(() => topCards(everyone.value, state.value.decks, cardsByName.value));
-const top8Decks = computed(() => {
-  const wanted = new Set(entries.value.map((e) => `${e.tid}#${e.standing}`));
-  return state.value.decks.filter((d) => wanted.has(`${d.tid}#${d.standing}`)).length;
-});
+const allTable = computed(() => legendTable(deckList.value));
+const costs = computed(() => legendCosts(deckList.value, state.value.decks, cardsByName.value));
+const cards = computed(() => topCards(deckList.value, state.value.decks, cardsByName.value));
+const top8Decks = computed(() => deckList.value.filter((e) => e.top8).length);
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const allColumns = computed(() => (pricesOn.value ? ALL_TABLE.columns : ALL_TABLE.columns.filter((c) => c !== 'price')));
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
@@ -84,8 +81,10 @@ const selected = ref(null);
         <section class="breakdown-panel breakdown-top8">
           <h2>Legends in the top 8</h2>
           <p class="deck-note">Click a legend for its most played cards and battlefields.</p>
-          <div class="breakdown-scroll">
-            <LegendsTable :rows="topTable" :columns="TOP8_TABLE.columns" :default-sort="TOP8_TABLE.sort" :legend-index="legends" label="Legends in the top 8" @open="legendOpen = $event" />
+          <div class="breakdown-scroll-wrap">
+            <div class="breakdown-scroll">
+              <LegendsTable :rows="topTable" :columns="TOP8_TABLE.columns" :default-sort="TOP8_TABLE.sort" :legend-index="legends" label="Legends in the top 8" @open="legendOpen = $event" />
+            </div>
           </div>
         </section>
         <section class="breakdown-panel breakdown-domains">
@@ -98,8 +97,8 @@ const selected = ref(null);
       <section class="breakdown-panel">
         <h2>All legends</h2>
         <p class="deck-note">
-          Every player with a known legend, top 8 or not: <b>{{ everyone.length.toLocaleString() }}</b> entries. Meta share is the share of those
-          entries; the average deck price is from all of the legend's published decklists.
+          One row per legend, from every published decklist in the period, top 8 or not
+          (<b>{{ deckList.length.toLocaleString() }}</b> decklists). Meta share is the legend's share of those decklists.
         </p>
         <LegendsTable :rows="allTable" :columns="allColumns" :default-sort="ALL_TABLE.sort" :costs="costs" :legend-index="legends" label="All legends" @open="legendOpen = $event" />
       </section>
@@ -129,7 +128,7 @@ const selected = ref(null);
   <LegendBreakdownModal
     v-if="legendOpen"
     :leader="legendOpen"
-    :entries="everyone"
+    :entries="deckList"
     :decks="state.decks"
     :card-index="cardsByName"
     :legend-index="legends"

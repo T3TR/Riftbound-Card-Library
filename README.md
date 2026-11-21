@@ -116,8 +116,9 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 
 - 1 month, 6 months or all time: how many tournaments and decklists the numbers cover (and how many in the top 8).
 - **Legends in the top 8** (top-8 places and wins) beside a bar chart of their domains.
-- **All legends**: every player with a known legend, top 8 or not, with top-8 places, wins, **meta share** and
-  **average deck price** (TCGplayer and Cardmarket). Every table sorts by any column.
+- **All legends**: one row per legend from every published decklist, top 8 or not: **win rate** (match wins over
+  all matches, draws included), **tournament wins**, **meta share** (its share of the decklists) and **average deck
+  price** (TCGplayer and Cardmarket). Every table sorts by any column.
 - Hover a legend for its card; click it for its decklists and their summed record, the legend and its most chosen
   champion, its 10 most played cards per domain ("22/22 decks, 3 copies") and its 4 most common battlefields.
 - The 10 most played cards per domain across every decklist, with prices, in rows that scroll sideways.

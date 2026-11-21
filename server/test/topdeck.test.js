@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { HISTORY_START, applyInfo, compactDeck, countryFromAddress, deckRows, metaField, standingRows, allCards, battlefieldsOf, championOf, dueWindows, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
+import { HISTORY_START, applyInfo, compactDeck, countryFromAddress, deckRows, legendOf, standingRows, allCards, battlefieldsOf, championOf, dueWindows, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
 
 const SAMPLE = JSON.parse(readFileSync(new URL('./fixtures/topdeck-tournament.json', import.meta.url), 'utf8'));
 
@@ -256,7 +256,7 @@ test('compactDeck: names and copies only, metadata.importedFrom kept, null witho
   assert.equal(compactDeck(null), null);
 });
 
-test('meta breakdown: every published deck with its record and whether it made the top cut; every legend for the shares', () => {
+test('meta breakdown: every published deck with its record and whether it made the top cut', () => {
   const t = normalizeTournament(bulk('cup', 1, 12));
   const decks = metaDecks({ tournaments: { cup: t } });
   assert.equal(decks.length, 12);
@@ -265,10 +265,14 @@ test('meta breakdown: every published deck with its record and whether it made t
   const cut4 = metaDecks({ tournaments: { cup: { ...t, topCut: 4 } } });
   assert.equal(cut4.filter((d) => d.top8).length, 4);
   const noDeck = { ...t, standings: t.standings.map((s, i) => (i === 2 ? { ...s, deckObj: null } : s)) };
-  assert.equal(metaDecks({ tournaments: { cup: noDeck } }).length, 11);
-  const field = metaField({ tournaments: { cup: noDeck } });
-  assert.equal(field.length, 12); // the player without a decklist still counts for the shares
-  assert.deepEqual(field[2], { tid: 'cup', standing: 3, leader: 'Ahri, Nine-Tailed Fox' });
+  assert.equal(metaDecks({ tournaments: { cup: noDeck } }).length, 11); // no decklist: not a deck
+  // No legend from TopDeck: the one in the list
+  const noLeader = { ...t, standings: t.standings.map((s, i) => (i === 0 ? { ...s, leader: null } : s)) };
+  assert.equal(metaDecks({ tournaments: { cup: noLeader } })[0].leader, 'Ahri, Nine-Tailed Fox');
+  const neither = { ...t, standings: [{ ...t.standings[0], leader: null, deckObj: { 'Main Deck': { Cleave: 3 } } }] };
+  assert.equal(metaDecks({ tournaments: { cup: neither } }).length, 0);
+  assert.equal(legendOf({ decklist: "~~Legend~~\\n1 Kai\\'Sa, Daughter of the Void\\n\\n~~Runes~~" }), "Kai'Sa, Daughter of the Void");
+  assert.equal(legendOf({ deckObj: { Mainboard: { Cleave: 3 } } }), null);
 });
 
 test('meta breakdown decks: champion and main deck only', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import { cardIndex, legendIndex } from './tournaments.js';
-import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckFraction, domainCounts, fieldEntries, legendBreakdown, legendCosts, legendTable, fraction, recordLabel, sortLegendTable, spreadLabel, topCards, topEntries } from './breakdown.js';
+import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckFraction, deckEntries, domainCounts, legendBreakdown, legendCosts, legendTable, fraction, recordLabel, sortLegendTable, spreadLabel, topCards, topEntries } from './breakdown.js';
 
 let n = 0;
 const card = (name, type, domain) =>
@@ -68,20 +68,34 @@ describe('meta breakdown', () => {
     ]);
     expect(legendTable([])).toEqual([]);
   });
-  it('counts every player in the period for the all-legends table: top-8 places within the cut', () => {
-    const field = [
-      ...['a', 'b', 'old'].flatMap((tid) => tournaments.find((t) => t.tid === tid).top.filter((x) => x.leader).map((x) => ({ tid, standing: x.standing, leader: x.leader }))),
-      { tid: 'a', standing: 9, leader: 'Ahri, Nine-Tailed Fox' }, // outside the top 8
-      { tid: 'gone', standing: 1, leader: 'Ahri, Nine-Tailed Fox' }, // not in the list
+  it('all legends: one row per legend from the decklists, meta share by decks, win rate with draws', () => {
+    // Decklists only (as /api/tournaments/decklists sends them), each with its match record
+    const dl = [
+      { tid: 'a', standing: 1, leader: 'Jinx, Loose Cannon', wins: 9, losses: 0, draws: 2 },
+      { tid: 'a', standing: 2, leader: 'Ahri, Nine-Tailed Fox', wins: 6, losses: 2, draws: 1 },
+      { tid: 'a', standing: 3, leader: 'Jinx, Loose Cannon', wins: 5, losses: 3, draws: 0 },
+      { tid: 'a', standing: 9, leader: 'Ahri, Nine-Tailed Fox', wins: 3, losses: 4, draws: 1 }, // outside the top 8
+      { tid: 'b', standing: 3, leader: 'Jinx, Loose Cannon', wins: 4, losses: 4, draws: 0 }, // missed the top 2 cut
+      { tid: 'old', standing: 1, leader: 'Jinx, Loose Cannon', wins: 5, losses: 0, draws: 0 }, // outside 1 month
+      { tid: 'gone', standing: 1, leader: 'Ahri, Nine-Tailed Fox', wins: 5, losses: 0, draws: 0 }, // not in the list
     ];
-    const all = fieldEntries(tournaments, field, '1m', legends, now);
-    expect(all.length).toBe(7); // a: 3 + 9th; b: 3; not the old one or the unknown one
-    expect(all.find((e) => e.tid === 'b' && e.standing === 3).top8).toBe(false); // missed the top 2 cut
+    const all = deckEntries(tournaments, dl, '1m', legends, now);
+    expect(all.length).toBe(5);
+    expect(all.find((e) => e.tid === 'b').top8).toBe(false);
     expect(all.find((e) => e.standing === 9).domains.sort()).toEqual(['Calm', 'Mind']);
-    expect(legendTable(all).map((r) => [r.leader, r.count, r.top8, r.wins, Math.round(r.share * 1000) / 10])).toEqual([
-      ['Jinx, Loose Cannon', 4, 3, 1, 57.1],
-      ['Ahri, Nine-Tailed Fox', 3, 2, 1, 42.9],
+    const rows = legendTable(all);
+    expect(rows.map((r) => r.leader)).toEqual(['Jinx, Loose Cannon', 'Ahri, Nine-Tailed Fox']); // one row per legend
+    expect(rows.map((r) => [r.count, r.top8, r.wins, Math.round(r.share * 1000) / 10])).toEqual([
+      [3, 2, 1, 60], // 3 of 5 decklists
+      [2, 1, 0, 40],
     ]);
+    // Match wins over every match played, draws included: Jinx 18-7-2 -> 18/27, Ahri 9-6-2 -> 9/17
+    expect(rows[0].matches).toEqual({ wins: 18, losses: 7, draws: 2 });
+    expect(rows[0].winRate).toBeCloseTo(18 / 27);
+    expect(rows[1].winRate).toBeCloseTo(9 / 17);
+    // No matches: no win rate (and it sorts last)
+    expect(legendTable([{ leader: 'X', legends: [], standing: 5, record: { wins: 0, losses: 0, draws: 0 } }])[0].winRate).toBe(null);
+    expect(sortLegendTable([{ leader: 'X', top8: 0, winRate: null }, { leader: 'Y', top8: 0, winRate: 0.4 }], 'winRate', 'asc').map((r) => r.leader)).toEqual(['Y', 'X']);
   });
   it('finds each domain\'s most played cards: by decks, then copies; Colorless left out', () => {
     const { byDomain, deckCount } = topCards(entries, decks, index);
@@ -235,7 +249,7 @@ describe('sortLegendTable', () => {
   const names = (r) => r.map((x) => x.leader);
   it('the two tables: top 8 by wins, all legends by meta share', () => {
     expect(TOP8_TABLE).toEqual({ columns: ['top8', 'wins'], sort: { key: 'wins', dir: 'desc' } });
-    expect(ALL_TABLE).toEqual({ columns: ['top8', 'wins', 'share', 'price'], sort: { key: 'share', dir: 'desc' } });
+    expect(ALL_TABLE).toEqual({ columns: ['winRate', 'wins', 'share', 'price'], sort: { key: 'share', dir: 'desc' } });
   });
   it('defaults to wins, most first, ties by top 8 placements then name', () => {
     expect(names(sortLegendTable(rows))).toEqual(['Ahri', 'Jinx', 'Annie', 'Viktor']);

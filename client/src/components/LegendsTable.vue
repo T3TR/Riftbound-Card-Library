@@ -43,7 +43,7 @@ const legendCardOf = (r) => r.legends?.[0]?.card ?? null;
       <tr>
         <th scope="col">Legend</th>
         <th v-for="key in columns" :key="key" scope="col" :class="['num', { cost: key === 'price' }]" :aria-sort="ariaSort(key)">
-          <button type="button" :class="['sort-head', { active: sortKey === key }]" :title="`Sort by ${LEGEND_SORTS[key].label.toLowerCase()}`" @click="sortBy(key)">
+          <button type="button" :class="['sort-head', { active: sortKey === key }]" :title="LEGEND_SORTS[key].tip ? `${LEGEND_SORTS[key].tip}. Click to sort.` : `Sort by ${LEGEND_SORTS[key].label.toLowerCase()}`" @click="sortBy(key)">
             {{ LEGEND_SORTS[key].label }}
             <span class="sort-arrow" aria-hidden="true">{{ sortKey === key ? (sortDir === 'desc' ? '▼' : '▲') : '↕' }}</span>
           </button>
@@ -67,6 +67,7 @@ const legendCardOf = (r) => r.legends?.[0]?.card ?? null;
         </th>
         <template v-for="key in columns" :key="key">
           <td v-if="key === 'top8'" class="num">{{ r.top8 }}</td>
+          <td v-else-if="key === 'winRate'" class="num" :title="`${r.matches.wins}-${r.matches.losses}-${r.matches.draws} (wins-losses-draws)`">{{ r.winRate === null ? '–' : percent(r.winRate) }}</td>
           <td v-else-if="key === 'wins'" class="num">{{ r.wins }}</td>
           <td v-else-if="key === 'share'" class="num">{{ percent(r.share) }}</td>
           <td v-else-if="key === 'price'" class="num cost">

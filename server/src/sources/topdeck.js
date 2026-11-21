@@ -182,6 +182,15 @@ export function listRows(cache) {
 const PLAYED = /^(champion|main|mainboard|main deck|deck|cards?)$/i; // what counts as "played" for the meta breakdown
 const BATTLEFIELDS = /^battlefields?$/i;
 
+/** A deck's legend's name from its list (deckObj's Legend section, else the text list), or null. */
+export function legendOf({ deckObj, decklist } = {}) {
+  const key = deckObj && typeof deckObj === 'object' ? Object.keys(deckObj).find((k) => /^legends?$/i.test(k)) : null;
+  if (key && deckObj[key] && typeof deckObj[key] === 'object') return Object.keys(deckObj[key])[0]?.trim() || null;
+  if (typeof decklist !== 'string') return null;
+  const m = decklist.replace(/\\'/g, "'").match(/~~\s*Legends?\s*~~(?:\r?\n|\\n)+\s*(?:\d+\s*x?\s+)?([^\r\n\\]+)/i);
+  return m ? m[1].trim() : null;
+}
+
 /** A deck's chosen champion's name, from deckObj, else the text list (null if none). */
 export function championOf({ deckObj, decklist } = {}) {
   const key = deckObj && typeof deckObj === 'object' ? Object.keys(deckObj).find((k) => /^champion$/i.test(k)) : null;
@@ -268,7 +277,8 @@ export function allCards({ deckObj, decklist } = {}) {
 }
 
 /**
- * Every published deck with a known legend, all players, for the meta breakdown, compact:
+ * Every published deck, top 8 or not, for the meta breakdown, compact (its legend is TopDeck's,
+ * else the one in the list; decks with neither are left out):
  * [{ tid, standing, leader, top8, wins, losses, draws, champion, cards: { name: copies },
  *    battlefields: [names], all: { name: copies } }]
  * (`top8`: in the top 8, or the top cut if smaller; `cards`: champion and main deck;
@@ -279,19 +289,13 @@ export function metaDecks(cache) {
   for (const t of Object.values(cache.tournaments ?? {})) {
     const cut = t.topCut > 0 ? Math.min(t.topCut, TOP) : TOP;
     for (const s of standingsOf(t)) {
-      if (!s.leader || !(s.deckObj || s.decklist)) continue;
+      if (!(s.deckObj || s.decklist)) continue;
+      const leader = s.leader ?? legendOf(s);
       const cards = playedCards(s);
-      if (!Object.keys(cards).length) continue;
-      out.push({ tid: t.tid, standing: s.standing, leader: s.leader, top8: s.standing <= cut, wins: s.wins, losses: s.losses, draws: s.draws, champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+      if (!leader || !Object.keys(cards).length) continue;
+      out.push({ tid: t.tid, standing: s.standing, leader, top8: s.standing <= cut, wins: s.wins, losses: s.losses, draws: s.draws, champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
     }
   }
-  return out;
-}
-
-/** Every player with a known legend, decklist or not, for the meta breakdown's shares: [{ tid, standing, leader }]. */
-export function metaField(cache) {
-  const out = [];
-  for (const t of Object.values(cache.tournaments ?? {})) for (const s of standingsOf(t)) if (s.leader) out.push({ tid: t.tid, standing: s.standing, leader: s.leader });
   return out;
 }
 

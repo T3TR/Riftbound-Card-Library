@@ -5,7 +5,7 @@ import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
-import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, metaField, refreshTournaments, standingRows } from './sources/topdeck.js';
+import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, refreshTournaments, standingRows } from './sources/topdeck.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -212,14 +212,11 @@ app.get('/api/tournaments', async (req, res, next) => {
     next(err);
   }
 });
-// The Meta Breakdown's input: every published deck (champion and main deck, and every card for
-// its price), and every player's legend for the shares
+// The Meta Breakdown's input: every published deck (its record, champion and main deck, and every
+// card for its price)
 app.get('/api/tournaments/decklists', async (req, res, next) => {
   try {
-    if (!metaDecksBody) {
-      const cache = TOURNAMENTS_ENABLED ? await loadTournaments() : null;
-      metaDecksBody = prepareJson(cache ? { decks: metaDecks(cache), field: metaField(cache) } : { decks: [], field: [] });
-    }
+    metaDecksBody ??= prepareJson({ decks: TOURNAMENTS_ENABLED ? metaDecks(await loadTournaments()) : [] });
     sendPrepared(req, res, metaDecksBody);
   } catch (err) {
     next(err);

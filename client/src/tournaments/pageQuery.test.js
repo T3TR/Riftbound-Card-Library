@@ -30,6 +30,10 @@ describe('each page keeps its own search text', () => {
     expect(modal).toMatch(/recordLabel\(data\.record\)/);
     expect((modal.match(/ preview @open/g) ?? []).length).toBe(4); // legend, champion, cards, battlefields
   });
+  it('the legend popup: a long caption never widens its card (legend and champion the same size)', () => {
+    const css = src('style.css');
+    expect(css).toMatch(/\.legend-hero-card \{\s*min-width: 0;\s*width: 200px;\s*\}/);
+  });
   it('the Tournaments standings: tier classes, Show top 32 / Show all', () => {
     const view = src('views/TournamentsView.vue');
     expect(view).toMatch(/placeTier\(s\.standing\) \? `tier-\$\{placeTier\(s\.standing\)\}` : 'tier-none'/);

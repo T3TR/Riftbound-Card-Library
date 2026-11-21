@@ -3464,8 +3464,15 @@ a.price-label:focus-visible {
   min-width: 0;
   margin: 0;
 }
+/* The top-8 table scrolls inside a box as tall as the domain panel beside it */
+.breakdown-scroll-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+}
 .breakdown-scroll {
-  max-height: 340px;
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -3543,4 +3550,37 @@ a.price-label:focus-visible {
   align-items: center;
   gap: 8px;
   margin-top: 10px;
+}
+
+/* Domain chart: larger, filling its panel */
+.breakdown-domains .domain-chart {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.breakdown-domains .domain-chart-value {
+  font-size: 17px;
+}
+.breakdown-domains .domain-chart-labels span {
+  font-size: 0.9rem;
+}
+.breakdown-domains .domain-chart-labels .glyph {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 900px) {
+  .breakdown-top8 .breakdown-scroll-wrap {
+    flex-basis: 360px;
+  }
+}
+/* Legend popup: the legend and the chosen champion exactly the same size (a long caption must
+   not widen its card) */
+.legend-hero-card {
+  min-width: 0;
+  width: 200px;
+}
+.legend-hero-card figcaption {
+  overflow: visible;
 }
