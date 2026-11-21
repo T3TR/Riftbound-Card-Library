@@ -21,7 +21,18 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onDoc, true);
   document.removeEventListener('keydown', onKey);
 });
-const set = (v) => (galleryZoom.value = clampZoom(v));
+// At most one change a frame while dragging (an input event can fire several times a frame)
+let pending = null;
+let frame = 0;
+function set(v) {
+  pending = clampZoom(v);
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    galleryZoom.value = pending;
+  });
+}
+onBeforeUnmount(() => cancelAnimationFrame(frame));
 </script>
 
 <template>

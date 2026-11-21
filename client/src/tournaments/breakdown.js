@@ -14,6 +14,27 @@ import { printingKey } from '../filters/normalize.js';
 
 export const DOMAINS = DOMAIN_ORDER.filter((d) => d !== 'Colorless');
 
+// Decklist card names -> our cards, worked out once per card index: thousands of decks share
+// a few hundred names, and normalising every name of every deck was most of this page's time.
+const resolvers = new WeakMap();
+/** A function name -> card (or null) for `cardIdx`, memoised. */
+export function cardResolver(cardIdx) {
+  let resolve = resolvers.get(cardIdx);
+  if (!resolve) {
+    const memo = new Map();
+    resolve = (name) => {
+      let card = memo.get(name);
+      if (card === undefined) {
+        card = cardIdx.get(printingKey(name)) ?? null;
+        memo.set(name, card);
+      }
+      return card;
+    };
+    resolvers.set(cardIdx, resolve);
+  }
+  return resolve;
+}
+
 /** The top-8 places with a legend in the period: [{ tid, standing, leader, legends: [{ name, card }], domains }]. */
 export function topEntries(tournaments, range, legendIdx, nowSec = Date.now() / 1000) {
   const since = sinceOf(range, nowSec);
@@ -102,6 +123,7 @@ export function legendTable(entries) {
  * `decks` are /api/tournaments/decklists rows; only those of the entries count.
  */
 export function topCards(entries, decks, cardIdx, limit = 10) {
+  const resolve = cardResolver(cardIdx);
   const domainsOf = new Map(entries.map((e) => [`${e.tid}#${e.standing}`, e.domains ?? []]));
   const used = decks.filter((d) => domainsOf.has(`${d.tid}#${d.standing}`));
   const tally = Object.fromEntries(DOMAINS.map((d) => [d, new Map()]));
@@ -110,7 +132,7 @@ export function topCards(entries, decks, cardIdx, limit = 10) {
     const deckDomains = domainsOf.get(`${deck.tid}#${deck.standing}`);
     for (const d of deckDomains) if (d in domainDecks) domainDecks[d]++;
     for (const [name, copies] of Object.entries(deck.cards)) {
-      const card = cardIdx.get(printingKey(name));
+      const card = resolve(name);
       if (!card) continue;
       for (const d of card._n.domains) {
         if (!tally[d] || !deckDomains.includes(d)) continue; // Colorless, or not one of this deck's domains
@@ -147,6 +169,7 @@ export function domainCardTip(c, domain, total) {
  * copy count and `spread` every count's share ([{ copies, share }], most first).
  */
 export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, battlefieldLimit = 4 } = {}) {
+  const resolve = cardResolver(cardIdx);
   const wanted = new Set(entries.filter((e) => e.leader === leader).map((e) => `${e.tid}#${e.standing}`));
   const used = decks.filter((d) => d.leader === leader && wanted.has(`${d.tid}#${d.standing}`));
   const n = used.length;
@@ -158,7 +181,7 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   const fields = new Map();
   for (const deck of used) {
     for (const [name, copies] of Object.entries(deck.cards)) {
-      const card = cardIdx.get(printingKey(name));
+      const card = resolve(name);
       if (!card) continue;
       const t = byCard.get(card.id) ?? { card, decks: 0, copies: 0, counts: new Map() };
       t.decks++;
@@ -189,7 +212,7 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   const championIn = (deck) => {
     let best = null;
     for (const [name, copies] of Object.entries(deck.cards)) {
-      const card = cardIdx.get(printingKey(name));
+      const card = resolve(name);
       if (card?._n.supertype === 'Champion' && (card.tags ?? []).some((t) => tags.has(t)) && (!best || copies > best.copies)) best = { name, copies };
     }
     return best?.name ?? null;
@@ -235,20 +258,32 @@ export const spreadLabel = (c) => c.spread.map((s) => `×${s.copies} in ${Math.r
  * main deck and sideboard) at its base printing's price; cards without a price count as
  * 0, and `unpriced` is how many such copies an average deck has.
  */
+// Each deck's price, worked out once per card index (prices change only with the card data)
+const deckPrices = new WeakMap(); // deck -> { cardIdx, usd, eur, unpriced }
+function deckPrice(d, cardIdx) {
+  const memo = deckPrices.get(d);
+  if (memo?.cardIdx === cardIdx) return memo;
+  const resolve = cardResolver(cardIdx);
+  let usd = 0;
+  let eur = 0;
+  let unpriced = 0;
+  for (const [name, copies] of Object.entries(d.all)) {
+    const p = resolve(name)?.price;
+    if (typeof p?.usd === 'number') usd += p.usd * copies;
+    else unpriced += copies;
+    if (typeof p?.eur === 'number') eur += p.eur * copies;
+  }
+  const out = { cardIdx, usd, eur, unpriced };
+  deckPrices.set(d, out);
+  return out;
+}
+
 export function legendCosts(entries, decks, cardIdx) {
   const wanted = new Set(entries.map((e) => `${e.tid}#${e.standing}`));
   const sums = new Map();
   for (const d of decks) {
     if (!wanted.has(`${d.tid}#${d.standing}`) || !d.all) continue;
-    let usd = 0;
-    let eur = 0;
-    let unpriced = 0;
-    for (const [name, copies] of Object.entries(d.all)) {
-      const p = cardIdx.get(printingKey(name))?.price;
-      if (typeof p?.usd === 'number') usd += p.usd * copies;
-      else unpriced += copies;
-      if (typeof p?.eur === 'number') eur += p.eur * copies;
-    }
+    const { usd, eur, unpriced } = deckPrice(d, cardIdx);
     const s = sums.get(d.leader) ?? { usd: 0, eur: 0, unpriced: 0, decks: 0 };
     s.usd += usd;
     s.eur += eur;

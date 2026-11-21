@@ -9,5 +9,8 @@ const page = computed(() => (router.activeSub.value === 'breakdown' ? BreakdownV
 </script>
 
 <template>
-  <component :is="page" :key="router.activeSub.value || 'tournaments'" />
+  <!-- Both pages stay alive when switching between them (and away and back): no reload, no re-render -->
+  <KeepAlive>
+    <component :is="page" :key="router.activeSub.value || 'tournaments'" />
+  </KeepAlive>
 </template>

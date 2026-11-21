@@ -4,7 +4,8 @@
 // (2 weeks, 6 months, all time), then a table-like list: date ended, country, name,
 // winner (legend and domains) and players. A row opens to its top 8, and a legend
 // opens that deck's list.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record } from '../tournaments/tournaments.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
@@ -14,24 +15,23 @@ import LegendLabel from '../components/LegendLabel.vue';
 const state = ref({ loading: true, enabled: true, error: null, fetchedAt: null, refreshing: false, tournaments: [] });
 let poll = 0;
 
-async function load() {
+// From the shared store (prefetched at app start); `force` while a refresh runs
+async function load(force = false) {
   try {
-    const res = await fetch('/api/tournaments');
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-    const body = await res.json();
+    const body = await tournamentStore.loadList({ force });
     state.value = { loading: false, error: null, ...body };
   } catch (err) {
     state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
   }
   clearTimeout(poll);
-  if (state.value.refreshing) poll = setTimeout(load, 10_000); // a refresh is running: show progress
+  if (state.value.refreshing) poll = setTimeout(() => load(true), 10_000); // a refresh is running: show progress
 }
 async function refresh() {
   await fetch('/api/tournaments/refresh', { method: 'POST' }).catch(() => {});
   state.value = { ...state.value, refreshing: true };
-  poll = setTimeout(load, 3000);
+  poll = setTimeout(() => load(true), 3000);
 }
-onMounted(load);
+onMounted(() => load());
 onBeforeUnmount(() => clearTimeout(poll));
 
 const legends = computed(() => legendIndex(cardStore.cards.value));
@@ -46,11 +46,18 @@ watch(range, (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r));
 // Off by default: only tournaments whose top 8 published decklists. Kept in the URL (?nodecks=1).
 const withoutDecks = ref(readQuery('nodecks') === '1');
 watch(withoutDecks, (on) => writeQuery('nodecks', on ? '1' : null));
-onBeforeUnmount(() => {
-  // These settings belong to this page
+// These settings belong to this page: out of the URL while it's hidden (it stays alive), back when shown
+function clearPageQuery() {
   writeQuery('nodecks', null);
   writeQuery('range', null);
   writeQuery(SEARCH_KEY, null);
+}
+onDeactivated(clearPageQuery);
+onBeforeUnmount(clearPageQuery);
+onActivated(() => {
+  writeQuery('range', range.value === DEFAULT_RANGE ? null : range.value);
+  writeQuery('nodecks', withoutDecks.value ? '1' : null);
+  writeQuery(SEARCH_KEY, query.value || null);
 });
 const PAGE = 100;
 const shown = ref(PAGE);

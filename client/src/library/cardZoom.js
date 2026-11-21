@@ -42,6 +42,10 @@ export function saveZoom(v, storage = globalThis.localStorage) {
 /** The minimum tile width (px) at a zoom. */
 export const tileWidth = (zoom) => Math.round((BASE_TILE * clampZoom(zoom)) / 100);
 
-/** The gallery's zoom, shared by the magnifier and the grid. */
+/** The gallery's zoom, shared by the magnifier and the grid; saved once the slider settles. */
 export const galleryZoom = ref(loadZoom());
-watch(galleryZoom, (z) => saveZoom(z));
+let saveTimer = 0;
+watch(galleryZoom, (z) => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveZoom(z), 300);
+});

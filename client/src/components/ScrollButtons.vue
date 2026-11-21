@@ -46,6 +46,16 @@ function update() {
   atBottom.value = window.scrollY >= max - EDGE;
 }
 
+// Scroll, resize and size changes come in bursts (many a frame while scrolling or zooming):
+// measure at most once a frame
+let frame = 0;
+function schedule() {
+  if (!frame) frame = requestAnimationFrame(() => {
+    frame = 0;
+    update();
+  });
+}
+
 const behavior = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 function toTop() {
   const section = sectionEl();
@@ -63,10 +73,10 @@ watch(scope, () => nextTick(() => requestAnimationFrame(update)));
 
 let resizeObserver = null;
 onMounted(() => {
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
   // The page grows as cards load or filters change.
-  resizeObserver = new ResizeObserver(update);
+  resizeObserver = new ResizeObserver(schedule);
   resizeObserver.observe(document.body);
   // The bar may mount after this component; observe it once it exists.
   requestAnimationFrame(() => {
@@ -77,9 +87,10 @@ onMounted(() => {
   update();
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', update);
-  window.removeEventListener('resize', update);
+  window.removeEventListener('scroll', schedule);
+  window.removeEventListener('resize', schedule);
   resizeObserver?.disconnect();
+  cancelAnimationFrame(frame);
 });
 </script>
 

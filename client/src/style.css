@@ -3674,3 +3674,15 @@ a.price-label:focus-visible {
   padding: 0 4px;
   font-size: 0.56rem;
 }
+
+/* Gallery tiles off screen skip layout and paint (1,100 tiles: zooming and scrolling only
+   lay out what's visible) */
+.card-grid > .card-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--tile-min, 160px) auto calc(var(--tile-min, 160px) * 1.5);
+}
+/* Tiny tiles: no badges (CSS, so crossing the size never re-renders the tiles) */
+.card-grid.tiny .price-labels,
+.card-grid.tiny .variant-labels {
+  display: none;
+}

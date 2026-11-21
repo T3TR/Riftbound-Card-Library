@@ -1,6 +1,5 @@
 <script setup>
 // The Cards tab: search, filters and the card grid.
-import { galleryZoom } from '../library/cardZoom.js';
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { activeChips, applyFilters, defaultValues, filters } from '../filters/index.js';
@@ -92,7 +91,7 @@ function added(message) {
     <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
     <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
 
-    <CardGrid :cards="visibleCards" :zoom="galleryZoom" preview @select="selected = $event" @add="adding = $event" />
+    <CardGrid :cards="visibleCards" zoomable preview @select="selected = $event" @add="adding = $event" />
   </main>
 
   <CardDetail

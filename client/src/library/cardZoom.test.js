@@ -39,10 +39,13 @@ describe('gallery zoom', () => {
     const bar = src('components/FilterBar.vue');
     expect(bar.indexOf('<ZoomControl />')).toBeGreaterThan(bar.indexOf('class="result-count"'));
     expect(bar.indexOf('<ZoomControl />')).toBeLessThan(bar.indexOf('class="sort"'));
-    expect(src('views/CardsView.vue')).toMatch(/<CardGrid :cards="visibleCards" :zoom="galleryZoom" preview /);
+    expect(src('views/CardsView.vue')).toMatch(/<CardGrid :cards="visibleCards" zoomable preview /);
     const grid = src('components/CardGrid.vue');
     expect(grid).toMatch(/hoverPreview\.enter\(card, at\(e\), hovered\)/);
     expect(grid).toMatch(/onBeforeUnmount\(\(\) => hovered && hoverPreview\.leaveIf\(hovered\)\)/);
-    expect(grid).toMatch(/<PriceLinks v-if="card\.price && !tiny"/);
+    // Zoom never re-renders the tiles: set on the grid element, badges hidden by CSS
+    expect(grid).toMatch(/watch\(zoom, applyZoom/);
+    expect(grid).not.toMatch(/:style="gridStyle"/);
+    expect(src('style.css')).toMatch(/\.card-grid\.tiny \.price-labels,\s*\.card-grid\.tiny \.variant-labels \{\s*display: none;/);
   });
 });

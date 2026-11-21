@@ -2,6 +2,7 @@
 import HoverPreview from './components/HoverPreview.vue';
 import { onBeforeUnmount, onMounted } from 'vue';
 import { cardStore } from './stores/cards.js';
+import { tournamentStore } from './tournaments/store.js';
 import { glyphStore } from './stores/glyphs.js';
 import { router } from './tabs/router.js';
 import SideNav from './components/SideNav.vue';
@@ -18,8 +19,16 @@ const { activeTab } = router;
 const UPDATE_CHECK_MS = 3 * 60 * 1000;
 let updateTimer = 0;
 const onVisible = () => !document.hidden && cardStore.checkForUpdates();
+// After the first paint, when the browser is idle: the tournament data and the Meta pages'
+// code, so opening Tournaments or the Meta Breakdown doesn't wait for them
+const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
 onMounted(() => {
   cardStore.loadCards();
+  whenIdle(() => {
+    tournamentStore.prefetch();
+    import('./views/TournamentsView.vue');
+    import('./views/BreakdownView.vue');
+  });
   glyphStore.loadGlyphs();
   updateTimer = setInterval(cardStore.checkForUpdates, UPDATE_CHECK_MS);
   document.addEventListener('visibilitychange', onVisible);

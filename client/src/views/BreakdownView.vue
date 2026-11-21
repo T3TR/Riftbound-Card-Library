@@ -5,7 +5,8 @@
 // places, wins, meta share and average deck price); then for each domain the 10 cards most
 // decks run (champion and main deck), in a row that scrolls sideways. Click a legend for
 // its most played cards and battlefields, a card for its details.
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
 import { ALL_TABLE, DOMAINS, TOP8_TABLE, deckEntries, domainCardTip, domainCounts, shareOfDecks, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
@@ -19,32 +20,69 @@ import LegendBreakdownModal from '../components/LegendBreakdownModal.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
-const state = ref({ loading: true, enabled: true, error: null, tournaments: [], decks: [] });
-onMounted(async () => {
+// The data comes from the shared tournament store (prefetched at app start, loaded once)
+const error = ref(null);
+async function ensureData() {
   try {
-    const [list, decks] = await Promise.all(['/api/tournaments', '/api/tournaments/decklists'].map((u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))));
-    state.value = { loading: false, enabled: list.enabled, error: null, tournaments: list.tournaments ?? [], decks: decks.decks ?? [] };
+    await Promise.all([tournamentStore.loadList(), tournamentStore.loadDecks()]);
+    error.value = null;
   } catch (err) {
-    state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
+    error.value = `Could not load tournaments: ${err.message}`;
   }
+}
+onMounted(ensureData);
+onActivated(ensureData); // reloads only what a finished refresh invalidated
+const state = computed(() => {
+  const list = tournamentStore.list.value;
+  const decks = tournamentStore.decks.value;
+  return { loading: !error.value && (!list || !decks), enabled: list?.enabled ?? true, error: error.value, tournaments: list?.tournaments ?? [], decks: decks ?? [] };
 });
 
+// ?range= belongs to this page while it's shown (the page stays alive when hidden)
 const range = ref(rangeOf(readQuery('range')));
-watch(range, (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r));
+const writeRange = (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r);
+watch(range, writeRange);
+onActivated(() => writeRange(range.value));
+onDeactivated(() => writeQuery('range', null));
 onBeforeUnmount(() => writeQuery('range', null));
 
 const legends = computed(() => legendIndex(cardStore.cards.value));
 const cardsByName = computed(() => cardIndex(cardStore.cards.value));
-// The top 8 (the first table and the chart) and every published decklist (the rest of the page)
-const entries = computed(() => topEntries(state.value.tournaments, range.value, legends.value));
-const deckList = computed(() => deckEntries(state.value.tournaments, state.value.decks, range.value, legends.value));
-const tournamentCount = computed(() => new Set([...entries.value, ...deckList.value].map((e) => e.tid)).size);
-const domains = computed(() => domainCounts(entries.value));
-const topTable = computed(() => legendTable(entries.value));
-const allTable = computed(() => legendTable(deckList.value));
-const costs = computed(() => legendCosts(deckList.value, state.value.decks, cardsByName.value));
-const cards = computed(() => topCards(deckList.value, state.value.decks, cardsByName.value));
-const top8Decks = computed(() => deckList.value.filter((e) => e.top8).length);
+// Everything a period shows, worked out once per period and kept until the data changes, so
+// switching between 1 month, 6 months and all time again is instant
+let memo = { inputs: [], periods: new Map() };
+function analyse(r) {
+  const { tournaments, decks } = state.value;
+  // The top 8 (the first table and the chart) and every published decklist (the rest of the page)
+  const entries = topEntries(tournaments, r, legends.value);
+  const deckList = deckEntries(tournaments, decks, r, legends.value);
+  return {
+    entries,
+    deckList,
+    tournamentCount: new Set([...entries, ...deckList].map((e) => e.tid)).size,
+    domains: domainCounts(entries),
+    topTable: legendTable(entries),
+    allTable: legendTable(deckList),
+    costs: legendCosts(deckList, decks, cardsByName.value),
+    cards: topCards(deckList, decks, cardsByName.value),
+    top8Decks: deckList.filter((e) => e.top8).length,
+  };
+}
+const analysis = computed(() => {
+  const inputs = [state.value.tournaments, state.value.decks, legends.value, cardsByName.value];
+  if (inputs.some((x, i) => x !== memo.inputs[i])) memo = { inputs, periods: new Map() };
+  if (!memo.periods.has(range.value)) memo.periods.set(range.value, analyse(range.value));
+  return memo.periods.get(range.value);
+});
+const entries = computed(() => analysis.value.entries);
+const deckList = computed(() => analysis.value.deckList);
+const tournamentCount = computed(() => analysis.value.tournamentCount);
+const domains = computed(() => analysis.value.domains);
+const topTable = computed(() => analysis.value.topTable);
+const allTable = computed(() => analysis.value.allTable);
+const costs = computed(() => analysis.value.costs);
+const cards = computed(() => analysis.value.cards);
+const top8Decks = computed(() => analysis.value.top8Decks);
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const allColumns = computed(() => (pricesOn.value ? ALL_TABLE.columns : ALL_TABLE.columns.filter((c) => c !== 'price')));
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
