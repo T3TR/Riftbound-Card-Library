@@ -1,10 +1,11 @@
-// The Meta Breakdown (#/meta/breakdown): who made top 8 in a period, from the tournament
+// The Meta Breakdown (#/meta/breakdown): who played what in a period, from the tournament
 // cache. Plain JS, unit-tested in breakdown.test.js.
 //
-//   entries      every top-8 place (top cut, if smaller) with a known legend, in the period
+//   topEntries   every top-8 place (top cut, if smaller) with a known legend, in the period
+//   fieldEntries every player with a known legend in the period (top 8 or not)
 //   domainCounts how often each domain appears among those legends (a two-domain legend
 //                counts once for each of its domains)
-//   legendTable  legends by top-8 appearances: wins (1st places) and share
+//   legendTable  legends by appearances: top-8 places, wins (1st places) and share
 //   topCards     per domain, the 5 cards most decks run (champion and main deck only),
 //                total copies breaking ties; Colorless isn't a domain, so it's left out
 import { DOMAIN_ORDER } from '../filters/normalize.js';
@@ -23,8 +24,32 @@ export function topEntries(tournaments, range, legendIdx, nowSec = Date.now() / 
       if (!s.leader) continue;
       const legends = leaderInfo(s.leader, legendIdx);
       const domains = [...new Set(legends.flatMap((l) => l.card?._n.domains ?? []))];
-      out.push({ tid: t.tid, standing: s.standing, leader: s.leader, legends, domains });
+      out.push({ tid: t.tid, standing: s.standing, leader: s.leader, legends, domains, top8: true });
     }
+  }
+  return out;
+}
+
+/**
+ * Every player with a known legend in the period, from the decklists call's `field`
+ * ([{ tid, standing, leader }]) and the tournament list (for the dates and top cut):
+ * the same shape as topEntries, with `top8` telling whether the place made the top cut.
+ */
+export function fieldEntries(tournaments, field, range, legendIdx, nowSec = Date.now() / 1000) {
+  const since = sinceOf(range, nowSec);
+  const inPeriod = new Map(tournaments.filter((t) => endOf(t) >= since).map((t) => [t.tid, t]));
+  const info = new Map(); // leader -> { legends, domains }, worked out once
+  const out = [];
+  for (const f of field) {
+    const t = inPeriod.get(f.tid);
+    if (!t || !f.leader) continue;
+    let li = info.get(f.leader);
+    if (!li) {
+      const legends = leaderInfo(f.leader, legendIdx);
+      li = { legends, domains: [...new Set(legends.flatMap((l) => l.card?._n.domains ?? []))] };
+      info.set(f.leader, li);
+    }
+    out.push({ tid: f.tid, standing: f.standing, leader: f.leader, legends: li.legends, domains: li.domains, top8: f.standing <= topCutOf(t) });
   }
   return out;
 }
@@ -36,12 +61,16 @@ export function domainCounts(entries) {
   return DOMAINS.map((domain) => ({ domain, count: counts[domain] }));
 }
 
-/** [{ leader, legends, count, wins, share }] by appearances, then wins, then name. */
+/**
+ * [{ leader, legends, count, top8, wins, share }] by appearances, then wins, then name:
+ * `count` every entry, `top8` those in the top cut, `wins` 1st places, `share` count / all entries.
+ */
 export function legendTable(entries) {
   const rows = new Map();
   for (const e of entries) {
-    const row = rows.get(e.leader) ?? { leader: e.leader, legends: e.legends, count: 0, wins: 0 };
+    const row = rows.get(e.leader) ?? { leader: e.leader, legends: e.legends, count: 0, top8: 0, wins: 0 };
     row.count++;
+    if (e.top8 !== false) row.top8++;
     if (e.standing === 1) row.wins++;
     rows.set(e.leader, row);
   }
@@ -93,6 +122,9 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   const wanted = new Set(entries.filter((e) => e.leader === leader).map((e) => `${e.tid}#${e.standing}`));
   const used = decks.filter((d) => d.leader === leader && wanted.has(`${d.tid}#${d.standing}`));
   const n = used.length;
+  // The players' summed record (wins, losses, draws) over those decks
+  const record = { wins: 0, losses: 0, draws: 0 };
+  for (const d of used) for (const k of ['wins', 'losses', 'draws']) record[k] += Number(d[k]) || 0;
   const legendDomains = [...new Set(entries.find((e) => e.leader === leader)?.domains ?? [])];
   const byCard = new Map();
   const fields = new Map();
@@ -145,6 +177,7 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   }
   return {
     decks: n,
+    record,
     champions: [...champs.values()].sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name)).map((c) => ({ ...c, share: n ? c.decks / n : 0 })),
     sections: domainsShown.map((domain) => ({ domain, cards: inDomain(domain).sort(rank).slice(0, limit).map(finish) })),
     battlefields: [...fields.values()]
@@ -154,13 +187,17 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   };
 }
 
-/** "20/22 decks · avg 2.9 copies": decks that run the card out of `total`, and their average copies. */
-export function fractionLabel(c, total) {
+/** "22/22 decks": decks that run a card out of `total`. */
+export const deckFraction = (decks, total) => `${decks}/${total} decks`;
+/** "2.9 copies", "3 copies", "1 copy": average copies among the decks that run the card. */
+export function copiesLabel(c) {
   const avg = Math.round((c.copies / c.decks) * 10) / 10;
-  return `${c.decks}/${total} decks · avg ${avg} ${avg === 1 ? 'copy' : 'copies'}`;
+  return `${avg} ${avg === 1 ? 'copy' : 'copies'}`;
 }
-/** "7/10": out of `total` decks (battlefields, the chosen champion). */
+/** "7/10": out of `total` decks (the chosen champion). */
 export const fraction = (decks, total) => `${decks}/${total}`;
+/** "Wins 9 / Losses 0 / Draws 2". */
+export const recordLabel = (r) => `Wins ${r.wins} / Losses ${r.losses} / Draws ${r.draws}`;
 /** "×3 in 80% · ×2 in 10%" (of the decks that run it). */
 export const spreadLabel = (c) => c.spread.map((s) => `×${s.copies} in ${Math.round(s.share * 100)}%`).join(' · ');
 
@@ -194,25 +231,29 @@ export function legendCosts(entries, decks, cardIdx) {
   return new Map([...sums].map(([leader, s]) => [leader, { decks: s.decks, usd: Math.round(s.usd / s.decks), eur: Math.round(s.eur / s.decks), unpriced: s.unpriced / s.decks }]));
 }
 
-/** The legends table's sortable columns. */
+/** The legends tables' sortable columns. */
 export const LEGEND_SORTS = {
-  count: { label: 'Top 8 placements', value: (r) => r.count },
+  top8: { label: 'Top 8 placements', value: (r) => r.top8 },
   wins: { label: 'Wins', value: (r) => r.wins },
   share: { label: 'Meta share', value: (r) => r.share },
   price: { label: 'Avg deck price', value: (r, costs) => costs?.get(r.leader)?.usd ?? null },
 };
+/** The two tables: "Legends in the top 8" (wins first) and "All legends" (meta share first). */
+export const TOP8_TABLE = { columns: ['top8', 'wins'], sort: { key: 'wins', dir: 'desc' } };
+export const ALL_TABLE = { columns: ['top8', 'wins', 'share', 'price'], sort: { key: 'share', dir: 'desc' } };
+export const DEFAULT_LEGEND_SORT = TOP8_TABLE.sort;
 /**
- * The legends table sorted by one column, ascending or descending; ties by top 8 placements (most
- * first), then name. Legends without a price are always last. Default: wins, most first.
+ * A legends table sorted by one column, ascending or descending; ties by top 8 placements (most
+ * first), then appearances, then name. Legends without a price are always last.
  */
-export const DEFAULT_LEGEND_SORT = { key: 'wins', dir: 'desc' };
 export function sortLegendTable(rows, key = DEFAULT_LEGEND_SORT.key, dir = DEFAULT_LEGEND_SORT.dir, costs = null) {
-  const value = (LEGEND_SORTS[key] ?? LEGEND_SORTS.count).value;
+  const value = (LEGEND_SORTS[key] ?? LEGEND_SORTS.top8).value;
   const sign = dir === 'asc' ? 1 : -1;
+  const tie = (a, b) => b.top8 - a.top8 || (b.count ?? 0) - (a.count ?? 0) || a.leader.localeCompare(b.leader);
   return [...rows].sort((a, b) => {
     const x = value(a, costs);
     const y = value(b, costs);
-    if (x === null || y === null) return x === y ? b.count - a.count || a.leader.localeCompare(b.leader) : x === null ? 1 : -1;
-    return sign * (x - y) || b.count - a.count || a.leader.localeCompare(b.leader);
+    if (x === null || y === null) return x === y ? tie(a, b) : x === null ? 1 : -1;
+    return sign * (x - y) || tie(a, b);
   });
 }

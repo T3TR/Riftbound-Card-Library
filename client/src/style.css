@@ -3430,21 +3430,117 @@ a.price-label:focus-visible {
   white-space: nowrap;
 }
 
-/* Legend popup title: the legend, then a small decklist count pill */
+/* Legend popup title: the legend · its decklists · their record */
 .legend-modal-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
 }
-.legend-modal-count {
-  padding: 2px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.05);
+.legend-modal-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  white-space: nowrap;
-  cursor: help;
+}
+/* Card labels: "22/22 decks" over "2.9 copies" */
+.breakdown-card figcaption span {
+  display: block;
+}
+/* Meta Breakdown: the top 8's legends beside their domains */
+.breakdown-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+.breakdown-top > .breakdown-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+.breakdown-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.breakdown-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface, var(--bg));
+}
+.breakdown-top8 .breakdown-table .num {
+  width: 130px;
+}
+@media (max-width: 900px) {
+  .breakdown-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tournament standings: placings by tier. 1st a shimmering diamond blue, 2nd-8th gold,
+   9th-16th silver, 17th-32nd bronze (each a little smaller), then plain */
+.t-standing .t-place {
+  background-clip: text;
+  -webkit-background-clip: text;
+  justify-self: start;
+  font-variant-numeric: tabular-nums;
+}
+.t-standing.tier-diamond .t-place {
+  background-image: linear-gradient(110deg, #7fdcff 0%, #e8fbff 22%, #5ecbff 40%, #b6f0ff 58%, #8ad8ff 76%, #f2fdff 100%);
+  background-size: 220% 100%;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgb(110 210 255 / 0.55));
+  font-size: 1.2rem;
+  font-weight: 800;
+  animation: diamond-shimmer 4s linear infinite;
+}
+.t-standing.tier-gold .t-place {
+  background-image: linear-gradient(180deg, #fff1b3 0%, #f2c94c 45%, #b8860b 100%);
+  color: transparent;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.t-standing.tier-silver .t-place {
+  background-image: linear-gradient(180deg, #ffffff 0%, #c9d1db 50%, #8e99a6 100%);
+  color: transparent;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+.t-standing.tier-bronze .t-place {
+  background-image: linear-gradient(180deg, #f3c29b 0%, #cd7f32 55%, #8a4f1d 100%);
+  color: transparent;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.t-standing.tier-none .t-place {
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+@keyframes diamond-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-standing.tier-diamond .t-place {
+    animation: none;
+  }
+}
+.t-depth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
 }

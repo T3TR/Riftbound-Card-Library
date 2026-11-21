@@ -104,20 +104,23 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   and players.
 - Search by legend, place or name. Time: **1 month** (default), **6 months**, **All time**. By default only events
   with published decklists show; **Show no decklist** shows the rest.
-- Click a row for its top 8 (placing, player, legend, score). Click a legend for the decklist, laid out like a deck,
-  with **Copy list** and **Add to decks** (named like "Riven, The Exile 9-0-2").
+- Click a row for its top 8 (placing, player, legend, score), then **Show top 32** and **Show all** for the rest of
+  the field. Placings are coloured by tier: 1st diamond, 2nd-8th gold, 9th-16th silver, 17th-32nd bronze. Click a
+  legend for the decklist, laid out like a deck, with **Copy list** and **Add to decks** (named like "Riven, The Exile
+  9-0-2").
 - **Refresh** fetches new results, from the newest cached tournament onward (one search, usually). The server also
   refreshes on its own. TopDeck only gives a player's legend with a published decklist, so places without one show
   no legend.
 
 ### Meta Breakdown
 
-- The top 8s in 1 month, 6 months or all time: how many tournaments and decklists the numbers cover.
-- A bar chart of how often each domain appears among the top-8 legends.
-- Legends by top-8 places, with wins, share and **average deck cost** (TCGplayer and Cardmarket). Hover a legend for
-  its card; click it for the legend and its most chosen champion (large), its 10 most played cards per domain
-  ("90% of decks ×3") and its 4 most common battlefields.
-- The 10 most played cards per domain across all those decks, with prices, in rows that scroll sideways.
+- 1 month, 6 months or all time: how many tournaments and decklists the numbers cover (and how many in the top 8).
+- **Legends in the top 8** (top-8 places and wins) beside a bar chart of their domains.
+- **All legends**: every player with a known legend, top 8 or not, with top-8 places, wins, **meta share** and
+  **average deck price** (TCGplayer and Cardmarket). Every table sorts by any column.
+- Hover a legend for its card; click it for its decklists and their summed record, the legend and its most chosen
+  champion, its 10 most played cards per domain ("22/22 decks, 3 copies") and its 4 most common battlefields.
+- The 10 most played cards per domain across every decklist, with prices, in rows that scroll sideways.
 
 ## Data and storage
 
@@ -127,7 +130,7 @@ Everything the app keeps lives in `data/`, which git ignores:
 | --- | --- |
 | `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. |
 | `prices.json` | Cached prices from PokéWallet. |
-| `tournaments.json` | Cached TopDeck results: each tournament's top 8 and their decklists. |
+| `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
 | `collection.json` | Your collection, pet cards and showcase settings. |
 

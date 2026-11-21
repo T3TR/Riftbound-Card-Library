@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { HISTORY_START, applyInfo, countryFromAddress, deckRows, allCards, battlefieldsOf, championOf, dueWindows, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
+import { HISTORY_START, applyInfo, compactDeck, countryFromAddress, deckRows, metaField, standingRows, allCards, battlefieldsOf, championOf, dueWindows, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
 
 const SAMPLE = JSON.parse(readFileSync(new URL('./fixtures/topdeck-tournament.json', import.meta.url), 'utf8'));
 
@@ -32,16 +32,27 @@ const bulk = (tid, startDate, n = 12, eventData = { city: 'Berlin', state: 'Berl
   standings: Array.from({ length: n }, (_, i) => standing(i + 1, i % 2 ? 'Jinx, Loose Cannon' : 'Ahri, Nine-Tailed Fox')),
 });
 
-test('normalizeTournament keeps the top 8 with decklists, the player count and the location', () => {
+test('normalizeTournament keeps every standing with its compact decklist, the player count and the location', () => {
   const t = normalizeTournament(bulk('cup-1', 1_790_000_000, 30));
   assert.equal(t.tid, 'cup-1');
   assert.equal(t.players, 30);
-  assert.equal(t.top.length, 8);
-  assert.deepEqual(
-    { ...t.top[0], decklist: Boolean(t.top[0].decklist), deckObj: Boolean(t.top[0].deckObj) },
-    { standing: 1, name: 'Player 1', id: 'p1', leader: 'Ahri, Nine-Tailed Fox', wins: 8, losses: 1, draws: 1, decklist: true, deckObj: true },
-  );
-  assert.equal(t.top[7].standing, 8);
+  assert.equal(t.standings.length, 30);
+  assert.equal(t.top, undefined);
+  assert.deepEqual(t.standings[0], {
+    standing: 1,
+    name: 'Player 1',
+    id: 'p1',
+    leader: 'Ahri, Nine-Tailed Fox',
+    wins: 8,
+    losses: 1,
+    draws: 1,
+    decklist: null, // the structured list is kept, the text one isn't needed
+    deckObj: { Legend: { 'Ahri, Nine-Tailed Fox': 1 }, 'Main Deck': { Cleave: 3 } },
+  });
+  assert.equal(t.standings[29].standing, 30);
+  // A text-only (or link) decklist is kept as it is
+  const text = normalizeTournament({ ...bulk('t', 1, 1), standings: [{ name: 'A', decklist: 'https://example.com/deck', deckObj: null }] });
+  assert.deepEqual([text.standings[0].decklist, text.standings[0].deckObj], ['https://example.com/deck', null]);
   assert.deepEqual([t.country, t.city, t.online], ['Germany', 'Berlin', false]);
   assert.equal(normalizeTournament(bulk('online', 1, 4, { address: 'Online' })).online, true);
   assert.equal(normalizeTournament(bulk('none', 1, 4, null)).online, false); // no event page: location unknown, not online
@@ -64,10 +75,20 @@ test('30-day windows from the start of Riftbound, and the page list without deck
   };
   const list = listRows(cache);
   assert.deepEqual(list.map((t) => t.tid), ['b', 'a']);
+  assert.equal(list[0].top.length, 8); // the list has each top 8; the rest come per tournament
+  assert.equal(list[0].standings, undefined);
   assert.equal(list[0].top[0].decklist, undefined);
   assert.equal(list[0].top[0].hasDeck, true);
-  assert.equal(deckRows(cache, 'a').top[0].decklist.startsWith('~~Legend~~'), true);
+  assert.deepEqual(deckRows(cache, 'a').top[0].deckObj.Legend, { 'Ahri, Nine-Tailed Fox': 1 });
+  assert.equal(deckRows(cache, 'a').top.length, 12); // every player who published one
   assert.equal(deckRows(cache, 'nope'), null);
+  const full = standingRows(cache, 'a');
+  assert.deepEqual([full.players, full.standings.length, full.standings[11].standing, full.standings[11].hasDeck, full.standings[11].deckObj], [12, 12, 12, true, undefined]);
+  assert.equal(standingRows(cache, 'nope'), null);
+  // A cache from before version 3 (top 8 under `top`) still lists
+  const legacy = { tournaments: { old: { tid: 'old', top: [{ standing: 1, name: 'X', leader: null, decklist: null, deckObj: null }] } } };
+  assert.deepEqual(listRows(legacy)[0].top.map((s) => s.hasDeck), [false]);
+  assert.equal(standingRows(legacy, 'old').standings.length, 1);
 });
 
 test('refresh: every window the first time, recent ones later; /info once per tournament; key header; no key, no calls', async () => {
@@ -144,10 +165,10 @@ test('a real (anonymised) TopDeck result: country from the address, leader and d
   assert.equal(t.city, 'Columbia');
   assert.equal(t.online, false);
   assert.equal(t.players, 3);
-  assert.equal(t.top[0].leader, 'Azir, Emperor of the Sands');
-  assert.deepEqual([t.top[0].wins, t.top[0].losses, t.top[0].draws], [5, 1, 2]);
-  assert.ok(t.top[0].deckObj.Mainboard);
-  assert.equal(t.top[1].leader, null); // no deck submitted: TopDeck sends no leader
+  assert.equal(t.standings[0].leader, 'Azir, Emperor of the Sands');
+  assert.deepEqual([t.standings[0].wins, t.standings[0].losses, t.standings[0].draws], [5, 1, 2]);
+  assert.ok(t.standings[0].deckObj.Mainboard);
+  assert.equal(t.standings[1].leader, null); // no deck submitted: TopDeck sends no leader
   assert.equal(countryFromAddress('Bangy Dreams - Piazzale Lubiana 29/A - Parma'), null);
   assert.equal(countryFromAddress('Calle 1, 28013 Madrid, Spain'), 'Spain');
   assert.equal(normalizeTournament({ ...SAMPLE, eventData: { address: 'https://discord.gg/abc' } }).online, true);
@@ -168,7 +189,7 @@ test('an older cache version fetches every window again but keeps end dates', as
     };
     await refreshTournaments({ key: 'k', fetchImpl, file, postGapMs: 0, getGapMs: 0, log: () => {}, now: () => (HISTORY_START + 40 * 86400) * 1000 });
     const cache = JSON.parse(readFileSync(file, 'utf8'));
-    assert.equal(cache.version, 2);
+    assert.equal(cache.version, 3);
     assert.equal(posts[0], HISTORY_START); // fetched again
     assert.equal(cache.tournaments['sample-tid'].endDate, 123);
     assert.equal(cache.tournaments['sample-tid'].country, 'USA');
@@ -224,7 +245,33 @@ test('a timed-out or dropped request is tried again instead of stopping the sync
   }
 });
 
-test('meta breakdown decks: champion and main deck only, top cut only', () => {
+test('compactDeck: names and copies only, metadata.importedFrom kept, null without cards', () => {
+  assert.deepEqual(compactDeck({ Mainboard: { Cleave: { id: 'x', count: 3 }, Gone: { count: 0 } }, Runes: { 'Fury Rune': 7 }, metadata: { game: 'Riftbound', importedFrom: 'https://p.example/d' } }), {
+    Mainboard: { Cleave: 3 },
+    Runes: { 'Fury Rune': 7 },
+    metadata: { importedFrom: 'https://p.example/d' },
+  });
+  assert.deepEqual(compactDeck({ Mainboard: { Cleave: 3 } }), { Mainboard: { Cleave: 3 } }); // already compact: unchanged
+  assert.equal(compactDeck({ metadata: { game: 'Riftbound' } }), null);
+  assert.equal(compactDeck(null), null);
+});
+
+test('meta breakdown: every published deck with its record and whether it made the top cut; every legend for the shares', () => {
+  const t = normalizeTournament(bulk('cup', 1, 12));
+  const decks = metaDecks({ tournaments: { cup: t } });
+  assert.equal(decks.length, 12);
+  assert.deepEqual(decks.map((d) => d.top8), [...Array(8).fill(true), ...Array(4).fill(false)]);
+  assert.deepEqual([decks[0].wins, decks[0].losses, decks[0].draws], [8, 1, 1]);
+  const cut4 = metaDecks({ tournaments: { cup: { ...t, topCut: 4 } } });
+  assert.equal(cut4.filter((d) => d.top8).length, 4);
+  const noDeck = { ...t, standings: t.standings.map((s, i) => (i === 2 ? { ...s, deckObj: null } : s)) };
+  assert.equal(metaDecks({ tournaments: { cup: noDeck } }).length, 11);
+  const field = metaField({ tournaments: { cup: noDeck } });
+  assert.equal(field.length, 12); // the player without a decklist still counts for the shares
+  assert.deepEqual(field[2], { tid: 'cup', standing: 3, leader: 'Ahri, Nine-Tailed Fox' });
+});
+
+test('meta breakdown decks: champion and main deck only', () => {
   const [first] = SAMPLE.standings;
   const cards = playedCards(first);
   assert.equal(Object.values(cards).reduce((a, b) => a + b, 0), 40); // 1 champion + 39 main
@@ -237,7 +284,7 @@ test('meta breakdown decks: champion and main deck only, top cut only', () => {
   const cache = { tournaments: { [t.tid]: { ...t, topCut: 1 } } };
   const decks = metaDecks(cache);
   assert.equal(decks.length, 1);
-  assert.deepEqual(Object.keys(decks[0]).sort(), ['all', 'battlefields', 'cards', 'champion', 'leader', 'standing', 'tid']);
+  assert.deepEqual(Object.keys(decks[0]).sort(), ['all', 'battlefields', 'cards', 'champion', 'draws', 'leader', 'losses', 'standing', 'tid', 'top8', 'wins']);
   assert.equal(decks[0].champion, 'Azir, Sovereign');
   assert.equal(championOf({ decklist: first.decklist }), 'Azir, Sovereign'); // the text list gives the same
   assert.equal(championOf({ deckObj: { Mainboard: {} } }), null);

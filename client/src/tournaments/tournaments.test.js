@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import SAMPLE from '../../../server/test/fixtures/topdeck-tournament.json';
-import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, deckLayout, deckText, filterTournaments, rangeOf, sinceOf, flagUrl, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
+import { depthButtons, placeTier, DEFAULT_RANGE, RANGES, cardIndex, countryCode, deckLayout, deckText, filterTournaments, rangeOf, sinceOf, flagUrl, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
 
 let n = 0;
 const card = (name, type = 'Unit', domain = ['Fury'], meta = {}) =>
@@ -214,5 +214,23 @@ describe('decklist popup layout', () => {
   it('leaves out what a deck doesn\'t have', () => {
     expect(deckLayout({ sections: ['main', 'legend'].map(sec) })).toEqual({ top: [sec('legend')], rows: [sec('main')] });
     expect(deckLayout(null)).toEqual({ top: [], rows: [] });
+  });
+});
+
+describe('standings tiers and depth', () => {
+  it('colours placings by tier: diamond, gold, silver, bronze, then none', () => {
+    expect([1, 2, 8, 9, 16, 17, 32, 33, 200].map(placeTier)).toEqual(['diamond', 'gold', 'gold', 'silver', 'silver', 'bronze', 'bronze', null, null]);
+    expect(placeTier(0)).toBe(null);
+    expect(placeTier(undefined)).toBe(null);
+  });
+  it('offers Show top 32 past 8 players, Show all past 32, and Show top 8 to go back', () => {
+    const labels = (players, depth) => depthButtons(players, depth).map((b) => b.label);
+    expect(labels(8, 8)).toEqual([]);
+    expect(labels(20, 8)).toEqual(['Show top 32']);
+    expect(labels(20, 32)).toEqual(['Show top 8']);
+    expect(labels(100, 8)).toEqual(['Show top 32', 'Show all (100)']);
+    expect(labels(100, 32)).toEqual(['Show all (100)', 'Show top 8']);
+    expect(labels(100, Infinity)).toEqual(['Show top 8']);
+    expect(depthButtons(100, 8).map((b) => b.depth)).toEqual([32, Infinity]);
   });
 });

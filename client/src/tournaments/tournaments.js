@@ -85,6 +85,29 @@ export function leaderInfo(leader, index) {
 export const record = (s) => `${s.wins ?? 0}-${s.losses ?? 0}-${s.draws ?? 0}`;
 
 /** "1st", "2nd", "3rd", "4th"... */
+/** A place's colour tier in the standings: diamond (1st), gold (2nd-8th), silver (9th-16th), bronze (17th-32nd), else null. */
+export function placeTier(standing) {
+  if (!(standing >= 1)) return null;
+  if (standing === 1) return 'diamond';
+  if (standing <= 8) return 'gold';
+  if (standing <= 16) return 'silver';
+  if (standing <= 32) return 'bronze';
+  return null;
+}
+
+/**
+ * The buttons under an open tournament's standings, for how many places show (`depth`: 8, 32
+ * or Infinity): Show top 32 when there are more than 8 players, then Show all when there are
+ * more than 32, and Show top 8 to go back.
+ */
+export function depthButtons(players, depth) {
+  const out = [];
+  if (depth < 32 && players > 8) out.push({ depth: 32, label: 'Show top 32' });
+  if (depth !== Infinity && players > 32) out.push({ depth: Infinity, label: `Show all (${players})` });
+  if (depth > 8 && players > 8) out.push({ depth: 8, label: 'Show top 8' });
+  return out;
+}
+
 export function ordinal(n) {
   const v = n % 100;
   return `${n}${v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;

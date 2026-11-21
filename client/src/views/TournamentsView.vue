@@ -6,7 +6,7 @@
 // opens that deck's list.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
-import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, filterTournaments, flagUrl, legendIndex, ordinal, rangeOf, record } from '../tournaments/tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record } from '../tournaments/tournaments.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
@@ -73,7 +73,32 @@ function toggle(tid) {
   else next.add(tid);
   open.value = next;
 }
-const decks = new Map(); // tid -> top 8 with decklists (fetched once)
+// How many places an open tournament shows: its top 8 (from the list), or the top 32 or every
+// player, fetched once from /standings
+const depth = ref(new Map()); // tid -> 32 | Infinity (8 when missing)
+const full = ref(new Map()); // tid -> every standing
+const standingsBusy = ref(null); // the tid being fetched
+const standingsError = ref('');
+const depthOf = (tid) => depth.value.get(tid) ?? 8;
+const standingsOf = (t) => (depthOf(t.tid) > 8 && full.value.has(t.tid) ? full.value.get(t.tid).slice(0, depthOf(t.tid)) : t.top);
+async function showDepth(t, n) {
+  standingsError.value = '';
+  if (n > 8 && !full.value.has(t.tid)) {
+    standingsBusy.value = t.tid;
+    try {
+      const res = await fetch(`/api/tournaments/${encodeURIComponent(t.tid)}/standings`);
+      if (!res.ok) throw new Error(`${res.status}`);
+      full.value = new Map(full.value).set(t.tid, (await res.json()).standings ?? []);
+    } catch (err) {
+      standingsError.value = `Couldn't load the standings (${err.message})`;
+      return;
+    } finally {
+      standingsBusy.value = null;
+    }
+  }
+  depth.value = new Map(depth.value).set(t.tid, n);
+}
+const decks = new Map(); // tid -> every published decklist (fetched once)
 const modal = ref(null); // { entry, tournament }
 const modalError = ref('');
 async function openDeck(t, standing) {
@@ -85,7 +110,7 @@ async function openDeck(t, standing) {
       decks.set(t.tid, await res.json());
     }
     // The list row has the record (W-L-D); the decks call adds the decklist
-    const row = t.top.find((s) => s.standing === standing);
+    const row = (full.value.get(t.tid) ?? t.top).find((s) => s.standing === standing);
     const entry = { ...row, ...decks.get(t.tid).top.find((s) => s.standing === standing) };
     modal.value = { entry, tournament: t.name };
   } catch (err) {
@@ -185,8 +210,8 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
               <span>Legend</span>
               <span class="t-record">Score</span>
             </div>
-            <ol class="t-standings" :aria-label="`${t.name}: top ${t.top.length} (placing, player, legend, score)`">
-              <li v-for="s in t.top" :key="s.standing" class="t-standing">
+            <ol class="t-standings" :aria-label="`${t.name}: top ${standingsOf(t).length} (placing, player, legend, score)`">
+              <li v-for="s in standingsOf(t)" :key="s.standing" :class="['t-standing', placeTier(s.standing) ? `tier-${placeTier(s.standing)}` : 'tier-none']">
                 <span class="t-place">{{ ordinal(s.standing) }}</span>
                 <span class="t-player">{{ s.name }}</span>
                 <button v-if="s.leader && s.hasDeck" type="button" class="t-legend" :title="`${s.name}'s deck`" @click="openDeck(t, s.standing)">
@@ -196,6 +221,19 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
                 <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
               </li>
             </ol>
+            <div v-if="depthButtons(t.players, depthOf(t.tid)).length" class="t-depth">
+              <button
+                v-for="b in depthButtons(t.players, depthOf(t.tid))"
+                :key="b.label"
+                type="button"
+                class="deck-button"
+                :disabled="standingsBusy === t.tid"
+                @click="showDepth(t, b.depth)"
+              >
+                {{ standingsBusy === t.tid && b.depth > 8 ? 'Loading…' : b.label }}
+              </button>
+              <span v-if="standingsError" class="error">{{ standingsError }}</span>
+            </div>
           </div>
         </div>
         <button v-if="results.length > shown" type="button" class="deck-button more" @click="shown += PAGE">Show more ({{ results.length - shown }})</button>
