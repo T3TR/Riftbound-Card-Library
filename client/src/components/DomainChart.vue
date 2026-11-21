@@ -55,8 +55,12 @@ const pct = (n) => (props.total ? `${Math.round((n / props.total) * 100)}%` : ''
     </div>
     <table class="visually-hidden">
       <caption>Domains among the top 8 legends</caption>
-      <tr><th scope="col">Domain</th><th scope="col">Top-8 places</th></tr>
-      <tr v-for="b in bars" :key="b.domain"><td>{{ b.domain }}</td><td>{{ b.count }}</td></tr>
+      <thead>
+        <tr><th scope="col">Domain</th><th scope="col">Top-8 places</th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="b in bars" :key="b.domain"><td>{{ b.domain }}</td><td>{{ b.count }}</td></tr>
+      </tbody>
     </table>
   </figure>
 </template>

@@ -68,9 +68,9 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
 </script>
 
 <template>
-  <figure class="deck-curve">
+  <figure class="deck-curve" aria-labelledby="deck-curve-title">
     <div class="deck-curve-main">
-    <figcaption class="deck-curve-head" :title="`Main deck and champion: ${curve.counted} cards`">Energy curve</figcaption>
+    <div id="deck-curve-title" class="deck-curve-head" :title="`Main deck and champion: ${curve.counted} cards`">Energy curve</div>
     <div ref="plot" class="deck-curve-plot">
     <svg :viewBox="`0 0 ${W} ${H}`" :width="W" :height="H" class="deck-curve-svg" role="img" :aria-label="`Energy curve: ${curve.counted} cards by energy cost`">
       <defs>
