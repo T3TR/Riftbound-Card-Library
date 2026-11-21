@@ -38,7 +38,9 @@ const legends = computed(() => legendIndex(cardStore.cards.value));
 const cardsByName = computed(() => cardIndex(cardStore.cards.value));
 
 // --- search and time --------------------------------------------------------------------------
-const query = ref(readQuery('q') ?? ''); // ?q= (the Meta Breakdown's legend links)
+// Its own search text (?tq=): the Card Gallery's ?q= stays the gallery's
+const SEARCH_KEY = 'tq'; // see tournaments/pageQuery.js
+const query = ref(readQuery(SEARCH_KEY) ?? '');
 const range = ref(rangeOf(readQuery('range'))); // ?range=6m; old or unknown values open at 1 month
 watch(range, (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r));
 // Off by default: only tournaments whose top 8 published decklists. Kept in the URL (?nodecks=1).
@@ -48,7 +50,7 @@ onBeforeUnmount(() => {
   // These settings belong to this page
   writeQuery('nodecks', null);
   writeQuery('range', null);
-  writeQuery('q', null);
+  writeQuery(SEARCH_KEY, null);
 });
 const PAGE = 100;
 const shown = ref(PAGE);

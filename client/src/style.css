@@ -3319,3 +3319,57 @@ a.price-label:focus-visible {
 .add-foil small {
   color: var(--muted);
 }
+
+/* Meta Breakdown: avg deck cost, both prices alike with their market's icon */
+.breakdown-table .num.cost {
+  width: 190px;
+}
+.cost-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  color: var(--text);
+  font-size: inherit;
+}
+.cost-price img {
+  border-radius: 3px;
+}
+.cost-approx {
+  cursor: help;
+}
+/* Legend popup: the legend and its champion, large */
+.legend-modal-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.legend-hero-card {
+  flex: 0 0 200px;
+  margin: 0;
+}
+.legend-hero-card figcaption {
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.legend-hero-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.legend-hero-others .deck-note {
+  width: 100%;
+  margin: 0;
+}
+.legend-hero-others .breakdown-card {
+  flex: 0 0 110px;
+}
+@media (max-width: 560px) {
+  .legend-hero-card {
+    flex-basis: calc(50% - 8px);
+  }
+}

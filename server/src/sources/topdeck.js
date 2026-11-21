@@ -35,7 +35,6 @@ export const FORMAT = 'Constructed';
 export const HISTORY_START = Date.UTC(2025, 6, 1) / 1000; // before Riftbound's first events
 const DAY = 86400;
 const WINDOW_DAYS = 30;
-const RECENT_WINDOWS = 2; // refetched every run: results can be published late
 const TOP = 8;
 const POST_GAP_MS = 12_500; // search tier: 5 a minute -> 4.8
 const GET_GAP_MS = 650; // /info tier: 100 a minute -> about 92
@@ -120,6 +119,28 @@ export function windows(nowSec) {
   return out;
 }
 
+const OVERLAP_DAYS = 3; // re-search a little before the newest cached start: results can be posted late
+
+/**
+ * The searches a refresh makes ([start, end] windows, unix seconds):
+ * - the first sync (or `full`): every 30-day window since Riftbound began that isn't fetched yet
+ *   (all of them with `full`), so an interrupted first sync resumes;
+ * - after that: only from the newest cached tournament's start (less OVERLAP_DAYS) up to now, in
+ *   30-day chunks; usually one search. Cached tournaments never change their past.
+ */
+export function dueWindows(cache, nowSec, { full = false } = {}) {
+  const all = windows(nowSec);
+  if (full) return all;
+  const missing = all.filter(([s]) => !cache.windows?.[s]);
+  const starts = Object.values(cache.tournaments ?? {}).map((t) => t.startDate).filter((s) => typeof s === 'number');
+  if (!starts.length) return all; // nothing cached: the first sync
+  const historyDone = missing.every(([s]) => s + WINDOW_DAYS * DAY > nowSec - WINDOW_DAYS * DAY); // only the newest window(s) left
+  const from = Math.max(HISTORY_START, Math.min(Math.max(...starts), nowSec) - OVERLAP_DAYS * DAY);
+  const recent = [];
+  for (let start = from; start < nowSec; start += WINDOW_DAYS * DAY) recent.push([start, Math.min(start + WINDOW_DAYS * DAY, nowSec)]);
+  return historyDone ? recent : [...missing.filter(([s]) => s < from), ...recent];
+}
+
 /** The list the page gets: no decklists (fetched per tournament), newest first. */
 export function listRows(cache) {
   return Object.values(cache.tournaments ?? {})
@@ -129,6 +150,15 @@ export function listRows(cache) {
 
 const PLAYED = /^(champion|main|mainboard|main deck|deck|cards?)$/i; // what counts as "played" for the meta breakdown
 const BATTLEFIELDS = /^battlefields?$/i;
+
+/** A deck's chosen champion's name, from deckObj, else the text list (null if none). */
+export function championOf({ deckObj, decklist } = {}) {
+  const key = deckObj && typeof deckObj === 'object' ? Object.keys(deckObj).find((k) => /^champion$/i.test(k)) : null;
+  if (key && deckObj[key] && typeof deckObj[key] === 'object') return Object.keys(deckObj[key])[0]?.trim() || null;
+  if (typeof decklist !== 'string') return null;
+  const m = decklist.replace(/\\'/g, "'").match(/~~\s*Champion\s*~~(?:\r?\n|\\n)+\s*(?:\d+\s*x?\s+)?([^\r\n\\]+)/i);
+  return m ? m[1].trim() : null;
+}
 
 /** A deck's battlefield names, from deckObj, else the text list. */
 export function battlefieldsOf({ deckObj, decklist } = {}) {
@@ -208,7 +238,7 @@ export function allCards({ deckObj, decklist } = {}) {
 
 /**
  * Every published top-8 deck (top cut, if smaller) for the meta breakdown, compact:
- * [{ tid, standing, leader, cards: { name: copies }, battlefields: [names], all: { name: copies } }]
+ * [{ tid, standing, leader, champion, cards: { name: copies }, battlefields: [names], all: { name: copies } }]
  * (`cards`: champion and main deck; `all`: every section, for the deck's price).
  */
 export function metaDecks(cache) {
@@ -218,7 +248,7 @@ export function metaDecks(cache) {
     for (const s of t.top.slice(0, cut)) {
       if (!s.leader || !(s.deckObj || s.decklist)) continue;
       const cards = playedCards(s);
-      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
     }
   }
   return out;
@@ -270,6 +300,7 @@ export async function refreshTournaments({
   postGapMs = POST_GAP_MS,
   getGapMs = GET_GAP_MS,
   infoPerRun = INFO_PER_RUN,
+  full = false, // every window since Riftbound began (npm run tournaments:resync), not just the newest
 } = {}) {
   if (!key) return { status: 'disabled', requests: 0, added: 0 };
   const cache = await loadTournaments(file);
@@ -333,9 +364,7 @@ export async function refreshTournaments({
   const saveSoon = () => (saving = saving.then(() => save(cache, file)));
 
   const nowSec = Math.floor(now() / 1000);
-  const all = windows(nowSec);
-  const recent = new Set(all.slice(-RECENT_WINDOWS).map(([s]) => String(s)));
-  const due = all.filter(([s]) => !cache.windows[s] || recent.has(String(s)));
+  const due = dueWindows(cache, nowSec, { full });
 
   // End dates (and locations) from /info: what's missing now, then what the searches find
   const queue = Object.values(cache.tournaments).filter((t) => !t.infoFetched).map((t) => t.tid);

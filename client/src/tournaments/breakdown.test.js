@@ -156,3 +156,37 @@ describe('average deck cost', () => {
     expect(costs.has('C')).toBe(false);
   });
 });
+
+describe('legend popup: the champion its decks chose', () => {
+  let m = 900;
+  const mk = (name, type, extra = {}) =>
+    normalizeCard({
+      id: `ch${++m}`, name, public_code: `OGN-${String(m).padStart(3, '0')}/298`,
+      classification: { type, supertype: extra.supertype ?? null, domain: ['Fury'], rarity: 'Common' },
+      attributes: {}, text: { plain: '' }, set: { set_id: 'OGN' }, tags: extra.tags ?? [],
+      metadata: { alternate_art: false, overnumbered: false, signature: false },
+    });
+  const legend = mk('Jinx - Loose Cannon', 'Legend', { tags: ['Jinx'] });
+  const demo = mk('Jinx - Demolitionist', 'Unit', { supertype: 'Champion', tags: ['Jinx'] });
+  const rebel = mk('Jinx - Rebel', 'Unit', { supertype: 'Champion', tags: ['Jinx'] });
+  const other = mk('Vi - Enforcer', 'Unit', { supertype: 'Champion', tags: ['Vi'] });
+  const all = [legend, demo, rebel, other, mk('Cleave', 'Spell')];
+  buildPrintingGroups(all);
+  const idx = cardIndex(all);
+  const t = [{ tid: 'c', endDate: now - day, topCut: 8, top: [1, 2, 3, 4].map((i) => s(i, 'Jinx, Loose Cannon')) }];
+  const decks = [
+    { tid: 'c', standing: 1, leader: 'Jinx, Loose Cannon', champion: 'Jinx, Demolitionist', cards: { Cleave: 3 } },
+    { tid: 'c', standing: 2, leader: 'Jinx, Loose Cannon', champion: 'Jinx, Demolitionist', cards: { Cleave: 3 } },
+    // an older list without a Champion section: the legend's champion unit in the main deck
+    { tid: 'c', standing: 3, leader: 'Jinx, Loose Cannon', cards: { 'Jinx, Demolitionist': 3, 'Vi, Enforcer': 3, Cleave: 3 } },
+    { tid: 'c', standing: 4, leader: 'Jinx, Loose Cannon', champion: 'Jinx, Rebel', cards: { Cleave: 3 } },
+  ];
+  it('ranks the champions by the share of decks, the most common first', () => {
+    const entries = topEntries(t, '1m', legendIndex(all), now);
+    const r = legendBreakdown('Jinx, Loose Cannon', entries, decks, idx);
+    expect(r.champions.map((c) => [c.card?.name, c.decks, c.share])).toEqual([
+      ['Jinx - Demolitionist', 3, 0.75],
+      ['Jinx - Rebel', 1, 0.25],
+    ]);
+  });
+});

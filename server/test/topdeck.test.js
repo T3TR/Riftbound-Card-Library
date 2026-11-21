@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { HISTORY_START, applyInfo, countryFromAddress, deckRows, allCards, battlefieldsOf, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
+import { HISTORY_START, applyInfo, countryFromAddress, deckRows, allCards, battlefieldsOf, championOf, dueWindows, metaDecks, playedCards, listRows, normalizeTournament, refreshTournaments, windows } from '../src/sources/topdeck.js';
 
 const SAMPLE = JSON.parse(readFileSync(new URL('./fixtures/topdeck-tournament.json', import.meta.url), 'utf8'));
 
@@ -101,11 +101,16 @@ test('refresh: every window the first time, recent ones later; /info once per to
     const cache = JSON.parse(readFileSync(file, 'utf8'));
     assert.deepEqual(Object.keys(cache.tournaments).sort(), ['first', 'second']); // the team event is left out
     assert.equal(cache.tournaments.first.endDate, HISTORY_START + 2 * day);
-    // Next run: only the two most recent windows, and no /info again
+    // Next run: only from the newest cached start (day 31) less 3 days, up to now; no /info again
     calls.length = 0;
     await refreshTournaments(opts);
-    assert.deepEqual(calls.map((c) => c.body?.start), [HISTORY_START + 30 * day, HISTORY_START + 60 * day]);
+    assert.deepEqual(calls.map((c) => c.body?.start), [HISTORY_START + 28 * day, HISTORY_START + 58 * day]);
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).tournaments.first.endDate, HISTORY_START + 2 * day); // kept
+    // A full resync searches every window again, keeping the end dates
+    calls.length = 0;
+    await refreshTournaments({ ...opts, full: true });
+    assert.deepEqual(calls.filter((c) => c.method === 'POST').map((c) => c.body.start), [HISTORY_START, HISTORY_START + 30 * day, HISTORY_START + 60 * day]);
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).tournaments.first.endDate, HISTORY_START + 2 * day);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -232,7 +237,10 @@ test('meta breakdown decks: champion and main deck only, top cut only', () => {
   const cache = { tournaments: { [t.tid]: { ...t, topCut: 1 } } };
   const decks = metaDecks(cache);
   assert.equal(decks.length, 1);
-  assert.deepEqual(Object.keys(decks[0]).sort(), ['all', 'battlefields', 'cards', 'leader', 'standing', 'tid']);
+  assert.deepEqual(Object.keys(decks[0]).sort(), ['all', 'battlefields', 'cards', 'champion', 'leader', 'standing', 'tid']);
+  assert.equal(decks[0].champion, 'Azir, Sovereign');
+  assert.equal(championOf({ decklist: first.decklist }), 'Azir, Sovereign'); // the text list gives the same
+  assert.equal(championOf({ deckObj: { Mainboard: {} } }), null);
   const total = (m) => Object.values(m).reduce((a, b) => a + b, 0);
   assert.equal(total(decks[0].all), 1 + 1 + 3 + 12 + 39 + 10); // every section, sideboard included
   assert.deepEqual(allCards({ decklist: first.decklist }), decks[0].all); // the text list gives the same
@@ -240,4 +248,19 @@ test('meta breakdown decks: champion and main deck only, top cut only', () => {
   assert.deepEqual(battlefieldsOf({ decklist: first.decklist }), decks[0].battlefields); // the text list gives the same
   assert.deepEqual(battlefieldsOf({ decklist: 'https://example.com/deck' }), []);
   assert.equal(decks[0].leader, 'Azir, Emperor of the Sands');
+});
+
+test('a normal refresh searches only from the newest cached tournament forward', () => {
+  const day = 86400;
+  const now = HISTORY_START + 400 * day;
+  const all = windows(now);
+  const fetched = Object.fromEntries(all.map(([s]) => [s, { count: 1 }]));
+  const cache = { windows: fetched, tournaments: { a: { startDate: HISTORY_START + 395 * day }, b: { startDate: HISTORY_START + 100 * day } } };
+  assert.deepEqual(dueWindows(cache, now), [[HISTORY_START + 392 * day, now]]); // one search: newest start less 3 days, to now
+  assert.equal(dueWindows(cache, now, { full: true }).length, all.length);
+  assert.equal(dueWindows({ windows: {}, tournaments: {} }, now).length, all.length); // nothing cached: everything
+  // an interrupted first sync resumes the windows it missed, plus the newest
+  const partial = { windows: { [all[0][0]]: { count: 1 } }, tournaments: { a: { startDate: HISTORY_START + 5 * day } } };
+  const due = dueWindows(partial, now);
+  assert.ok(due.length > 1 && due.every(([s]) => s !== all[0][0]));
 });

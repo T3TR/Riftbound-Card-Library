@@ -4,6 +4,7 @@
 // the legends by top-8 appearances (click one for its most played cards and
 // battlefields), then for each domain the 10 cards most of their decks run (champion
 // and main deck), in a row that scrolls sideways. Click a card for its details.
+import { hoverPreview } from '../library/hoverPreview.js';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
@@ -43,8 +44,10 @@ const cards = computed(() => topCards(entries.value, state.value.decks, cardsByN
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const costs = computed(() => legendCosts(entries.value, state.value.decks, cardsByName.value));
 const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–';
-const COST_TIP = 'Average price of its top-8 decklists in this period: every card (legend, champion, battlefields, runes, main deck and sideboard) at its base printing\'s TCGplayer market and Cardmarket low price';
-const costTip = (c) => (c?.unpriced ? `${COST_TIP}. About ${Math.round(c.unpriced)} cards per deck have no price and count as 0.` : `${COST_TIP}.`);
+const approxTip = (c) => `About ${Math.round(c.unpriced)} cards per deck have no price and count as $0`;
+// Hover a legend's name for a large image of its card (the deck builder's hover preview)
+const at = (e) => ({ x: e.clientX, y: e.clientY });
+const legendCardOf = (r) => r.legends?.[0]?.card ?? null;
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
 const percent = (x) => `${(x * 100).toFixed(1)}%`;
 const avg = (x) => (Math.round(x * 10) / 10).toString();
@@ -92,23 +95,32 @@ const selected = ref(null);
               <th scope="col" class="num">Top 8</th>
               <th scope="col" class="num">Wins</th>
               <th scope="col" class="num">Share</th>
-              <th v-if="pricesOn" scope="col" class="num cost" :title="COST_TIP">Avg deck cost</th>
+              <th v-if="pricesOn" scope="col" class="num cost">Avg deck cost</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in table" :key="r.leader">
               <th scope="row">
-                <button type="button" class="breakdown-legend" :title="`${r.leader}: most played cards and battlefields`" @click="legendOpen = r.leader">
+                <button
+                  type="button"
+                  class="breakdown-legend"
+                  :aria-label="`${r.leader}: most played cards and battlefields`"
+                  @click="legendOpen = r.leader"
+                  @mouseenter="legendCardOf(r) && hoverPreview.enter(legendCardOf(r), at($event), $event.currentTarget)"
+                  @mousemove="hoverPreview.move(at($event))"
+                  @mouseleave="hoverPreview.leave()"
+                >
                   <LegendLabel :leader="r.leader" :index="legends" />
                 </button>
               </th>
               <td class="num">{{ r.count }}</td>
               <td class="num">{{ r.wins }}</td>
               <td class="num">{{ percent(r.share) }}</td>
-              <td v-if="pricesOn" class="num cost" :title="costTip(costs.get(r.leader))">
+              <td v-if="pricesOn" class="num cost">
                 <template v-if="costs.get(r.leader)">
-                  <span v-if="costs.get(r.leader).unpriced >= 0.5" class="cost-approx">~</span>{{ whole(formatUsd, costs.get(r.leader).usd) }}
-                  <small>· {{ whole(formatEur, costs.get(r.leader).eur) }}</small>
+                  <span v-if="costs.get(r.leader).unpriced >= 0.5" class="cost-approx" :title="approxTip(costs.get(r.leader))">~</span>
+                  <span class="cost-price" title="TCGplayer market price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ whole(formatUsd, costs.get(r.leader).usd) }}</span>
+                  <span class="cost-price" title="Cardmarket low price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ whole(formatEur, costs.get(r.leader).eur) }}</span>
                 </template>
                 <template v-else>–</template>
               </td>

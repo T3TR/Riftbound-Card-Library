@@ -42,6 +42,7 @@ Run these from the project root.
 | `npm start` | Starts the API only, and serves the built app from `client/dist` too (run `npm run build` first). |
 | `npm test` | Runs every test: server (node:test) and app (Vitest). |
 | `npm run sync` | Re-downloads every card from Riot's gallery and rebuilds `data/` (cards, sets, filter lists), applying the ban list and card corrections. The app's **Sync now** button does the same. |
+| `npm run tournaments:resync` | Fetches every tournament again from the start (normal refreshes only fetch from the newest cached tournament on). Takes several minutes; rarely needed. |
 | `npm run audit:domains` | Read-only check that every card's domain matches its printed card (the name banner's colour) and, for older sets, Riftcodex. Lists disagreements. Run it after a sync that brings a new set. Options: `--set RAD`, `--no-riftcodex`, `--cards file.json`. |
 | `npm run glyphs:refresh` | Re-downloads the card-text icons from Riot's CDN and updates `shared/glyphs.json`. |
 | `npm run preview -w client` | Serves the built app on its own, to look at a production build. |
@@ -105,14 +106,17 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   with published decklists show; **Show no decklist** shows the rest.
 - Click a row for its top 8 (placing, player, legend, score). Click a legend for the decklist, laid out like a deck,
   with **Copy list** and **Add to decks** (named like "Riven, The Exile 9-0-2").
-- **Refresh** fetches new results. The server also refreshes on its own.
+- **Refresh** fetches new results, from the newest cached tournament onward (one search, usually). The server also
+  refreshes on its own. TopDeck only gives a player's legend with a published decklist, so places without one show
+  no legend.
 
 ### Meta Breakdown
 
 - The top 8s in 1 month, 6 months or all time: how many tournaments and decklists the numbers cover.
 - A bar chart of how often each domain appears among the top-8 legends.
-- Legends by top-8 places, with wins, share and **average deck cost**. Click a legend for its 10 most played cards per
-  domain ("90% of decks ×3") and its 4 most common battlefields.
+- Legends by top-8 places, with wins, share and **average deck cost** (TCGplayer and Cardmarket). Hover a legend for
+  its card; click it for the legend and its most chosen champion (large), its 10 most played cards per domain
+  ("90% of decks ×3") and its 4 most common battlefields.
 - The 10 most played cards per domain across all those decks, with prices, in rows that scroll sideways.
 
 ## Data and storage

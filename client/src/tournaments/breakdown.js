@@ -121,8 +121,31 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   const all = [...byCard.values()];
   const inDomain = (d) => all.filter((t) => (d === 'Colorless' ? !t.card._n.domains.some((x) => x !== 'Colorless') : t.card._n.domains.includes(d)));
   const domainsShown = [...DOMAINS.filter((d) => legendDomains.includes(d)), ...(inDomain('Colorless').length ? ['Colorless'] : [])];
+  // The champions its decks chose, most common first: [{ card, name, decks, share }]
+  // Older decklists have no Champion section: their champion is the main-deck Champion unit of
+  // the legend's champion (the most copies)
+  const legendCard = entries.find((e) => e.leader === leader)?.legends?.[0]?.card ?? null;
+  const tags = new Set(legendCard?.tags ?? []);
+  const championIn = (deck) => {
+    let best = null;
+    for (const [name, copies] of Object.entries(deck.cards)) {
+      const card = cardIdx.get(printingKey(name));
+      if (card?._n.supertype === 'Champion' && (card.tags ?? []).some((t) => tags.has(t)) && (!best || copies > best.copies)) best = { name, copies };
+    }
+    return best?.name ?? null;
+  };
+  const champs = new Map();
+  for (const deck of used) {
+    const champion = deck.champion ?? championIn(deck);
+    if (!champion) continue;
+    const key = printingKey(champion);
+    const c = champs.get(key) ?? { name: champion, card: cardIdx.get(key) ?? null, decks: 0 };
+    c.decks++;
+    champs.set(key, c);
+  }
   return {
     decks: n,
+    champions: [...champs.values()].sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name)).map((c) => ({ ...c, share: n ? c.decks / n : 0 })),
     sections: domainsShown.map((domain) => ({ domain, cards: inDomain(domain).sort(rank).slice(0, limit).map(finish) })),
     battlefields: [...fields.values()]
       .sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name))
