@@ -96,19 +96,24 @@ export function legendTable(entries) {
 }
 
 /**
- * Per domain, the cards the most decks run: { Fury: [{ card, decks, copies, avg }], ... }.
+ * Per domain, the cards the most of that domain's decks run (decks whose legend has the
+ * domain): { byDomain: { Fury: [{ card, decks, copies, avg, share }] }, domainDecks: { Fury: n },
+ * deckCount }. `share` is the share of the domain's decks that run the card at all.
  * `decks` are /api/tournaments/decklists rows; only those of the entries count.
  */
 export function topCards(entries, decks, cardIdx, limit = 10) {
-  const wanted = new Set(entries.map((e) => `${e.tid}#${e.standing}`));
-  const used = decks.filter((d) => wanted.has(`${d.tid}#${d.standing}`));
+  const domainsOf = new Map(entries.map((e) => [`${e.tid}#${e.standing}`, e.domains ?? []]));
+  const used = decks.filter((d) => domainsOf.has(`${d.tid}#${d.standing}`));
   const tally = Object.fromEntries(DOMAINS.map((d) => [d, new Map()]));
+  const domainDecks = Object.fromEntries(DOMAINS.map((d) => [d, 0]));
   for (const deck of used) {
+    const deckDomains = domainsOf.get(`${deck.tid}#${deck.standing}`);
+    for (const d of deckDomains) if (d in domainDecks) domainDecks[d]++;
     for (const [name, copies] of Object.entries(deck.cards)) {
       const card = cardIdx.get(printingKey(name));
       if (!card) continue;
       for (const d of card._n.domains) {
-        if (!tally[d]) continue; // Colorless
+        if (!tally[d] || !deckDomains.includes(d)) continue; // Colorless, or not one of this deck's domains
         const t = tally[d].get(card.id) ?? { card, decks: 0, copies: 0 };
         t.decks++;
         t.copies += copies;
@@ -121,9 +126,17 @@ export function topCards(entries, decks, cardIdx, limit = 10) {
     out[d] = [...tally[d].values()]
       .sort((a, b) => b.decks - a.decks || b.copies - a.copies || a.card.name.localeCompare(b.card.name))
       .slice(0, limit)
-      .map((t) => ({ ...t, avg: t.copies / t.decks }));
+      .map((t) => ({ ...t, avg: t.copies / t.decks, share: domainDecks[d] ? t.decks / domainDecks[d] : 0 }));
   }
-  return { byDomain: out, deckCount: used.length };
+  return { byDomain: out, domainDecks, deckCount: used.length };
+}
+
+/** "34% of decks" (the share of the domain's decks that run the card). */
+export const shareOfDecks = (c) => `${Math.round(c.share * 100)}% of decks`;
+/** "62/182 Fury decks · avg 2.4 copies". */
+export function domainCardTip(c, domain, total) {
+  const avg = Math.round(c.avg * 10) / 10;
+  return `${c.decks}/${total} ${domain} decks · avg ${avg} ${avg === 1 ? 'copy' : 'copies'}`;
 }
 
 /**

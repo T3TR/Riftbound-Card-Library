@@ -8,7 +8,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckEntries, deckFraction, domainCounts, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { ALL_TABLE, DOMAINS, TOP8_TABLE, deckEntries, domainCardTip, domainCounts, shareOfDecks, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
 import DomainChart from '../components/DomainChart.vue';
@@ -96,28 +96,19 @@ const selected = ref(null);
 
       <section class="breakdown-panel">
         <h2>All legends</h2>
-        <p class="deck-note">
-          One row per legend, from every published decklist in the period, top 8 or not
-          (<b>{{ deckList.length.toLocaleString() }}</b> decklists). Meta share is the legend's share of those decklists.
-        </p>
-        <LegendsTable :rows="allTable" :columns="allColumns" :default-sort="ALL_TABLE.sort" :costs="costs" :legend-index="legends" label="All legends" @open="legendOpen = $event" />
+        <div class="breakdown-scroll breakdown-scroll-rows">
+          <LegendsTable :rows="allTable" :columns="allColumns" :default-sort="ALL_TABLE.sort" :costs="costs" :legend-index="legends" label="All legends" @open="legendOpen = $event" />
+        </div>
       </section>
 
       <section class="breakdown-panel">
         <h2>Most played cards by domain</h2>
-        <p class="deck-note">
-          From every published decklist in the period: the champion and main deck (not legends, battlefields, runes or the sideboard), ranked by
-          how many decks run the card. Colorless cards aren't a domain, so they're left out.
-        </p>
         <div v-for="d in DOMAINS" :key="d" class="breakdown-domain">
           <h3><GlyphIcon :glyph="glyphStore.domainGlyph(d)" /> {{ d }}</h3>
           <div v-if="cards.byDomain[d].length" class="breakdown-cards">
             <figure v-for="c in cards.byDomain[d]" :key="c.card.id" class="breakdown-card">
               <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" preview @open="selected = c.card" />
-              <figcaption>
-                <span>{{ deckFraction(c.decks, cards.deckCount) }}</span>
-                <span>{{ copiesLabel(c) }}</span>
-              </figcaption>
+              <figcaption :title="domainCardTip(c, d, cards.domainDecks[d])">{{ shareOfDecks(c) }}</figcaption>
             </figure>
           </div>
           <p v-else class="deck-note">No data</p>

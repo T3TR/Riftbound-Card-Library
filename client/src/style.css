@@ -311,8 +311,8 @@ input {
 /* Grid */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 160px), 1fr));
+  gap: var(--tile-gap, 16px);
   margin: 0 0 32px;
   padding: 0;
   list-style: none;
@@ -3583,4 +3583,94 @@ a.price-label:focus-visible {
 }
 .legend-hero-card figcaption {
   overflow: visible;
+}
+
+/* All legends: about 10 rows, then it scrolls (the header stays) */
+.breakdown-scroll.breakdown-scroll-rows {
+  position: static;
+  max-height: 470px;
+}
+/* Card Gallery: the magnifier and its slider */
+.zoom-control {
+  position: relative;
+  display: inline-flex;
+}
+.zoom-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.zoom-button:hover,
+.zoom-button:focus-visible,
+.zoom-button.active {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.zoom-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  white-space: nowrap;
+}
+.zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zoom-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.zoom-row input[type='range'] {
+  width: 170px;
+  accent-color: var(--accent);
+}
+.zoom-value {
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* Tiny tiles: no + button either (the card still opens on click) */
+.card-grid.tiny .card-add {
+  display: none;
+}
+/* Small tiles: compact price and printing badges */
+.card-grid.small .price-labels {
+  right: 3px;
+  bottom: 3px;
+  gap: 2px;
+}
+.card-grid.small .price-label {
+  gap: 2px;
+  padding: 0 4px 0 2px;
+  font-size: 0.56rem;
+}
+.card-grid.small .price-label img {
+  width: 10px;
+  height: 10px;
+}
+.card-grid.small .variant-labels {
+  left: 3px;
+  top: 3px;
+  gap: 2px;
+}
+.card-grid.small .variant-label {
+  padding: 0 4px;
+  font-size: 0.56rem;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import { cardIndex, legendIndex } from './tournaments.js';
-import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckFraction, deckEntries, domainCounts, legendBreakdown, legendCosts, legendTable, fraction, recordLabel, sortLegendTable, spreadLabel, topCards, topEntries } from './breakdown.js';
+import { ALL_TABLE, DOMAINS, TOP8_TABLE, copiesLabel, deckFraction, deckEntries, domainCounts, legendBreakdown, legendCosts, legendTable, fraction, recordLabel, domainCardTip, shareOfDecks, sortLegendTable, spreadLabel, topCards, topEntries } from './breakdown.js';
 
 let n = 0;
 const card = (name, type, domain) =>
@@ -68,6 +68,32 @@ describe('meta breakdown', () => {
     ]);
     expect(legendTable([])).toEqual([]);
   });
+  it('most played cards: each domain counts only the decks whose legend has that domain', () => {
+    const ee = [
+      { tid: 'x', standing: 1, leader: 'Jinx, Loose Cannon', domains: ['Fury', 'Chaos'] },
+      { tid: 'x', standing: 2, leader: 'Jinx, Loose Cannon', domains: ['Fury', 'Chaos'] },
+      { tid: 'x', standing: 3, leader: 'Jinx, Loose Cannon', domains: ['Fury', 'Chaos'] },
+      { tid: 'x', standing: 4, leader: 'Ahri, Nine-Tailed Fox', domains: ['Calm', 'Mind'] },
+    ];
+    const dd = [
+      { tid: 'x', standing: 1, leader: 'Jinx, Loose Cannon', cards: { Cleave: 3 } },
+      { tid: 'x', standing: 2, leader: 'Jinx, Loose Cannon', cards: { Cleave: 2, 'Hextech Ray': 1 } },
+      { tid: 'x', standing: 3, leader: 'Jinx, Loose Cannon', cards: { 'Dual Thing': 2 } },
+      { tid: 'x', standing: 4, leader: 'Ahri, Nine-Tailed Fox', cards: { Cleave: 3, Stupefy: 3 } }, // a Fury card in a non-Fury deck
+    ];
+    const { byDomain, domainDecks, deckCount } = topCards(ee, dd, index);
+    expect(deckCount).toBe(4);
+    expect(domainDecks).toEqual({ Fury: 3, Calm: 1, Mind: 1, Body: 0, Chaos: 3, Order: 0 });
+    // Cleave: 2 of the 3 Fury decks (the Ahri deck doesn't count), not 3 of 4
+    const cleave = byDomain.Fury.find((c) => c.card.name === 'Cleave');
+    expect([cleave.decks, cleave.copies, cleave.share]).toEqual([2, 5, 2 / 3]);
+    expect(shareOfDecks(cleave)).toBe('67% of decks');
+    expect(domainCardTip(cleave, 'Fury', domainDecks.Fury)).toBe('2/3 Fury decks · avg 2.5 copies');
+    expect(byDomain.Mind.map((c) => [c.card.name, c.share])).toEqual([['Stupefy', 1]]);
+    expect(byDomain.Chaos.map((c) => [c.card.name, c.decks])).toEqual([['Dual Thing', 1]]);
+    // Ranked by that share (the deck count within the domain)
+    expect(byDomain.Fury.map((c) => c.card.name)).toEqual(['Cleave', 'Dual Thing', 'Hextech Ray']);
+  });
   it('all legends: one row per legend from the decklists, meta share by decks, win rate with draws', () => {
     // Decklists only (as /api/tournaments/decklists sends them), each with its match record
     const dl = [
@@ -110,6 +136,7 @@ describe('meta breakdown', () => {
     expect(byDomain.Mind.map((c) => c.card.name)).toEqual(['Stupefy']);
     expect(byDomain.Body).toEqual([]);
     expect(Object.keys(byDomain)).not.toContain('Colorless');
+    expect(byDomain.Fury.map((c) => c.share)).toEqual([1, 1, 0.5, 0.5]); // of the 2 Fury (Jinx) decks
     expect(topCards(entries, decks, index, 1).byDomain.Fury).toHaveLength(1);
     expect(topCards(entries, decks, index).byDomain.Fury.length).toBeLessThanOrEqual(10); // top 10 by default
   });

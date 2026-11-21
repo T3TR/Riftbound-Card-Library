@@ -121,7 +121,8 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   price** (TCGplayer and Cardmarket). Every table sorts by any column.
 - Hover a legend for its card; click it for its decklists and their summed record, the legend and its most chosen
   champion, its 10 most played cards per domain ("22/22 decks, 3 copies") and its 4 most common battlefields.
-- The 10 most played cards per domain across every decklist, with prices, in rows that scroll sideways.
+- The 10 most played cards per domain, as the share of that domain's decks (decks whose legend has the domain) that
+  run the card ("76% of decks"; hover for the counts), with prices, in rows that scroll sideways.
 
 ## Data and storage
 

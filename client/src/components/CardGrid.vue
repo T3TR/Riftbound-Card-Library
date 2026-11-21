@@ -10,6 +10,8 @@
 // `drag` event carries the card).
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import CardBadges from './CardBadges.vue';
+import { hoverPreview } from '../library/hoverPreview.js';
+import { BASE_TILE, SMALL_TILE, TINY_TILE, tileWidth } from '../library/cardZoom.js';
 import { imageSrcset, sizedImage } from '../images.js';
 import PriceLinks from './PriceLinks.vue';
 
@@ -24,16 +26,35 @@ const props = defineProps({
   addButton: { type: Boolean, default: true },
   draggable: { type: Boolean, default: false },
   legality: { type: Boolean, default: true }, // BANNED badges
+  zoom: { type: Number, default: 100 }, // tile size, % of normal (the Card Gallery's magnifier)
+  preview: { type: Boolean, default: false }, // hover a tile for a large image (the deck builder's preview)
 });
+// Tile size: the grid's minimum column width follows the zoom; tiny tiles drop their badges
+const minTile = computed(() => tileWidth(props.zoom));
+const gridStyle = computed(() => (props.zoom === 100 ? undefined : { '--tile-min': `${minTile.value}px`, '--tile-gap': `${Math.max(4, Math.round(16 * Math.min(1, props.zoom / 100)))}px` }));
+const tiny = computed(() => minTile.value < TINY_TILE);
+const small = computed(() => !tiny.value && minTile.value < SMALL_TILE); // compact badges
+const sizes = computed(() => (props.zoom === 100 ? TILE_SIZES : `(max-width: 520px) 46vw, ${Math.round(minTile.value * 1.25)}px`));
+// The hover preview belongs to the hovered tile: hidden when it goes away
+const at = (e) => ({ x: e.clientX, y: e.clientY });
+let hovered = null;
+function enter(card, e) {
+  if (!props.preview) return;
+  hovered = e.currentTarget;
+  hoverPreview.enter(card, at(e), hovered);
+}
+onBeforeUnmount(() => hovered && hoverPreview.leaveIf(hovered));
 const count = (card) => (props.countOf ? props.countOf(card) : card._n.groupSize ?? 0);
 const countLabel = (card) => (props.countTitle ? props.countTitle(card) : `${card._n.groupSize} printings`);
 
 // Incremental rendering: the first tiles render at once and the rest follow in
 // chunks over the next frames, so showing ~1,100 tiles (e.g. clearing a filter)
 // paints immediately instead of blocking for a quarter of a second.
+// Smaller tiles fit more on a screen: the first chunk grows with the zoom (up to 600)
 const FIRST_CHUNK = 84; // a few screens of tiles
 const CHUNK = 220;
-const limit = ref(FIRST_CHUNK);
+const firstChunk = () => Math.min(600, Math.round(FIRST_CHUNK * (BASE_TILE / Math.min(BASE_TILE, tileWidth(props.zoom))) ** 2));
+const limit = ref(firstChunk());
 const shown = computed(() => (limit.value >= props.cards.length ? props.cards : props.cards.slice(0, limit.value)));
 let frame = 0;
 function grow() {
@@ -45,12 +66,19 @@ function grow() {
   });
 }
 watch(
+  () => props.zoom,
+  () => {
+    limit.value = Math.max(limit.value, firstChunk());
+    grow();
+  },
+);
+watch(
   () => props.cards,
   (cards, previous) => {
     // Keep at least as many tiles as were already on screen: a shorter list renders
     // in one go, and only a list that grows is filled in chunk by chunk.
     const onScreen = previous ? Math.min(previous.length, limit.value) : 0;
-    limit.value = Math.max(FIRST_CHUNK, onScreen);
+    limit.value = Math.max(firstChunk(), onScreen);
     grow();
   },
   { immediate: true },
@@ -61,7 +89,7 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
 </script>
 
 <template>
-  <ul class="card-grid">
+  <ul :class="['card-grid', { tiny, small }]" :style="gridStyle">
     <li
       v-for="card in shown"
       :key="card._key ?? card.id"
@@ -70,13 +98,19 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
       @dragstart="draggable && $emit('drag', { card, event: $event })"
       @dragend="draggable && $emit('dragend')"
     >
-      <div class="card-face">
+      <div
+        class="card-face"
+        @mouseenter="enter(card, $event)"
+        @mousemove="preview && hoverPreview.move(at($event))"
+        @mouseleave="preview && hoverPreview.leave()"
+        @dragstart="preview && hoverPreview.leave()"
+      >
       <button type="button" class="card-tile" :aria-label="card._foil ? `${card.name} (foil)` : card.name" @click="$emit('select', card)">
         <span class="card-img-wrap">
           <img
             :src="sizedImage(card.media?.image_url, 360)"
             :srcset="imageSrcset(card.media?.image_url, TILE_WIDTHS) || undefined"
-            :sizes="TILE_SIZES"
+            :sizes="sizes"
             :alt="card.name"
             :class="['card-img', card.orientation]"
             loading="lazy"
@@ -85,11 +119,11 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
             height="1039"
             :draggable="draggable ? 'false' : undefined"
           />
-          <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" :legality="legality" />
+          <CardBadges v-if="!tiny" :card="card" :count="count(card)" :count-title="countLabel(card)" :legality="legality" />
         </span>
       </button>
       <!-- Outside the button: links to buy, and the tile's own controls (e.g. the collection's + − ×) -->
-      <PriceLinks v-if="card.price" :card="card" />
+      <PriceLinks v-if="card.price && !tiny" :card="card" />
       <slot name="overlay" :card="card" />
       </div>
       <span v-if="$slots.actions" class="card-actions"><slot name="actions" :card="card" /></span>
