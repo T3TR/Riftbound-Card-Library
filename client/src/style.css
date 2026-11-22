@@ -3802,3 +3802,28 @@ a.price-label:focus-visible {
     transform: translate3d(8%, 8%, 0);
   }
 }
+
+/* Collection Min price: TCGplayer above Cardmarket, one checked */
+.price-market {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.price-market-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  line-height: 1;
+}
+.price-market-option input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.price-market-option img {
+  border-radius: 3px;
+}

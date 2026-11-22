@@ -304,6 +304,7 @@ export function validateCollection(input) {
   const prefs = {
     showcaseCount: count,
     showcaseMarket: p.showcaseMarket === 'eur' ? 'eur' : 'usd',
+    priceMarket: p.priceMarket === 'eur' ? 'eur' : 'usd', // the collection's Min price filter and price sort
     showcaseDomains: {
       values: Array.isArray(d.values) ? [...new Set(d.values.filter((v) => DOMAINS.includes(v)))] : [],
       mode: d.mode === 'exact' ? 'exact' : 'includes',

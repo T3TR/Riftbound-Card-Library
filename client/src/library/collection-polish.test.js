@@ -6,7 +6,7 @@ import { renderToString } from 'vue/server-renderer';
 import { describe, expect, it } from 'vitest';
 import CardBadges from '../components/CardBadges.vue';
 import { BADGE_ORDER, badgeCodes } from '../filters/printings.js';
-import { addTiles, addToCollection, entryKey, mergeDuplicates, qtyOf, removeEntry, setQuantity, withDefaults } from './collection.js';
+import { addTiles, addToCollection, collectionOptions, defaultPrefs, entryKey, filterCollection, mergeDuplicates, sortCollection, qtyOf, removeEntry, setQuantity, withDefaults } from './collection.js';
 
 const src = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const at = '2026-01-01T00:00:00.000Z';
@@ -132,5 +132,35 @@ describe('the foil shimmer', () => {
     expect(src('components/CardGrid.vue')).toMatch(/\{ 'foil-shimmer': card\._foil \}/);
     expect(src('components/DeckTile.vue')).toMatch(/\{ 'foil-shimmer': foil \}/);
     expect(src('views/CollectionView.vue')).toMatch(/:foil="petFoil\(p\.id\)"/);
+  });
+});
+
+describe('Min price by market', () => {
+  const cards = new Map([
+    ['a', { id: 'a', name: 'A', _n: { name: 'a' }, price: { usd: 10, eur: 2 } }],
+    ['b', { id: 'b', name: 'B', _n: { name: 'b' }, price: { usd: 3, eur: 6.5 } }],
+  ]);
+  const c = { entries: [{ id: 'a', qty: 1, addedAt: at }, { id: 'b', qty: 1, addedAt: later }], pets: [], prefs: {} };
+  const f = (n) => ({ query: '', price: { op: 'gte', n }, quantity: { op: 'gte', n: null } });
+  it('the minimum applies to the chosen market (TCGplayer by default), in whole units', () => {
+    expect(filterCollection(c, cards, f(5)).map((i) => i.card.id)).toEqual(['a']);
+    expect(filterCollection(c, cards, f(5), 'eur').map((i) => i.card.id)).toEqual(['b']);
+    expect(filterCollection(c, cards, f(6), 'eur').map((i) => i.card.id)).toEqual(['b']); // €6.50 counts as 6
+  });
+  it('the price sort and the counter range follow the same market', () => {
+    const items = filterCollection(c, cards, f(null));
+    expect(sortCollection(items, 'price', 'desc').map((i) => i.card.id)).toEqual(['a', 'b']);
+    expect(sortCollection(items, 'price', 'desc', 'eur').map((i) => i.card.id)).toEqual(['b', 'a']);
+    expect(collectionOptions(c, cards, { cards: [], indexes: {}, sets: [], setOrder: new Map() }, 'eur').price.max).toBe(7);
+    expect(defaultPrefs().priceMarket).toBe('usd');
+  });
+  it('two stacked checkboxes, TCGplayer on top, one checked; the choice is kept in the prefs', () => {
+    const view = src('views/CollectionView.vue');
+    const tcg = view.indexOf('title="TCGplayer market price"');
+    const cm = view.indexOf('title="Cardmarket low price"');
+    expect(tcg).toBeGreaterThan(0);
+    expect(cm).toBeGreaterThan(tcg);
+    expect(view).toMatch(/prefs: \{ \.\.\.col\.value\.prefs, priceMarket: m \}/);
+    expect(view).toMatch(/Min price \(\{\{ priceMarket === 'eur' \? '€' : '\$' \}\}\)/);
   });
 });

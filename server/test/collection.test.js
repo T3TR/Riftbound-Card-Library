@@ -13,16 +13,16 @@ test('validateCollection: entries with quantities, pets from the collection, pre
   assert.deepEqual(validateCollection({}), {
     entries: [],
     pets: [],
-    prefs: { showcaseCount: 10, showcaseMarket: 'usd', showcaseDomains: { values: [], mode: 'includes' } },
+    prefs: { showcaseCount: 10, showcaseMarket: 'usd', priceMarket: 'usd', showcaseDomains: { values: [], mode: 'includes' } },
   });
   const c = validateCollection({
     entries: [{ id: 'ogn-001-298', qty: 250, addedAt: at, extra: 1 }, { id: 'ogn-301*-298', qty: 1, addedAt: at }],
     pets: ['ogn-301*-298', 'not-owned', 'ogn-301*-298'],
-    prefs: { showcaseCount: 99, showcaseMarket: 'eur', showcaseDomains: { values: ['Fury', 'Nope'], mode: 'exact' } },
+    prefs: { showcaseCount: 99, showcaseMarket: 'eur', priceMarket: 'eur', showcaseDomains: { values: ['Fury', 'Nope'], mode: 'exact' } },
   });
   assert.deepEqual(c.entries[0], { id: 'ogn-001-298', qty: 250, addedAt: at });
   assert.deepEqual(c.pets, ['ogn-301*-298']);
-  assert.deepEqual(c.prefs, { showcaseCount: 50, showcaseMarket: 'eur', showcaseDomains: { values: ['Fury'], mode: 'exact' } });
+  assert.deepEqual(c.prefs, { showcaseCount: 50, showcaseMarket: 'eur', priceMarket: 'eur', showcaseDomains: { values: ['Fury'], mode: 'exact' } });
   assert.throws(() => validateCollection({ entries: [{ id: 'a', qty: 0, addedAt: at }] }), /Bad quantity/);
   assert.throws(() => validateCollection({ entries: [{ id: 'a', qty: 1.5, addedAt: at }] }), /Bad quantity/);
   assert.throws(() => validateCollection({ entries: [{ id: '../x', qty: 1, addedAt: at }] }), /Bad card id/);

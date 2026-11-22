@@ -65,7 +65,10 @@ const entryBubbles = (card) => {
 const view = (card, entry) => (entry?.foil ? asFoil(card) : card);
 
 const totals = computed(() => collectionTotals(col.value, lookup.value));
-const opts = computed(() => collectionOptions(col.value, lookup.value, cardStore.ctx.value));
+// The Min price filter and the price sort use one market, kept with the collection's prefs
+const priceMarket = computed(() => (col.value.prefs?.priceMarket === 'eur' ? 'eur' : 'usd'));
+const setPriceMarket = (m) => m !== priceMarket.value && update({ ...col.value, prefs: { ...col.value.prefs, priceMarket: m } });
+const opts = computed(() => collectionOptions(col.value, lookup.value, cardStore.ctx.value, priceMarket.value));
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const status = computed(() => ({ saving: 'Saving…', saved: 'Saved', error: collectionStore.state.error ?? 'Not saved', loading: 'Loading…' })[collectionStore.state.status] ?? '');
 
@@ -146,7 +149,7 @@ function clearFilters() {
   Object.assign(filters, defaultFilters());
 }
 
-const items = computed(() => sortCollection(filterCollection(col.value, lookup.value, filters), sort.value, dir.value));
+const items = computed(() => sortCollection(filterCollection(col.value, lookup.value, filters, priceMarket.value), sort.value, dir.value, priceMarket.value));
 const gridCards = computed(() => items.value.map((i) => view(i.card, i.entry)));
 // "12 cards (8 printings)" for what the filters show
 const shownCount = computed(() => ({ cards: items.value.reduce((n, i) => n + i.entry.qty, 0), printings: items.value.length }));
@@ -329,8 +332,19 @@ const selected = ref(null);
         <template v-if="mode === 'search'">
           <IconToggleControl class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
           <div class="collection-filter">
-            <label class="filter-label" for="stat-cprice">Min price ($)</label>
+            <label class="filter-label" for="stat-cprice">Min price ({{ priceMarket === 'eur' ? '€' : '$' }})</label>
             <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" :show-ops="false" @update="filters.price = $event" />
+            <!-- Which market's price: one of the two, like a radio pair -->
+            <span class="price-market" role="radiogroup" aria-label="Price market">
+              <label class="price-market-option" title="TCGplayer market price">
+                <input type="checkbox" role="radio" :checked="priceMarket === 'usd'" :aria-checked="priceMarket === 'usd'" @change="setPriceMarket('usd'); $event.target.checked = true" />
+                <img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />
+              </label>
+              <label class="price-market-option" title="Cardmarket low price">
+                <input type="checkbox" role="radio" :checked="priceMarket === 'eur'" :aria-checked="priceMarket === 'eur'" @change="setPriceMarket('eur'); $event.target.checked = true" />
+                <img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />
+              </label>
+            </span>
           </div>
           <div class="collection-filter">
             <label class="filter-label" for="stat-cqty">Min qty</label>

@@ -76,7 +76,7 @@ describe('collection entries', () => {
     expect(withDefaults({ entries: [{ id: 'a', qty: 1, addedAt: 'x' }] })).toEqual({
       entries: [{ id: 'a', qty: 1, addedAt: 'x' }],
       pets: [],
-      prefs: { showcaseCount: 10, showcaseDomains: { values: [], mode: 'includes' }, showcaseMarket: 'usd' },
+      prefs: { showcaseCount: 10, showcaseDomains: { values: [], mode: 'includes' }, showcaseMarket: 'usd', priceMarket: 'usd' },
     });
   });
 });
