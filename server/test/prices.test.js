@@ -69,19 +69,19 @@ test('rows keep every price field; shown prices: TCGplayer market (Normal), Card
   assert.equal(row.updatedAt, '2026-11-07T15:14:05.101094+00:00');
   assert.deepEqual(row.tcg[1], { finish: 'Foil', market: 0.15, low: 0.01, mid: 0.22, high: 4.99 });
   assert.deepEqual(row.cm[0], { finish: 'normal', low: 0.02, trend: 0.04, avg: 0.04, avg1: 0.02, avg7: 0.05, avg30: 0.04 });
-  assert.deepEqual(rowPrices(row), { usd: 0.03, usdFinish: 'Normal', eur: 0.02, eurFinish: 'normal' });
+  assert.deepEqual(rowPrices(row), { usd: 0.03, usdFinish: 'Normal', eur: 0.02, eurFinish: 'normal', usdFoil: 0.15, eurFoil: 0.02 });
 });
 
 test('prices fall back to the foil finish, and handle missing markets and products', () => {
-  assert.deepEqual(rowPrices(normalizeResult(signature)), { usd: 92.5, usdFinish: 'Foil', eur: 70, eurFinish: 'foil' });
+  assert.deepEqual(rowPrices(normalizeResult(signature)), { usd: 92.5, usdFinish: 'Foil', eur: 70, eurFinish: 'foil', usdFoil: 92.5, eurFoil: 70 });
 
   const cm = normalizeResult(cmOnly);
-  assert.deepEqual(rowPrices(cm), { usd: null, usdFinish: null, eur: 30, eurFinish: 'normal' });
+  assert.deepEqual(rowPrices(cm), { usd: null, usdFinish: null, eur: 30, eurFinish: 'normal', usdFoil: null, eurFoil: null });
   assert.equal(cm.tcgplayerUrl, null);
   assert.equal(cm.cardmarketUrl, null);
 
   // Rows cached before raw fields were kept still show their stored price.
-  assert.deepEqual(rowPrices({ usd: 1, usdFinish: 'Normal', eur: 2, eurFinish: 'normal' }), { usd: 1, usdFinish: 'Normal', eur: 2, eurFinish: 'normal' });
+  assert.deepEqual(rowPrices({ usd: 1, usdFinish: 'Normal', eur: 2, eurFinish: 'normal' }), { usd: 1, usdFinish: 'Normal', eur: 2, eurFinish: 'normal', usdFoil: null, eurFoil: null });
 
   assert.equal(normalizeResult(result({ name: 'Booster Box', number: 'BOX', productType: 'sealed' })), null);
   assert.equal(normalizeResult({ card_info: { name: 'No number' } }), null);
@@ -328,4 +328,12 @@ test('searches cached in the old format (no raw price fields) are fetched again 
   } finally {
     done();
   }
+});
+
+test('foil prices: the foil finish is passed on as usdFoil / eurFoil', async () => {
+  const { rowPrices } = await import('../src/sources/prices.js');
+  const row = { tcg: [{ finish: 'Normal', market: 0.07 }, { finish: 'Foil', market: 0.2 }], cm: [{ finish: 'normal', low: 0.02 }, { finish: 'foil', low: 0.1 }] };
+  assert.deepEqual(rowPrices(row), { usd: 0.07, usdFinish: 'Normal', eur: 0.02, eurFinish: 'normal', usdFoil: 0.2, eurFoil: 0.1 });
+  const foilOnly = { tcg: [{ finish: 'Foil', market: 8.92 }], cm: [] };
+  assert.deepEqual(rowPrices(foilOnly), { usd: 8.92, usdFinish: 'Foil', eur: null, eurFinish: null, usdFoil: 8.92, eurFoil: null });
 });

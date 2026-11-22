@@ -1,8 +1,10 @@
 <script setup>
-// Name-only card search for the Library: one tile per card, in pages. Click a tile
-// to add it (Shift+click: `alt` add, e.g. to the sideboard), drag it onto a slot, or
-// use the tile buttons. Dropping a Library card back here removes it (`remove`).
-import { computed, ref, watch } from 'vue';
+// Name-only card search for decks and card groups: one tile per card, every result (drawn a
+// batch per frame, so long lists don't block). Drag a tile onto a slot, or use its buttons.
+// A click adds the card (Shift+click or the `altLabel` button: `alt`, e.g. the sideboard); "i"
+// opens the details unless `details` is off (the deck builder). Dropping a deck or group card
+// here removes it. A drag never counts as a click.
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { searchDeckCards } from '../library/deck.js';
 import { dragging, endDrag, startDrag } from '../library/drag.js';
 import DeckTile from './DeckTile.vue';
@@ -13,15 +15,35 @@ const props = defineProps({
   hint: { type: String, default: '' },
   altLabel: { type: String, default: '' }, // e.g. "SB": a second add button
   message: { type: String, default: '' },
+  details: { type: Boolean, default: true }, // the "i" details button
 });
 const emit = defineEmits(['add', 'alt', 'details', 'remove']);
 
 const query = ref('');
-const PAGE = 60;
-const shown = ref(PAGE);
-watch([query, () => props.limitTo], () => (shown.value = PAGE));
 const results = computed(() => searchDeckCards(props.cards, query.value, props.limitTo));
+// Every result, drawn BATCH tiles per frame
+const BATCH = 80;
+const shown = ref(BATCH);
+let frame = 0;
+function grow() {
+  cancelAnimationFrame(frame);
+  if (shown.value >= results.value.length) return;
+  frame = requestAnimationFrame(() => {
+    shown.value += BATCH;
+    grow();
+  });
+}
+watch(
+  results,
+  () => {
+    shown.value = BATCH;
+    grow();
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => cancelAnimationFrame(frame));
 const visible = computed(() => results.value.slice(0, shown.value));
+const onTile = (e, c) => emit(e.shiftKey && props.altLabel ? 'alt' : 'add', c);
 
 // A card dragged out of a deck or group and dropped here is removed.
 const dropping = ref(false);
@@ -49,7 +71,7 @@ function onDrop(e) {
     @drop="onDrop"
   >
     <input v-model="query" type="search" class="search" placeholder="Search card names…" aria-label="Search card names" />
-    <p class="deck-hint">{{ hint }}</p>
+    <p v-if="hint" class="deck-hint">{{ hint }}</p>
     <p v-if="message" class="deck-message" role="alert">{{ message }}</p>
     <div class="deck-results">
       <DeckTile
@@ -62,16 +84,13 @@ function onDrop(e) {
         draggable="true"
         @dragstart="startDrag($event, { id: c.id, from: 'search' })"
         @dragend="endDrag"
-        @open="(e) => emit(e.shiftKey && altLabel ? 'alt' : 'add', c)"
+        @open="(e) => onTile(e, c)"
       >
         <button v-if="altLabel" type="button" class="tile-action" :title="`${altLabel}: ${c.name}`" @click="emit('alt', c)">{{ altLabel }}</button>
-        <button type="button" class="tile-action" :title="`${c.name}: details`" @click="emit('details', c)">i</button>
+        <button v-if="details" type="button" class="tile-action" :title="`${c.name}: details`" @click="emit('details', c)">i</button>
       </DeckTile>
     </div>
     <p v-if="!results.length" class="status">No cards match.</p>
-    <button v-else-if="results.length > shown" type="button" class="deck-button more" @click="shown += PAGE">
-      Show more ({{ results.length - shown }})
-    </button>
     <p v-if="dropping" class="drop-remove-note">Drop to remove</p>
   </aside>
 </template>

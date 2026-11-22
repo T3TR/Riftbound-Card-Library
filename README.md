@@ -42,6 +42,7 @@ Run these from the project root.
 | `npm start` | Starts the API only, and serves the built app from `client/dist` too (run `npm run build` first). |
 | `npm test` | Runs every test: server (node:test) and app (Vitest). |
 | `npm run sync` | Re-downloads every card from Riot's gallery and rebuilds `data/` (cards, sets, filter lists), applying the ban list and card corrections. The app's **Sync now** button does the same. |
+| `npm run tournaments:resync` | Fetches every tournament again from the start (normal refreshes only fetch from the newest cached tournament on). Takes several minutes; rarely needed. |
 | `npm run audit:domains` | Read-only check that every card's domain matches its printed card (the name banner's colour) and, for older sets, Riftcodex. Lists disagreements. Run it after a sync that brings a new set. Options: `--set RAD`, `--no-riftcodex`, `--cards file.json`. |
 | `npm run glyphs:refresh` | Re-downloads the card-text icons from Riot's CDN and updates `shared/glyphs.json`. |
 | `npm run preview -w client` | Serves the built app on its own, to look at a production build. |
@@ -50,11 +51,12 @@ Run these from the project root.
 
 A side nav sits on the left edge: hover (or focus) the strip to open it. Clicking any card anywhere opens its
 details: the image, type, domains, stats, text, legality, every printing, prices with links to TCGplayer and
-Cardmarket, and **"— N owned"**, how many you have across all printings.
+Cardmarket, and **"— N owned"**, how many you have across all printings. The price badges on card tiles are links
+too: they open the card on TCGplayer or Cardmarket in a new tab.
 
 ### Card Gallery
 
-- Every card, one tile per card (×N printings), with price badges. Optionally add alternate art, overnumbered and
+- Titled **Card Gallery** in the filter bar. Every card, one tile per card (×N printings), with price badges. Optionally add alternate art, overnumbered and
   signature printings as their own tiles.
 - Search names, or names and text. Words can appear anywhere; text in **"double quotes"** must appear exactly, e.g.
   `stun "a unit"`.
@@ -64,13 +66,16 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 
 ### Decks
 
-- Each deck has a legend, a champion, 3 battlefields, 12 runes, a 39-card main deck and a 10-card sideboard. There's
-  an energy curve by domain, and price totals.
-- Add cards by search (name, limited to the legend's domains), click or drag and drop. Rules are checked as you go:
-  copies, domains, the champion matching the legend, signature cards, bans.
-- Hover a card for a larger image. **+ Add combo** inserts a saved combo. The side list shows the deck as text, with
-  its price and how much you own ("21 / 56 owned").
-- Copy list, rename and delete are in the ☰ menu. Changes save automatically.
+- The top row: the deck's name, its ☰ menu (copy list, rename, delete), how much you own ("20 / 56 owned") and
+  Saved, with **+ Add combo** at the right. Changes save automatically, and the side nav lists decks newest saved
+  first.
+- The legend and champion (large) with the 12 runes stacked beside them, exactly as tall; then the energy curve by cost and domain
+  with the deck's **power costs** (e.g. 8 Calm, 5 Chaos, 3 Calm / Chaos for two-domain cards); then the 3
+  battlefields, the 39-card main deck and the 10-card sideboard.
+- The card search (by name, limited to the legend's domains) shows every match: click a card to add it,
+  **Sideboard** to add it to the sideboard, or drag it onto a slot. Hover any card for a larger image.
+- Rules are checked as you go (copies, domains, champion and legend, signature cards, bans). The side list shows the
+  deck as text with its price.
 
 ### Card Groups (Combos, Synergies)
 
@@ -84,9 +89,14 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
 - Totals: cards, printings, and value on TCGplayer and Cardmarket.
 - **Showcase** of your most valuable printings (choose domains, how many, which market), and **Pet cards**, your
   favourites, which you drag in and reorder.
-- Search your collection, or **Add** any printing by name. Filter by domain, minimum price, minimum quantity, set and
+- Search your collection, or **Add** any printing by name: click a card to add a copy (tick **Foil** to add foil
+  copies; the Card Gallery's + menu has a Foil option too).
+- Foil copies are their own tiles, with a rainbow **FOIL** badge and the foil price (or the normal price marked "~"
+  when the shop has no foil price). Rare, Epic, Showcase and Promo cards (and signature and overnumbered printings)
+  only exist as foil, so they're always added as foil. Legality doesn't matter here, so there are no BANNED badges. Filter by domain, minimum price, minimum quantity, set and
   printing. Sort by date added, name, price or quantity.
-- − / + change quantities; × removes a card. Decks never add to the collection.
+- Hover a card: **+** (left) and **−** (right) change the quantity, the red bin (top right) removes every copy after
+  asking. Decks never add to the collection.
 
 ### Tournaments
 
@@ -94,17 +104,25 @@ Cardmarket, and **"— N owned"**, how many you have across all printings.
   and players.
 - Search by legend, place or name. Time: **1 month** (default), **6 months**, **All time**. By default only events
   with published decklists show; **Show no decklist** shows the rest.
-- Click a row for its top 8 (placing, player, legend, score). Click a legend for the decklist, laid out like a deck,
-  with **Copy list** and **Add to decks** (named like "Riven, The Exile 9-0-2").
-- **Refresh** fetches new results. The server also refreshes on its own.
+- Click a row for its top 8 (placing, player, legend, score), then **Show top 32** and **Show all** for the rest of
+  the field. Placings are coloured by tier: 1st diamond, 2nd-8th gold, 9th-16th silver, 17th-32nd bronze. Click a
+  legend for the decklist, laid out like a deck, with **Copy list** and **Add to decks** (named like "Riven, The Exile
+  9-0-2").
+- **Refresh** fetches new results, from the newest cached tournament onward (one search, usually). The server also
+  refreshes on its own. TopDeck only gives a player's legend with a published decklist, so places without one show
+  no legend.
 
 ### Meta Breakdown
 
-- The top 8s in 1 month, 6 months or all time: how many tournaments and decklists the numbers cover.
-- A bar chart of how often each domain appears among the top-8 legends.
-- Legends by top-8 places, with wins, share and **average deck cost**. Click a legend for its 10 most played cards per
-  domain ("90% of decks ×3") and its 4 most common battlefields.
-- The 10 most played cards per domain across all those decks, with prices, in rows that scroll sideways.
+- 1 month, 6 months or all time: how many tournaments and decklists the numbers cover (and how many in the top 8).
+- **Legends in the top 8** (top-8 places and wins) beside a bar chart of their domains.
+- **All legends**: one row per legend from every published decklist, top 8 or not: **win rate** (match wins over
+  all matches, draws included), **tournament wins**, **meta share** (its share of the decklists) and **average deck
+  price** (TCGplayer and Cardmarket). Every table sorts by any column.
+- Hover a legend for its card; click it for its decklists and their summed record, the legend and its most chosen
+  champion, its 10 most played cards per domain ("22/22 decks, 3 copies") and its 4 most common battlefields.
+- The 10 most played cards per domain, as the share of that domain's decks (decks whose legend has the domain) that
+  run the card ("76% of decks"; hover for the counts), with prices, in rows that scroll sideways.
 
 ## Data and storage
 
@@ -114,7 +132,7 @@ Everything the app keeps lives in `data/`, which git ignores:
 | --- | --- |
 | `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. |
 | `prices.json` | Cached prices from PokéWallet. |
-| `tournaments.json` | Cached TopDeck results: each tournament's top 8 and their decklists. |
+| `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
 | `collection.json` | Your collection, pet cards and showcase settings. |
 

@@ -8,8 +8,10 @@
 // the page never calls TopDeck.
 //   - The first run walks back through every 30-day window to the start of Riftbound;
 //     later runs refetch only the most recent windows and merge by tournament id.
-//   - Only the top 8 of each tournament are kept (with their decklists), plus the
-//     player count, so the cache stays small.
+//   - Every player's standing is kept (place, name, W-L-D, legend, decklist). Decklists are
+//     kept compactly ({ Section: { name: copies } }; the text list only when there's no
+//     structured one), so the cache stays small. The page list gets the top 8 of each;
+//     the rest come per tournament.
 //   - The bulk results have no end date: GET /v2/tournaments/{TID}/info is fetched once
 //     per tournament for it, alongside the searches.
 //
@@ -35,14 +37,13 @@ export const FORMAT = 'Constructed';
 export const HISTORY_START = Date.UTC(2025, 6, 1) / 1000; // before Riftbound's first events
 const DAY = 86400;
 const WINDOW_DAYS = 30;
-const RECENT_WINDOWS = 2; // refetched every run: results can be published late
-const TOP = 8;
+const TOP = 8; // the page list's standings per tournament
 const POST_GAP_MS = 12_500; // search tier: 5 a minute -> 4.8
 const GET_GAP_MS = 650; // /info tier: 100 a minute -> about 92
 const INFO_PER_RUN = 2000;
 const MAX_RETRIES = 3;
 const INFO_WORKERS = 3; // /info calls in flight at once (still paced by the tier), so a slow reply doesn't hold up the rest
-const CACHE_VERSION = 2; // bump when normalising changes: every window is fetched again (end dates are kept)
+const CACHE_VERSION = 3; // bump when normalising changes: every window is fetched again (end dates are kept)
 
 export const getTopdeckKey = () => process.env.TOPDECK_API_KEY?.trim() || null;
 
@@ -52,8 +53,35 @@ export const getTopdeckKey = () => process.env.TOPDECK_API_KEY?.trim() || null;
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** One standing as we keep it (top 8 only). */
+/**
+ * A deckObj kept compactly: { Section: { "Card Name": copies } } (TopDeck's card ids dropped),
+ * plus metadata.importedFrom when there is one. null when it has no cards.
+ */
+export function compactDeck(deckObj) {
+  if (!deckObj || typeof deckObj !== 'object') return null;
+  const out = {};
+  for (const [section, list] of Object.entries(deckObj)) {
+    if (section === 'metadata') {
+      if (list?.importedFrom) out.metadata = { importedFrom: list.importedFrom };
+      continue;
+    }
+    if (!list || typeof list !== 'object') continue;
+    const cards = {};
+    for (const [name, v] of Object.entries(list)) {
+      const n = typeof v === 'number' ? v : Number(v?.count ?? 1);
+      if (n > 0) cards[name] = n;
+    }
+    if (Object.keys(cards).length) out[section] = cards;
+  }
+  return Object.keys(out).some((k) => k !== 'metadata') ? out : null;
+}
+
+/** A tournament's standings, every player, in placing order (`top` in caches before version 3). */
+export const standingsOf = (t) => t?.standings ?? t?.top ?? [];
+
+/** One standing as we keep it: the text decklist only when there's no structured one. */
 export function normalizeStanding(s, i) {
+  const deckObj = compactDeck(s.deckObj);
   return {
     standing: num(s.standing) ?? i + 1,
     name: s.name ?? 'Unknown player',
@@ -62,8 +90,8 @@ export function normalizeStanding(s, i) {
     wins: num(s.wins) ?? 0,
     losses: num(s.losses) ?? 0,
     draws: num(s.draws) ?? 0,
-    decklist: typeof s.decklist === 'string' ? s.decklist : null,
-    deckObj: s.deckObj && typeof s.deckObj === 'object' ? s.deckObj : null,
+    decklist: !deckObj && typeof s.decklist === 'string' && s.decklist.trim() ? s.decklist : null,
+    deckObj,
   };
 }
 
@@ -96,7 +124,7 @@ export function normalizeTournament(t) {
     topCut: num(t.topCut) ?? 0,
     swissRounds: num(t.swissNum) ?? null,
     players: standings.length,
-    top: standings.slice(0, TOP).map(normalizeStanding),
+    standings: standings.map(normalizeStanding),
   };
 }
 
@@ -120,15 +148,57 @@ export function windows(nowSec) {
   return out;
 }
 
-/** The list the page gets: no decklists (fetched per tournament), newest first. */
+const OVERLAP_DAYS = 3; // re-search a little before the newest cached start: results can be posted late
+
+/**
+ * The searches a refresh makes ([start, end] windows, unix seconds):
+ * - the first sync (or `full`): every 30-day window since Riftbound began that isn't fetched yet
+ *   (all of them with `full`), so an interrupted first sync resumes;
+ * - after that: only from the newest cached tournament's start (less OVERLAP_DAYS) up to now, in
+ *   30-day chunks; usually one search. Cached tournaments never change their past.
+ */
+export function dueWindows(cache, nowSec, { full = false } = {}) {
+  const all = windows(nowSec);
+  if (full) return all;
+  const missing = all.filter(([s]) => !cache.windows?.[s]);
+  const starts = Object.values(cache.tournaments ?? {}).map((t) => t.startDate).filter((s) => typeof s === 'number');
+  if (!starts.length) return all; // nothing cached: the first sync
+  const historyDone = missing.every(([s]) => s + WINDOW_DAYS * DAY > nowSec - WINDOW_DAYS * DAY); // only the newest window(s) left
+  const from = Math.max(HISTORY_START, Math.min(Math.max(...starts), nowSec) - OVERLAP_DAYS * DAY);
+  const recent = [];
+  for (let start = from; start < nowSec; start += WINDOW_DAYS * DAY) recent.push([start, Math.min(start + WINDOW_DAYS * DAY, nowSec)]);
+  return historyDone ? recent : [...missing.filter(([s]) => s < from), ...recent];
+}
+
+const withoutDeck = ({ decklist, deckObj, ...s }) => ({ ...s, hasDeck: Boolean(decklist || deckObj) });
+
+/** The list the page gets: each tournament's top 8, no decklists (fetched per tournament), newest first. */
 export function listRows(cache) {
   return Object.values(cache.tournaments ?? {})
-    .map(({ top, ...t }) => ({ ...t, top: top.map(({ decklist, deckObj, ...s }) => ({ ...s, hasDeck: Boolean(decklist || deckObj) })) }))
+    .map(({ top, standings, ...t }) => ({ ...t, top: standingsOf({ top, standings }).slice(0, TOP).map(withoutDeck) }))
     .sort((a, b) => (b.endDate ?? b.startDate ?? 0) - (a.endDate ?? a.startDate ?? 0));
 }
 
 const PLAYED = /^(champion|main|mainboard|main deck|deck|cards?)$/i; // what counts as "played" for the meta breakdown
 const BATTLEFIELDS = /^battlefields?$/i;
+
+/** A deck's legend's name from its list (deckObj's Legend section, else the text list), or null. */
+export function legendOf({ deckObj, decklist } = {}) {
+  const key = deckObj && typeof deckObj === 'object' ? Object.keys(deckObj).find((k) => /^legends?$/i.test(k)) : null;
+  if (key && deckObj[key] && typeof deckObj[key] === 'object') return Object.keys(deckObj[key])[0]?.trim() || null;
+  if (typeof decklist !== 'string') return null;
+  const m = decklist.replace(/\\'/g, "'").match(/~~\s*Legends?\s*~~(?:\r?\n|\\n)+\s*(?:\d+\s*x?\s+)?([^\r\n\\]+)/i);
+  return m ? m[1].trim() : null;
+}
+
+/** A deck's chosen champion's name, from deckObj, else the text list (null if none). */
+export function championOf({ deckObj, decklist } = {}) {
+  const key = deckObj && typeof deckObj === 'object' ? Object.keys(deckObj).find((k) => /^champion$/i.test(k)) : null;
+  if (key && deckObj[key] && typeof deckObj[key] === 'object') return Object.keys(deckObj[key])[0]?.trim() || null;
+  if (typeof decklist !== 'string') return null;
+  const m = decklist.replace(/\\'/g, "'").match(/~~\s*Champion\s*~~(?:\r?\n|\\n)+\s*(?:\d+\s*x?\s+)?([^\r\n\\]+)/i);
+  return m ? m[1].trim() : null;
+}
 
 /** A deck's battlefield names, from deckObj, else the text list. */
 export function battlefieldsOf({ deckObj, decklist } = {}) {
@@ -207,28 +277,47 @@ export function allCards({ deckObj, decklist } = {}) {
 }
 
 /**
- * Every published top-8 deck (top cut, if smaller) for the meta breakdown, compact:
- * [{ tid, standing, leader, cards: { name: copies }, battlefields: [names], all: { name: copies } }]
- * (`cards`: champion and main deck; `all`: every section, for the deck's price).
+ * Every published deck, top 8 or not, for the meta breakdown, compact (its legend is TopDeck's,
+ * else the one in the list; decks with neither are left out):
+ * [{ tid, standing, leader, top8, wins, losses, draws, champion, cards: { name: copies },
+ *    battlefields: [names], all: { name: copies } }]
+ * (`top8`: in the top 8, or the top cut if smaller; `cards`: champion and main deck;
+ * `all`: every section, for the deck's price).
  */
 export function metaDecks(cache) {
   const out = [];
   for (const t of Object.values(cache.tournaments ?? {})) {
     const cut = t.topCut > 0 ? Math.min(t.topCut, TOP) : TOP;
-    for (const s of t.top.slice(0, cut)) {
-      if (!s.leader || !(s.deckObj || s.decklist)) continue;
+    for (const s of standingsOf(t)) {
+      if (!(s.deckObj || s.decklist)) continue;
+      const leader = s.leader ?? legendOf(s);
       const cards = playedCards(s);
-      if (Object.keys(cards).length) out.push({ tid: t.tid, standing: s.standing, leader: s.leader, cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+      if (!leader || !Object.keys(cards).length) continue;
+      out.push({ tid: t.tid, standing: s.standing, leader, top8: s.standing <= cut, wins: s.wins, losses: s.losses, draws: s.draws, champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
     }
   }
   return out;
 }
 
-/** The top 8's decklists for one tournament. */
+/** One tournament's full standings, no decklists: { tid, name, players, standings: [...with hasDeck] }. */
+export function standingRows(cache, tid) {
+  const t = cache.tournaments?.[tid];
+  if (!t) return null;
+  const standings = standingsOf(t);
+  return { tid, name: t.name, players: t.players ?? standings.length, standings: standings.map(withoutDeck) };
+}
+
+/** One tournament's published decklists, every player who has one. */
 export function deckRows(cache, tid) {
   const t = cache.tournaments?.[tid];
   if (!t) return null;
-  return { tid, name: t.name, top: t.top.map(({ standing, name, leader, decklist, deckObj }) => ({ standing, name, leader, decklist, deckObj })) };
+  return {
+    tid,
+    name: t.name,
+    top: standingsOf(t)
+      .filter((s) => s.decklist || s.deckObj)
+      .map(({ standing, name, leader, decklist, deckObj }) => ({ standing, name, leader, decklist, deckObj })),
+  };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -270,6 +359,7 @@ export async function refreshTournaments({
   postGapMs = POST_GAP_MS,
   getGapMs = GET_GAP_MS,
   infoPerRun = INFO_PER_RUN,
+  full = false, // every window since Riftbound began (npm run tournaments:resync), not just the newest
 } = {}) {
   if (!key) return { status: 'disabled', requests: 0, added: 0 };
   const cache = await loadTournaments(file);
@@ -333,9 +423,7 @@ export async function refreshTournaments({
   const saveSoon = () => (saving = saving.then(() => save(cache, file)));
 
   const nowSec = Math.floor(now() / 1000);
-  const all = windows(nowSec);
-  const recent = new Set(all.slice(-RECENT_WINDOWS).map(([s]) => String(s)));
-  const due = all.filter(([s]) => !cache.windows[s] || recent.has(String(s)));
+  const due = dueWindows(cache, nowSec, { full });
 
   // End dates (and locations) from /info: what's missing now, then what the searches find
   const queue = Object.values(cache.tournaments).filter((t) => !t.infoFetched).map((t) => t.tid);

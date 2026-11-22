@@ -311,8 +311,8 @@ input {
 /* Grid */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 160px), 1fr));
+  gap: var(--tile-gap, 16px);
   margin: 0 0 32px;
   padding: 0;
   list-style: none;
@@ -1100,10 +1100,14 @@ input {
   display: flex;
   gap: 4px;
 }
+.card-face {
+  position: relative;
+}
 .price-labels {
   position: absolute;
   right: 6px;
   bottom: 6px;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -1528,14 +1532,15 @@ input {
   display: grid;
   gap: 16px;
 }
+/* Legend and champion take 3/5 of the row (about 1.5x their old size), the curve the rest */
 .deck-row-1 {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: stretch;
 }
-/* Runes take the width their tiles need; the battlefields fill the rest of the row,
-   so a full row of three battlefields is about as tall as the runes. */
+/* Runes, then the battlefields on a row of their own: a third of the width each, so they're
+   about as tall as the other cards and readable */
 .deck-row-2 {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 .deck-pair {
@@ -3033,4 +3038,651 @@ button.breakdown-legend {
   .hover-preview {
     display: none; /* touch screens: no hover */
   }
+}
+
+/* Deck builder: the header row above the search and the deck */
+.deck-head {
+  margin-bottom: 14px;
+}
+.deck-head .item-header {
+  flex: 1;
+  min-width: 0;
+}
+.deck-head .item-header .deck-status {
+  margin-left: auto; /* Saved sits at the right, just before + Add combo */
+}
+.deck-head .deck-owned {
+  margin: 0;
+  white-space: nowrap;
+}
+/* Energy curve: the title to the side of the chart, power costs below */
+.deck-curve-main {
+  display: flex;
+  flex-direction: column; /* a slim title line, then the curve from the far left */
+  flex: 1;
+  gap: 2px;
+  min-height: 0;
+}
+.deck-curve-main .deck-curve-head {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.deck-curve-main .deck-curve-head .deck-count {
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+.deck-curve-main .deck-curve-plot {
+  flex: 1;
+}
+.deck-power {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.deck-power-title {
+  white-space: nowrap;
+  font-weight: 700;
+}
+.deck-power-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deck-power-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.deck-power-list b {
+  font-variant-numeric: tabular-nums;
+}
+/* Card Gallery: the title at the start of the filter bar */
+.gallery-title {
+  margin: 0;
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+.filter-bar-row .bar-search {
+  flex: 1 1 240px;
+  max-width: 460px;
+}
+
+/* Search results: SB ×1 ×2 ×3 in one row of small buttons along the bottom */
+.deck-results .deck-tile-actions {
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 2px;
+}
+.deck-results .tile-action {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 20px;
+  padding: 0 2px;
+  font-size: 0.66rem;
+}
+
+/* Price badges are links: a hover hint */
+a.price-label {
+  text-decoration: none;
+}
+a.price-label:hover,
+a.price-label:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+.deck-tile .price-labels {
+  right: 4px;
+  bottom: 4px;
+}
+/* Foil copies: a glossy rainbow sheen behind the badge row, and a FOIL badge */
+/* FOIL: a glossy rainbow on the badge itself (the other badges stay as on any card) */
+.variant-label.foil-label {
+  background: linear-gradient(110deg, #ff5f6d, #ffc371, #f9f871, #6ee7b7, #60a5fa, #a78bfa, #f472b6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 6px rgb(255 255 255 / 0.35);
+  color: #111;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+}
+/* Collection tiles: + (left), − (right), remove all (top right), shown on hover */
+.tile-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.card-cell:hover .tile-controls,
+.card-cell:focus-within .tile-controls {
+  opacity: 1;
+}
+.tile-ctl {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.78);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tile-ctl.add {
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tile-ctl.minus {
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tile-ctl.remove {
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
+.tile-ctl:hover,
+.tile-ctl:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.tile-ctl.remove:hover,
+.tile-ctl.remove:focus-visible {
+  background: #dc2626;
+  border-color: #fff;
+}
+@media (hover: none) {
+  .tile-controls {
+    opacity: 1; /* touch screens: always shown */
+  }
+}
+.tile-confirm {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  left: 6px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #b91c1c;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.5);
+  font-size: 0.8rem;
+}
+.tile-confirm span {
+  width: 100%;
+  text-align: center;
+}
+.tile-confirm button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.tile-confirm .tile-confirm-yes {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
+.add-foil,
+.add-menu-foil {
+  margin-left: 10px;
+}
+.add-menu-foil {
+  display: flex;
+  padding: 4px 10px;
+}
+/* Deck builder: Saved right after the owned count; Add combo keeps the far right */
+.deck-head .item-header .deck-status {
+  margin-left: 0;
+}
+.deck-head .combo-insert {
+  margin-left: auto;
+}
+/* Row 1: legend | champion | runes in a column; the curve below runs the full width */
+.deck-row-1 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.5fr);
+}
+.deck-section.runes .deck-slots {
+  grid-template-columns: minmax(0, 1fr);
+}
+.deck-top > .deck-curve {
+  min-height: 170px;
+}
+
+/* Power costs on one line */
+.deck-power {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.deck-power-list {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.deck-power-sep {
+  margin-right: 4px;
+  color: var(--muted);
+}
+.deck-top > .deck-curve {
+  min-height: 150px;
+}
+/* Runes: a column whose tiles are spaced (or overlap) to match the legend's height */
+.deck-section.runes .deck-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.deck-section.runes .deck-slots > * + * {
+  margin-top: var(--rune-gap, 8px);
+}
+.deck-section.runes .deck-slots > * {
+  position: relative;
+}
+.deck-section.runes .deck-slots > *:hover {
+  z-index: 2; /* an overlapped rune comes forward under the pointer, with its − / + */
+}
+/* Collection hover buttons: icons centred in their circles */
+.tile-ctl svg {
+  display: block;
+}
+.add-foil small {
+  color: var(--muted);
+}
+
+/* Meta Breakdown: avg deck cost, both prices alike with their market's icon */
+.breakdown-table .num.cost {
+  width: 190px;
+}
+.cost-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  color: var(--text);
+  font-size: inherit;
+}
+.cost-price img {
+  border-radius: 3px;
+}
+.cost-approx {
+  cursor: help;
+}
+/* Legend popup: the legend and its champion, large */
+.legend-modal-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.legend-hero-card {
+  flex: 0 0 200px;
+  margin: 0;
+}
+.legend-hero-card figcaption {
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.legend-hero-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.legend-hero-others .deck-note {
+  width: 100%;
+  margin: 0;
+}
+.legend-hero-others .breakdown-card {
+  flex: 0 0 110px;
+}
+@media (max-width: 560px) {
+  .legend-hero-card {
+    flex-basis: calc(50% - 8px);
+  }
+}
+
+/* A legend with no deck to open: plain text */
+.t-legend.plain {
+  display: inline-block;
+  cursor: default;
+}
+.t-legend.plain:hover {
+  border-color: transparent;
+  color: var(--text);
+}
+/* Meta Breakdown legends table: sortable headers, striped rows, "$ / €" */
+.sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.sort-head:hover,
+.sort-head:focus-visible,
+.sort-head.active {
+  color: var(--text);
+}
+.sort-arrow {
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+.sort-head.active .sort-arrow {
+  color: var(--accent);
+  opacity: 1;
+}
+.breakdown-table tbody tr:nth-child(odd) {
+  background: rgb(255 255 255 / 0.035);
+}
+.breakdown-table tbody tr:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.breakdown-table .num.cost {
+  width: 210px;
+}
+.cost-sep {
+  margin-left: 8px;
+  color: var(--muted);
+}
+.cost-sep + .cost-price {
+  margin-left: 8px;
+}
+.legend-hero-card figcaption {
+  white-space: nowrap;
+}
+
+/* Legend popup title: the legend · its decklists · their record */
+.legend-modal-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.legend-modal-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+/* Card labels: "22/22 decks" over "2.9 copies" */
+.breakdown-card figcaption span {
+  display: block;
+}
+/* Meta Breakdown: the top 8's legends beside their domains */
+.breakdown-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+.breakdown-top > .breakdown-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+/* The top-8 table scrolls inside a box as tall as the domain panel beside it */
+.breakdown-scroll-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+}
+.breakdown-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.breakdown-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface, var(--bg));
+}
+.breakdown-top8 .breakdown-table .num {
+  width: 130px;
+}
+@media (max-width: 900px) {
+  .breakdown-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tournament standings: placings by tier. 1st a shimmering diamond blue, 2nd-8th gold,
+   9th-16th silver, 17th-32nd bronze (each a little smaller), then plain */
+.t-standing .t-place {
+  background-clip: text;
+  -webkit-background-clip: text;
+  justify-self: start;
+  font-variant-numeric: tabular-nums;
+}
+.t-standing.tier-diamond .t-place {
+  background-image: linear-gradient(110deg, #7fdcff 0%, #e8fbff 22%, #5ecbff 40%, #b6f0ff 58%, #8ad8ff 76%, #f2fdff 100%);
+  background-size: 220% 100%;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgb(110 210 255 / 0.55));
+  font-size: 1.2rem;
+  font-weight: 800;
+  animation: diamond-shimmer 4s linear infinite;
+}
+.t-standing.tier-gold .t-place {
+  background-image: linear-gradient(180deg, #fff1b3 0%, #f2c94c 45%, #b8860b 100%);
+  color: transparent;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.t-standing.tier-silver .t-place {
+  background-image: linear-gradient(180deg, #ffffff 0%, #c9d1db 50%, #8e99a6 100%);
+  color: transparent;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+.t-standing.tier-bronze .t-place {
+  background-image: linear-gradient(180deg, #f3c29b 0%, #cd7f32 55%, #8a4f1d 100%);
+  color: transparent;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.t-standing.tier-none .t-place {
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+@keyframes diamond-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-standing.tier-diamond .t-place {
+    animation: none;
+  }
+}
+.t-depth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Domain chart: larger, filling its panel */
+.breakdown-domains .domain-chart {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.breakdown-domains .domain-chart-value {
+  font-size: 17px;
+}
+.breakdown-domains .domain-chart-labels span {
+  font-size: 0.9rem;
+}
+.breakdown-domains .domain-chart-labels .glyph {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 900px) {
+  .breakdown-top8 .breakdown-scroll-wrap {
+    flex-basis: 360px;
+  }
+}
+/* Legend popup: the legend and the chosen champion exactly the same size (a long caption must
+   not widen its card) */
+.legend-hero-card {
+  min-width: 0;
+  width: 200px;
+}
+.legend-hero-card figcaption {
+  overflow: visible;
+}
+
+/* All legends: about 10 rows, then it scrolls (the header stays) */
+.breakdown-scroll.breakdown-scroll-rows {
+  position: static;
+  max-height: 470px;
+}
+/* Card Gallery: the magnifier and its slider */
+.zoom-control {
+  position: relative;
+  display: inline-flex;
+}
+.zoom-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.zoom-button:hover,
+.zoom-button:focus-visible,
+.zoom-button.active {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.zoom-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  white-space: nowrap;
+}
+.zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zoom-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.zoom-row input[type='range'] {
+  width: 170px;
+  accent-color: var(--accent);
+}
+.zoom-value {
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* Tiny tiles: no + button either (the card still opens on click) */
+.card-grid.tiny .card-add {
+  display: none;
+}
+/* Small tiles: compact price and printing badges */
+.card-grid.small .price-labels {
+  right: 3px;
+  bottom: 3px;
+  gap: 2px;
+}
+.card-grid.small .price-label {
+  gap: 2px;
+  padding: 0 4px 0 2px;
+  font-size: 0.56rem;
+}
+.card-grid.small .price-label img {
+  width: 10px;
+  height: 10px;
+}
+.card-grid.small .variant-labels {
+  left: 3px;
+  top: 3px;
+  gap: 2px;
+}
+.card-grid.small .variant-label {
+  padding: 0 4px;
+  font-size: 0.56rem;
+}
+
+/* Gallery tiles off screen skip layout and paint (1,100 tiles: zooming and scrolling only
+   lay out what's visible) */
+.card-grid > .card-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--tile-min, 160px) auto calc(var(--tile-min, 160px) * 1.5);
+}
+/* Tiny tiles: no badges (CSS, so crossing the size never re-renders the tiles) */
+.card-grid.tiny .price-labels,
+.card-grid.tiny .variant-labels {
+  display: none;
 }

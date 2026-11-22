@@ -1,5 +1,8 @@
-// Page settings kept in the URL's query string (?range=6m, ?nodecks=1), next to the
-// hash route, so a link or a reload keeps them.
+// Page settings kept in the URL's query string (?range=6m, ?nodecks=1, ?tq=…), next to the
+// hash route, so a link or a reload keeps them. Every page uses its own keys: the query
+// string is shared by all pages (the route is the hash), and the Card Gallery's search is ?q=,
+// so the Tournaments search is ?tq=.
+export const PAGE_KEYS = { tournaments: ['tq', 'range', 'nodecks'], breakdown: ['range'] };
 export function readQuery(key) {
   if (typeof window === 'undefined') return null;
   return new URLSearchParams(window.location.search).get(key);

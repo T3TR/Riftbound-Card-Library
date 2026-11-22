@@ -1,53 +1,91 @@
 <script setup>
-// The Meta Breakdown page (#/meta/breakdown): who made top 8 in a period (1 month,
-// 6 months, all time). From the top: a bar chart of the domains among those legends,
-// the legends by top-8 appearances (click one for its most played cards and
-// battlefields), then for each domain the 10 cards most of their decks run (champion
-// and main deck), in a row that scrolls sideways. Click a card for its details.
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+// The Meta Breakdown page (#/meta/breakdown), for a period (1 month, 6 months, all time).
+// From the top: the legends in the top 8 (top-8 places and wins) beside a bar chart of their
+// domains; every legend played in the period (all players, not just the top 8: top-8
+// places, wins, meta share and average deck price); then for each domain the 10 cards most
+// decks run (champion and main deck), in a row that scrolls sideways. Click a legend for
+// its most played cards and battlefields, a card for its details.
+import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { DOMAINS, domainCounts, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
-import { formatEur, formatUsd } from '../prices.js';
+import { ALL_TABLE, DOMAINS, TOP8_TABLE, deckEntries, domainCardTip, domainCounts, shareOfDecks, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
 import DomainChart from '../components/DomainChart.vue';
 import DeckTile from '../components/DeckTile.vue';
 import GlyphIcon from '../components/GlyphIcon.vue';
-import LegendLabel from '../components/LegendLabel.vue';
+import LegendsTable from '../components/LegendsTable.vue';
 import LegendBreakdownModal from '../components/LegendBreakdownModal.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
-const state = ref({ loading: true, enabled: true, error: null, tournaments: [], decks: [] });
-onMounted(async () => {
+// The data comes from the shared tournament store (prefetched at app start, loaded once)
+const error = ref(null);
+async function ensureData() {
   try {
-    const [list, decks] = await Promise.all(['/api/tournaments', '/api/tournaments/decklists'].map((u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))));
-    state.value = { loading: false, enabled: list.enabled, error: null, tournaments: list.tournaments ?? [], decks: decks.decks ?? [] };
+    await Promise.all([tournamentStore.loadList(), tournamentStore.loadDecks()]);
+    error.value = null;
   } catch (err) {
-    state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
+    error.value = `Could not load tournaments: ${err.message}`;
   }
+}
+onMounted(ensureData);
+onActivated(ensureData); // reloads only what a finished refresh invalidated
+const state = computed(() => {
+  const list = tournamentStore.list.value;
+  const decks = tournamentStore.decks.value;
+  return { loading: !error.value && (!list || !decks), enabled: list?.enabled ?? true, error: error.value, tournaments: list?.tournaments ?? [], decks: decks ?? [] };
 });
 
+// ?range= belongs to this page while it's shown (the page stays alive when hidden)
 const range = ref(rangeOf(readQuery('range')));
-watch(range, (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r));
+const writeRange = (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r);
+watch(range, writeRange);
+onActivated(() => writeRange(range.value));
+onDeactivated(() => writeQuery('range', null));
 onBeforeUnmount(() => writeQuery('range', null));
 
 const legends = computed(() => legendIndex(cardStore.cards.value));
 const cardsByName = computed(() => cardIndex(cardStore.cards.value));
-const entries = computed(() => topEntries(state.value.tournaments, range.value, legends.value));
-const tournamentCount = computed(() => new Set(entries.value.map((e) => e.tid)).size);
-const domains = computed(() => domainCounts(entries.value));
-const table = computed(() => legendTable(entries.value));
-const cards = computed(() => topCards(entries.value, state.value.decks, cardsByName.value));
+// Everything a period shows, worked out once per period and kept until the data changes, so
+// switching between 1 month, 6 months and all time again is instant
+let memo = { inputs: [], periods: new Map() };
+function analyse(r) {
+  const { tournaments, decks } = state.value;
+  // The top 8 (the first table and the chart) and every published decklist (the rest of the page)
+  const entries = topEntries(tournaments, r, legends.value);
+  const deckList = deckEntries(tournaments, decks, r, legends.value);
+  return {
+    entries,
+    deckList,
+    tournamentCount: new Set([...entries, ...deckList].map((e) => e.tid)).size,
+    domains: domainCounts(entries),
+    topTable: legendTable(entries),
+    allTable: legendTable(deckList),
+    costs: legendCosts(deckList, decks, cardsByName.value),
+    cards: topCards(deckList, decks, cardsByName.value),
+    top8Decks: deckList.filter((e) => e.top8).length,
+  };
+}
+const analysis = computed(() => {
+  const inputs = [state.value.tournaments, state.value.decks, legends.value, cardsByName.value];
+  if (inputs.some((x, i) => x !== memo.inputs[i])) memo = { inputs, periods: new Map() };
+  if (!memo.periods.has(range.value)) memo.periods.set(range.value, analyse(range.value));
+  return memo.periods.get(range.value);
+});
+const entries = computed(() => analysis.value.entries);
+const deckList = computed(() => analysis.value.deckList);
+const tournamentCount = computed(() => analysis.value.tournamentCount);
+const domains = computed(() => analysis.value.domains);
+const topTable = computed(() => analysis.value.topTable);
+const allTable = computed(() => analysis.value.allTable);
+const costs = computed(() => analysis.value.costs);
+const cards = computed(() => analysis.value.cards);
+const top8Decks = computed(() => analysis.value.top8Decks);
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
-const costs = computed(() => legendCosts(entries.value, state.value.decks, cardsByName.value));
-const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–';
-const COST_TIP = 'Average price of its top-8 decklists in this period: every card (legend, champion, battlefields, runes, main deck and sideboard) at its base printing\'s TCGplayer market and Cardmarket low price';
-const costTip = (c) => (c?.unpriced ? `${COST_TIP}. About ${Math.round(c.unpriced)} cards per deck have no price and count as 0.` : `${COST_TIP}.`);
+const allColumns = computed(() => (pricesOn.value ? ALL_TABLE.columns : ALL_TABLE.columns.filter((c) => c !== 'price')));
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
-const percent = (x) => `${(x * 100).toFixed(1)}%`;
-const avg = (x) => (Math.round(x * 10) / 10).toString();
 const legendOpen = ref(null); // the leader whose popup is open
 
 const selected = ref(null);
@@ -63,8 +101,8 @@ const selected = ref(null);
         </button>
       </div>
       <span v-if="!state.loading && state.enabled && !state.error" class="collection-count" role="status">
-        From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments: <b>{{ entries.length.toLocaleString() }}</b> top-8 places,
-        <b>{{ cards.deckCount.toLocaleString() }}</b> decklists
+        From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments, <b>{{ cards.deckCount.toLocaleString() }}</b> decklists
+        ({{ top8Decks.toLocaleString() }} in the top 8)
       </span>
     </div>
 
@@ -76,59 +114,39 @@ const selected = ref(null);
     <p v-else-if="!entries.length" class="status">No top-8 results with a known legend in the last {{ rangeLabel }}. Try a longer time range.</p>
 
     <template v-else>
-      <section class="breakdown-panel">
-        <h2>Domains in the top 8</h2>
-        <p class="deck-note">How often each domain appears among the top-8 legends; a two-domain legend counts for both.</p>
-        <DomainChart :counts="domains" :total="entries.length" />
-      </section>
+      <!-- The top 8: its legends beside their domains -->
+      <div class="breakdown-top">
+        <section class="breakdown-panel breakdown-top8">
+          <h2>Legends in the top 8</h2>
+          <p class="deck-note">Click a legend for its most played cards and battlefields.</p>
+          <div class="breakdown-scroll-wrap">
+            <div class="breakdown-scroll">
+              <LegendsTable :rows="topTable" :columns="TOP8_TABLE.columns" :default-sort="TOP8_TABLE.sort" :legend-index="legends" label="Legends in the top 8" @open="legendOpen = $event" />
+            </div>
+          </div>
+        </section>
+        <section class="breakdown-panel breakdown-domains">
+          <h2>Domains in the top 8</h2>
+          <p class="deck-note" title="A two-domain legend counts for both of its domains">Domain distribution of legends in the top 8</p>
+          <DomainChart :counts="domains" :total="entries.length" />
+        </section>
+      </div>
 
       <section class="breakdown-panel">
-        <h2>Legends in the top 8</h2>
-        <p class="deck-note">Click a legend for its most played cards and battlefields.</p>
-        <table class="breakdown-table">
-          <thead>
-            <tr>
-              <th scope="col">Legend</th>
-              <th scope="col" class="num">Top 8</th>
-              <th scope="col" class="num">Wins</th>
-              <th scope="col" class="num">Share</th>
-              <th v-if="pricesOn" scope="col" class="num cost" :title="COST_TIP">Avg deck cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in table" :key="r.leader">
-              <th scope="row">
-                <button type="button" class="breakdown-legend" :title="`${r.leader}: most played cards and battlefields`" @click="legendOpen = r.leader">
-                  <LegendLabel :leader="r.leader" :index="legends" />
-                </button>
-              </th>
-              <td class="num">{{ r.count }}</td>
-              <td class="num">{{ r.wins }}</td>
-              <td class="num">{{ percent(r.share) }}</td>
-              <td v-if="pricesOn" class="num cost" :title="costTip(costs.get(r.leader))">
-                <template v-if="costs.get(r.leader)">
-                  <span v-if="costs.get(r.leader).unpriced >= 0.5" class="cost-approx">~</span>{{ whole(formatUsd, costs.get(r.leader).usd) }}
-                  <small>· {{ whole(formatEur, costs.get(r.leader).eur) }}</small>
-                </template>
-                <template v-else>–</template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <h2>All legends</h2>
+        <div class="breakdown-scroll breakdown-scroll-rows">
+          <LegendsTable :rows="allTable" :columns="allColumns" :default-sort="ALL_TABLE.sort" :costs="costs" :legend-index="legends" label="All legends" @open="legendOpen = $event" />
+        </div>
       </section>
 
       <section class="breakdown-panel">
         <h2>Most played cards by domain</h2>
-        <p class="deck-note">
-          From the top-8 decklists: the champion and main deck (not legends, battlefields, runes or the sideboard), ranked by
-          how many decks run the card. Colorless cards aren't a domain, so they're left out.
-        </p>
         <div v-for="d in DOMAINS" :key="d" class="breakdown-domain">
           <h3><GlyphIcon :glyph="glyphStore.domainGlyph(d)" /> {{ d }}</h3>
           <div v-if="cards.byDomain[d].length" class="breakdown-cards">
             <figure v-for="c in cards.byDomain[d]" :key="c.card.id" class="breakdown-card">
-              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" @open="selected = c.card" />
-              <figcaption>in {{ c.decks }} {{ c.decks === 1 ? 'deck' : 'decks' }} · avg {{ avg(c.avg) }} {{ c.avg === 1 ? 'copy' : 'copies' }}</figcaption>
+              <DeckTile :card="c.card" :id="c.card.id" :label="`${c.card.name}: details`" :prices="pricesOn" preview @open="selected = c.card" />
+              <figcaption :title="domainCardTip(c, d, cards.domainDecks[d])">{{ shareOfDecks(c) }}</figcaption>
             </figure>
           </div>
           <p v-else class="deck-note">No data</p>
@@ -139,7 +157,7 @@ const selected = ref(null);
   <LegendBreakdownModal
     v-if="legendOpen"
     :leader="legendOpen"
-    :entries="entries"
+    :entries="deckList"
     :decks="state.decks"
     :card-index="cardsByName"
     :legend-index="legends"

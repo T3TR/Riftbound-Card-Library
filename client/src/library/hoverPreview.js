@@ -30,35 +30,64 @@ export function previewPosition(pointer, size, viewport, gap = 16, margin = 8) {
   return { left: Math.round(left), top: Math.round(top) };
 }
 
-/** A preview controller: enter() starts the delay, move() follows the pointer, leave() hides. */
+/**
+ * A preview controller: enter() starts the delay, move() follows the pointer, leave() hides.
+ * `owner` is the hovered element: the preview never shows (and leaveIf() hides it) once that
+ * element is gone, e.g. when the page changes under the pointer before mouseleave can fire.
+ */
 export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   const state = reactive({ card: null, visible: false, x: 0, y: 0 });
   let timer = 0;
+  let owner = null;
   const cancel = () => {
     clearTimer(timer);
     timer = 0;
   };
+  const leave = () => {
+    cancel();
+    owner = null;
+    state.visible = false;
+    state.card = null;
+  };
   return {
     state,
-    enter(card, pointer) {
+    enter(card, pointer, el = null) {
       cancel();
+      owner = el;
       state.visible = false;
       state.card = card;
       state.x = pointer.x;
       state.y = pointer.y;
-      if (card) timer = setTimer(() => (state.visible = true), delay);
+      if (card) {
+        timer = setTimer(() => {
+          if (owner && owner.isConnected === false) return leave(); // its tile went away meanwhile
+          state.visible = true;
+        }, delay);
+      }
     },
     move(pointer) {
       state.x = pointer.x;
       state.y = pointer.y;
     },
-    leave() {
-      cancel();
-      state.visible = false;
-      state.card = null;
+    leave,
+    /** Hide if `el` is the hovered element (a tile being unmounted), or if there's no owner left. */
+    leaveIf(el) {
+      if (!owner || owner === el || owner.isConnected === false) leave();
     },
   };
 }
 
 /** The one preview the app shows (HoverPreview.vue in App.vue). */
 export const hoverPreview = createHoverPreview();
+
+/**
+ * Hide the preview on anything that changes what's under the pointer: a route change, the
+ * window losing focus, scrolling, or a press anywhere. Returns a function that removes them.
+ */
+export function bindPreviewCleanup(preview = hoverPreview, target = typeof window === 'undefined' ? null : window) {
+  if (!target) return () => {};
+  const hide = () => preview.leave();
+  const events = [['hashchange', false], ['popstate', false], ['blur', false], ['scroll', true], ['pointerdown', true], ['wheel', true], ['keydown', true]];
+  for (const [type, capture] of events) target.addEventListener(type, hide, { capture, passive: true });
+  return () => events.forEach(([type, capture]) => target.removeEventListener(type, hide, { capture }));
+}

@@ -4,9 +4,10 @@
 // (2 weeks, 6 months, all time), then a table-like list: date ended, country, name,
 // winner (legend and domains) and players. A row opens to its top 8, and a legend
 // opens that deck's list.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
-import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, filterTournaments, flagUrl, legendIndex, ordinal, rangeOf, record } from '../tournaments/tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record } from '../tournaments/tournaments.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
@@ -14,41 +15,49 @@ import LegendLabel from '../components/LegendLabel.vue';
 const state = ref({ loading: true, enabled: true, error: null, fetchedAt: null, refreshing: false, tournaments: [] });
 let poll = 0;
 
-async function load() {
+// From the shared store (prefetched at app start); `force` while a refresh runs
+async function load(force = false) {
   try {
-    const res = await fetch('/api/tournaments');
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-    const body = await res.json();
+    const body = await tournamentStore.loadList({ force });
     state.value = { loading: false, error: null, ...body };
   } catch (err) {
     state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
   }
   clearTimeout(poll);
-  if (state.value.refreshing) poll = setTimeout(load, 10_000); // a refresh is running: show progress
+  if (state.value.refreshing) poll = setTimeout(() => load(true), 10_000); // a refresh is running: show progress
 }
 async function refresh() {
   await fetch('/api/tournaments/refresh', { method: 'POST' }).catch(() => {});
   state.value = { ...state.value, refreshing: true };
-  poll = setTimeout(load, 3000);
+  poll = setTimeout(() => load(true), 3000);
 }
-onMounted(load);
+onMounted(() => load());
 onBeforeUnmount(() => clearTimeout(poll));
 
 const legends = computed(() => legendIndex(cardStore.cards.value));
 const cardsByName = computed(() => cardIndex(cardStore.cards.value));
 
 // --- search and time --------------------------------------------------------------------------
-const query = ref(readQuery('q') ?? ''); // ?q= (the Meta Breakdown's legend links)
+// Its own search text (?tq=): the Card Gallery's ?q= stays the gallery's
+const SEARCH_KEY = 'tq'; // see tournaments/pageQuery.js
+const query = ref(readQuery(SEARCH_KEY) ?? '');
 const range = ref(rangeOf(readQuery('range'))); // ?range=6m; old or unknown values open at 1 month
 watch(range, (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r));
 // Off by default: only tournaments whose top 8 published decklists. Kept in the URL (?nodecks=1).
 const withoutDecks = ref(readQuery('nodecks') === '1');
 watch(withoutDecks, (on) => writeQuery('nodecks', on ? '1' : null));
-onBeforeUnmount(() => {
-  // These settings belong to this page
+// These settings belong to this page: out of the URL while it's hidden (it stays alive), back when shown
+function clearPageQuery() {
   writeQuery('nodecks', null);
   writeQuery('range', null);
-  writeQuery('q', null);
+  writeQuery(SEARCH_KEY, null);
+}
+onDeactivated(clearPageQuery);
+onBeforeUnmount(clearPageQuery);
+onActivated(() => {
+  writeQuery('range', range.value === DEFAULT_RANGE ? null : range.value);
+  writeQuery('nodecks', withoutDecks.value ? '1' : null);
+  writeQuery(SEARCH_KEY, query.value || null);
 });
 const PAGE = 100;
 const shown = ref(PAGE);
@@ -71,7 +80,32 @@ function toggle(tid) {
   else next.add(tid);
   open.value = next;
 }
-const decks = new Map(); // tid -> top 8 with decklists (fetched once)
+// How many places an open tournament shows: its top 8 (from the list), or the top 32 or every
+// player, fetched once from /standings
+const depth = ref(new Map()); // tid -> 32 | Infinity (8 when missing)
+const full = ref(new Map()); // tid -> every standing
+const standingsBusy = ref(null); // the tid being fetched
+const standingsError = ref('');
+const depthOf = (tid) => depth.value.get(tid) ?? 8;
+const standingsOf = (t) => (depthOf(t.tid) > 8 && full.value.has(t.tid) ? full.value.get(t.tid).slice(0, depthOf(t.tid)) : t.top);
+async function showDepth(t, n) {
+  standingsError.value = '';
+  if (n > 8 && !full.value.has(t.tid)) {
+    standingsBusy.value = t.tid;
+    try {
+      const res = await fetch(`/api/tournaments/${encodeURIComponent(t.tid)}/standings`);
+      if (!res.ok) throw new Error(`${res.status}`);
+      full.value = new Map(full.value).set(t.tid, (await res.json()).standings ?? []);
+    } catch (err) {
+      standingsError.value = `Couldn't load the standings (${err.message})`;
+      return;
+    } finally {
+      standingsBusy.value = null;
+    }
+  }
+  depth.value = new Map(depth.value).set(t.tid, n);
+}
+const decks = new Map(); // tid -> every published decklist (fetched once)
 const modal = ref(null); // { entry, tournament }
 const modalError = ref('');
 async function openDeck(t, standing) {
@@ -83,7 +117,7 @@ async function openDeck(t, standing) {
       decks.set(t.tid, await res.json());
     }
     // The list row has the record (W-L-D); the decks call adds the decklist
-    const row = t.top.find((s) => s.standing === standing);
+    const row = (full.value.get(t.tid) ?? t.top).find((s) => s.standing === standing);
     const entry = { ...row, ...decks.get(t.tid).top.find((s) => s.standing === standing) };
     modal.value = { entry, tournament: t.name };
   } catch (err) {
@@ -168,7 +202,8 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
               <small>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
-              <span v-if="t.top[0] && !t.top[0].leader && !t.top[0].hasDeck" class="t-legend"><LegendLabel :leader="null" :index="legends" /></span>
+              <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->
+              <span v-if="t.top[0] && !(t.top[0].leader && t.top[0].hasDeck)" class="t-legend plain"><LegendLabel :leader="t.top[0].leader" :index="legends" /></span>
               <button v-else-if="t.top[0]" type="button" class="t-legend" :title="`${t.top[0].name}'s deck`" @click.stop="openDeck(t, t.top[0].standing)">
                 <LegendLabel :leader="t.top[0].leader" :index="legends" />
               </button>
@@ -182,16 +217,30 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
               <span>Legend</span>
               <span class="t-record">Score</span>
             </div>
-            <ol class="t-standings" :aria-label="`${t.name}: top ${t.top.length} (placing, player, legend, score)`">
-              <li v-for="s in t.top" :key="s.standing" class="t-standing">
+            <ol class="t-standings" :aria-label="`${t.name}: top ${standingsOf(t).length} (placing, player, legend, score)`">
+              <li v-for="s in standingsOf(t)" :key="s.standing" :class="['t-standing', placeTier(s.standing) ? `tier-${placeTier(s.standing)}` : 'tier-none']">
                 <span class="t-place">{{ ordinal(s.standing) }}</span>
                 <span class="t-player">{{ s.name }}</span>
-                <button type="button" class="t-legend" :disabled="!s.hasDeck && !s.leader" :title="s.hasDeck ? `${s.name}'s deck` : 'No decklist published'" @click="openDeck(t, s.standing)">
+                <button v-if="s.leader && s.hasDeck" type="button" class="t-legend" :title="`${s.name}'s deck`" @click="openDeck(t, s.standing)">
                   <LegendLabel :leader="s.leader" :index="legends" />
                 </button>
+                <span v-else class="t-legend plain" :title="s.hasDeck ? 'No legend given' : 'No decklist published'"><LegendLabel :leader="s.leader" :index="legends" /></span>
                 <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
               </li>
             </ol>
+            <div v-if="depthButtons(t.players, depthOf(t.tid)).length" class="t-depth">
+              <button
+                v-for="b in depthButtons(t.players, depthOf(t.tid))"
+                :key="b.label"
+                type="button"
+                class="deck-button"
+                :disabled="standingsBusy === t.tid"
+                @click="showDepth(t, b.depth)"
+              >
+                {{ standingsBusy === t.tid && b.depth > 8 ? 'Loading…' : b.label }}
+              </button>
+              <span v-if="standingsError" class="error">{{ standingsError }}</span>
+            </div>
           </div>
         </div>
         <button v-if="results.length > shown" type="button" class="deck-button more" @click="shown += PAGE">Show more ({{ results.length - shown }})</button>

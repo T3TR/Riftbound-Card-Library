@@ -14,6 +14,7 @@
 // panel overlays the grid, so opening it never moves the cards.
 // Rows: search + domains + Filters; then the active chips on the left with the card
 // count and sort on the right (count + sort wrap below the chips on narrow screens).
+import ZoomControl from './ZoomControl.vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { filters } from '../filters/index.js';
 import { SORTS } from '../sorting.js';
@@ -131,6 +132,7 @@ function onKey(e) {
     @keydown="onKey"
   >
     <div class="container filter-bar-row">
+      <h1 class="item-title gallery-title">Card Gallery</h1>
       <div class="bar-search">
         <input
           :value="values.text.query"
@@ -218,6 +220,7 @@ function onKey(e) {
         <span class="result-count" aria-live="polite">
           {{ resultCount.toLocaleString() }} {{ resultCount === 1 ? 'card' : 'cards' }}
         </span>
+        <ZoomControl />
         <div class="sort">
           <label for="sort-select">Sort</label>
           <select id="sort-select" :value="sort" @change="emit('update:sort', $event.target.value)">

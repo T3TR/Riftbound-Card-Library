@@ -2,6 +2,7 @@
 // synergies). Each has
 // a list, an open item, autosave after a short pause and a status for the "Saved"
 // indicator. `editById` changes an item that may not be open (the Cards tab's +).
+import { deckRowSummary, groupRowSummary, touchRow } from '../library/listOrder.js';
 import { reactive, readonly, ref } from 'vue';
 import { emptyDeck, withSections } from '../library/deck.js';
 import { emptyGroup, withCards } from '../library/group.js';
@@ -42,7 +43,7 @@ const storage = {
  * @param {string} kind     'decks' | 'groups' (the API path)
  * @param {object} options  { noun, empty(name), normalize(item), fields }
  */
-function createCollection(kind, { noun, empty, normalize, fields }) {
+function createCollection(kind, { noun, empty, normalize, fields, summary = () => ({}) }) {
   const url = `/api/${kind}`;
   const lastKey = `riftbound.last.${kind}`;
   const state = reactive({
@@ -125,9 +126,9 @@ function createCollection(kind, { noun, empty, normalize, fields }) {
   let saveTimer = 0;
   let saving = null;
 
+  // Newest saved first: a saved item moves to the top of the side nav straight away
   function listed(saved) {
-    const row = state.list.find((x) => x.id === saved.id);
-    if (row) Object.assign(row, { name: saved.name, updatedAt: saved.updatedAt });
+    if (state.list.some((x) => x.id === saved.id)) state.list = touchRow(state.list, saved, summary);
   }
 
   async function save() {
@@ -200,6 +201,7 @@ export const deckStore = createCollection('decks', {
   empty: emptyDeck,
   normalize: withSections,
   fields: ['name', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'],
+  summary: deckRowSummary,
 });
 
 export const groupStore = createCollection('groups', {
@@ -207,4 +209,5 @@ export const groupStore = createCollection('groups', {
   empty: emptyGroup,
   normalize: withCards,
   fields: ['name', 'type', 'cards'],
+  summary: groupRowSummary,
 });

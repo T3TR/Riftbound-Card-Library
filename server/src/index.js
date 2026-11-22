@@ -5,7 +5,7 @@ import { loadCache, runSync } from './sync.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
-import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, refreshTournaments } from './sources/topdeck.js';
+import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, refreshTournaments, standingRows } from './sources/topdeck.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -212,11 +212,22 @@ app.get('/api/tournaments', async (req, res, next) => {
     next(err);
   }
 });
-// The Meta Breakdown's input: every published top-8 deck, champion and main deck only
+// The Meta Breakdown's input: every published deck (its record, champion and main deck, and every
+// card for its price)
 app.get('/api/tournaments/decklists', async (req, res, next) => {
   try {
     metaDecksBody ??= prepareJson({ decks: TOURNAMENTS_ENABLED ? metaDecks(await loadTournaments()) : [] });
     sendPrepared(req, res, metaDecksBody);
+  } catch (err) {
+    next(err);
+  }
+});
+// Every player's place, name, record and legend (the Tournaments page's Show top 32 / Show all)
+app.get('/api/tournaments/:tid/standings', async (req, res, next) => {
+  try {
+    const rows = standingRows(await loadTournaments(), req.params.tid);
+    if (!rows) return res.status(404).json({ error: 'Tournament not found' });
+    res.json(rows);
   } catch (err) {
     next(err);
   }

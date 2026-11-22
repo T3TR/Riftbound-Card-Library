@@ -5,8 +5,9 @@
 // `card` is null for an id that is no longer in the card data.
 import { imageSrcset, sizedImage } from '../images.js';
 import CardBadges from './CardBadges.vue';
-import { tilePrices } from '../prices.js';
+import { onBeforeUnmount, ref } from 'vue';
 import { hoverPreview } from '../library/hoverPreview.js';
+import PriceLinks from './PriceLinks.vue';
 
 defineProps({
   card: { type: Object, default: null },
@@ -15,9 +16,13 @@ defineProps({
   label: { type: String, default: '' }, // accessible name for the main button
   prices: { type: Boolean, default: false }, // show the TCGplayer / Cardmarket badges
   preview: { type: Boolean, default: false }, // hover for a larger image (the deck builder)
+  legality: { type: Boolean, default: true }, // the BANNED badge
 });
 defineEmits(['open']);
 const at = (e) => ({ x: e.clientX, y: e.clientY });
+// The hover preview belongs to this tile while it's hovered: hide it if the tile goes away
+const root = ref(null);
+onBeforeUnmount(() => hoverPreview.leaveIf(root.value));
 
 const WIDTHS = [160, 240, 360];
 const SIZES = '(max-width: 520px) 30vw, 130px';
@@ -25,8 +30,9 @@ const SIZES = '(max-width: 520px) 30vw, 130px';
 
 <template>
   <div
+    ref="root"
     class="deck-tile"
-    @mouseenter="preview && card && hoverPreview.enter(card, at($event))"
+    @mouseenter="preview && card && hoverPreview.enter(card, at($event), root)"
     @mousemove="preview && hoverPreview.move(at($event))"
     @mouseleave="preview && hoverPreview.leave()"
     @mousedown="preview && hoverPreview.leave()"
@@ -48,14 +54,10 @@ const SIZES = '(max-width: 520px) 30vw, 130px';
           height="1039"
         />
         <span v-else class="card-img deck-unknown">Unknown card<br /><small>{{ id }}</small></span>
-        <CardBadges v-if="card" :card="card" :count="qty" :count-title="`${qty} copies`" />
-        <span v-if="prices && card?.price" class="price-labels">
-          <span v-for="p in tilePrices(card)" :key="p.id" class="price-label" :title="`${p.label} price`">
-            <img :src="p.logo" alt="" width="14" height="14" />{{ p.text }}
-          </span>
-        </span>
+        <CardBadges v-if="card" :card="card" :count="qty" :count-title="`${qty} copies`" :legality="legality" />
       </span>
     </button>
+    <PriceLinks v-if="prices && card?.price" :card="card" />
     <span v-if="$slots.default" class="deck-tile-actions"><slot /></span>
   </div>
 </template>

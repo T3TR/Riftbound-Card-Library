@@ -4,7 +4,7 @@
 // colours. Hover a segment for its cost, domain and cards; a hidden table has the same
 // data for screen readers.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { DOMAIN_COLORS, energyCurve } from '../library/curve.js';
+import { DOMAIN_COLORS, energyCurve, powerCosts } from '../library/curve.js';
 import { glyphStore } from '../stores/glyphs.js';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -15,6 +15,7 @@ const props = defineProps({
 
 const uid = `curve-${Math.random().toString(36).slice(2, 8)}`;
 const curve = computed(() => energyCurve(props.deck, props.lookup));
+const power = computed(() => powerCosts(props.deck, props.lookup));
 
 // Geometry in real pixels: the chart fills its box (as tall as the legend and champion
 // beside it), measured so text never stretches.
@@ -67,11 +68,9 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
 </script>
 
 <template>
-  <figure class="deck-curve">
-    <figcaption class="deck-curve-head">
-      <span>Energy curve</span>
-      <span class="deck-count">main deck + champion · {{ curve.counted }} cards</span>
-    </figcaption>
+  <figure class="deck-curve" aria-labelledby="deck-curve-title">
+    <div class="deck-curve-main">
+    <div id="deck-curve-title" class="deck-curve-head" :title="`Main deck and champion: ${curve.counted} cards`">Energy curve</div>
     <div ref="plot" class="deck-curve-plot">
     <svg :viewBox="`0 0 ${W} ${H}`" :width="W" :height="H" class="deck-curve-svg" role="img" :aria-label="`Energy curve: ${curve.counted} cards by energy cost`">
       <defs>
@@ -107,15 +106,24 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
       </g>
     </svg>
     </div>
+    </div>
 
-    <ul v-if="curve.domains.length" class="deck-curve-legend">
-      <li v-for="d in curve.domains" :key="d">
-        <span class="swatch" :style="{ background: DOMAIN_COLORS[d] }" aria-hidden="true" />
-        <GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" />
-        {{ d }}
-      </li>
-      <li v-if="combos.length"><span class="swatch striped" aria-hidden="true" />Two domains: striped</li>
-    </ul>
+    <!-- Power costs: the power symbols the main deck + champion need, per domain -->
+    <div v-if="curve.domains.length" class="deck-power">
+      <span class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">Power costs:</span>
+      <ul v-if="power.length" class="deck-power-list">
+        <li v-for="(p, i) in power" :key="p.key">
+          <span v-if="i" class="deck-power-sep" aria-hidden="true">·</span>
+          <b>{{ p.count }}</b>
+          <template v-if="p.domains.length">
+            <GlyphIcon v-for="d in p.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />
+            {{ p.domains.join(' / ') }}
+          </template>
+          <template v-else>Any</template>
+        </li>
+      </ul>
+      <span v-else class="deck-note">none</span>
+    </div>
     <p v-else class="deck-note">Add cards to see the curve.</p>
     <p v-if="curve.noCost" class="deck-note">{{ curve.noCost }} card{{ curve.noCost === 1 ? '' : 's' }} without an energy cost not shown.</p>
 

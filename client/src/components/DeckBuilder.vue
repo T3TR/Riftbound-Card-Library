@@ -9,8 +9,7 @@
 // cutting easy; an over-full section gets a red flag, and the summary at the top lists
 // it with the rule warnings (short sections are listed there too, muted). Beside the
 // legend and champion, the energy curve of the main deck and champion.
-import DeckOwned from './DeckOwned.vue';
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
 import {
@@ -34,6 +33,7 @@ import {
 } from '../library/deck.js';
 import { dragging, endDrag, startDrag } from '../library/drag.js';
 import { formatEur, formatUsd } from '../prices.js';
+import { stackGap } from '../library/stack.js';
 import CardSearch from './CardSearch.vue';
 import DeckCurve from './DeckCurve.vue';
 import DeckTile from './DeckTile.vue';
@@ -61,14 +61,37 @@ const apply = (r) => (r.error ? say(r.error) : update(r.deck));
 
 // --- adding by click ----------------------------------------------------------------------
 const add = (card, sideboard = false) => apply(addCard(deck.value, card, props.lookup, { sideboard }));
-const searchHint = computed(
-  () => `${legend.value ? `${legend.value._n.domains.join(' and ')} cards, from your legend. ` : ''}Click or drag to add · Shift+click or SB for the sideboard.`,
-);
+
 
 // --- sections --------------------------------------------------------------------------------
 const slot = (section) => idsOf(deck.value ?? {}, section);
 const tiles = (section) => (GROUPED.has(section) ? groupIds(slot(section)) : slot(section).map((id) => ({ id, qty: 1 })));
 const empties = (section) => Math.max(0, LIMIT[section] - slot(section).length);
+
+// The runes stack: its top and bottom line up with the legend's card image. The tiles keep
+// their width (the column's), and the space between them (negative: overlapping) is what
+// makes the stack exactly as tall as the legend.
+const legendSlots = ref(null);
+const runeSlots = ref(null);
+const runeGap = ref(8);
+// (the runes block sits in a v-for, so its template ref is a list)
+const one = (r) => (Array.isArray(r) ? r[0] : r) ?? null;
+function fitRunes() {
+  const target = one(legendSlots.value)?.firstElementChild?.getBoundingClientRect().height;
+  const box = one(runeSlots.value);
+  const items = box ? [...box.children] : [];
+  if (!target || !items.length) return;
+  const h = items[0].getBoundingClientRect().height;
+  runeGap.value = items.length > 1 ? stackGap(target, h, items.length) : 0;
+}
+let fitObserver = null;
+onMounted(() => {
+  fitObserver = new ResizeObserver(() => fitRunes());
+  for (const el of [one(legendSlots.value), one(runeSlots.value)]) if (el) fitObserver.observe(el);
+  nextTick(fitRunes);
+});
+onBeforeUnmount(() => fitObserver?.disconnect());
+watch(() => [deck.value?.runes?.length, deck.value?.legend], () => nextTick(fitRunes));
 
 function addCopy(section, id) {
   const card = props.lookup.get(id);
@@ -177,37 +200,37 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
 </script>
 
 <template>
-  <div v-if="deck" class="deck-layout">
+  <div v-if="deck" class="deck-builder">
+  <!-- Top row: name, ☰, owned (the header slot), then Saved and + Add combo at the far right -->
+  <div class="deck-board-bar deck-head">
+    <slot name="header" />
+    <div class="combo-insert">
+      <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
+      <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
+        <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
+        <div v-for="s in combos" :key="s.id" class="combo-pick">
+          <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
+          <span class="combo-times">
+            <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addCombo(s.id, n)">×{{ n }}</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-layout">
     <CardSearch
       :cards="cards"
       :limit-to="legend"
-      :hint="searchHint"
-      alt-label="SB"
+      alt-label="+ Sideboard"
+      :details="false"
       :message="message"
       @add="add($event)"
       @alt="add($event, true)"
-      @details="openDetail($event)"
       @remove="removeDragged"
     />
 
     <!-- Deck -->
     <section class="deck-board" aria-label="Deck">
-      <div class="deck-board-bar">
-        <slot name="header" />
-        <div class="combo-insert">
-          <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
-          <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
-            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
-            <div v-for="s in combos" :key="s.id" class="combo-pick">
-              <span>{{ s.name }} <small>{{ s.cardCount }} cards</small></span>
-              <span class="combo-times">
-                <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${s.name} ×${n}`" @click="addCombo(s.id, n)">×{{ n }}</button>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Problems first: sections over their size and rule warnings in red, short sections muted -->
       <div v-if="problems.length || shorts.length" class="deck-summary">
         <ul v-if="problems.length" class="deck-warnings">
@@ -217,7 +240,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
       </div>
 
       <div class="deck-top">
-        <!-- Row 1: legend and champion (one slot each), and the energy curve at the same height -->
+        <!-- Row 1: legend and champion (one slot each), then the runes in a column -->
         <div class="deck-row deck-row-1">
           <div class="deck-pair">
             <div
@@ -229,7 +252,7 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               @drop="onDrop(section, 0, $event)"
             >
               <h3>{{ LABEL[section] }} <span class="deck-count">{{ slot(section).length }}/1</span></h3>
-              <div class="deck-slots">
+              <div :ref="(el) => section === 'legend' && (legendSlots = el)" class="deck-slots">
                 <DeckTile
                 preview
                   v-if="deck[section]"
@@ -247,13 +270,57 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
               <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
             </div>
           </div>
-          <DeckCurve :deck="deck" :lookup="lookup" />
+          <div
+            v-for="section in ['runes']"
+            :key="section"
+            :class="['deck-section', section, 'drop-zone', dropClass(section)]"
+            :style="section === 'runes' ? { '--rune-cols': Math.max(1, tiles('runes').length + (empties('runes') ? 1 : 0)) } : null"
+            @dragover="onOver(section, $event)"
+            @dragleave="onLeave(section, $event)"
+            @drop="onDrop(section, Infinity, $event)"
+          >
+            <h3>
+              {{ LABEL[section] }}
+              <span :class="['deck-count', { over: status(section) === 'over' }]">{{ slot(section).length }}/{{ LIMIT[section] }}</span>
+              <FlagIcon v-if="status(section) === 'over'" :title="overTitle(section)" />
+            </h3>
+            <div ref="runeSlots" class="deck-slots" :style="{ '--rune-gap': `${runeGap}px` }">
+              <DeckTile
+                preview
+                v-for="(t, i) in tiles(section)"
+                :key="section === 'runes' ? t.id : `${t.id}-${i}`"
+                :card="lookup.get(t.id)"
+                :id="t.id"
+                :qty="t.qty"
+                draggable="true"
+                @dragstart="dragTile($event, section, t.id, i)"
+                @dragend="onDragEnd"
+                @dragover="onOver(section, $event)"
+                @drop="onDrop(section, i, $event)"
+                @open="openDetail(lookup.get(t.id), section)"
+              >
+                <template v-if="section === 'runes'">
+                  <button type="button" class="tile-action" title="Remove one" @click="remove(section, t.id)">−</button>
+                  <button type="button" class="tile-action" title="Add one" :disabled="!lookup.get(t.id)" @click="addCopy(section, t.id)">+</button>
+                </template>
+                <button v-else type="button" class="tile-action" title="Remove" @click="remove(section, t.id, i)">×</button>
+              </DeckTile>
+              <div v-if="section === 'runes' && empties(section)" class="deck-empty">{{ empties(section) }} empty</div>
+              <template v-if="section === 'battlefields'">
+                <div v-for="n in empties(section)" :key="`empty-${n}`" class="deck-empty">Battlefield</div>
+              </template>
+            </div>
+            <p v-if="over?.section === section && over.reason" class="drop-reason">{{ over.reason }}</p>
+          </div>
         </div>
 
-        <!-- Row 2: runes, then battlefields -->
+        <!-- Row 2: the energy curve and power costs, the full width -->
+        <DeckCurve :deck="deck" :lookup="lookup" />
+
+        <!-- Row 3: battlefields -->
         <div class="deck-row deck-row-2">
           <div
-            v-for="section in ['runes', 'battlefields']"
+            v-for="section in ['battlefields']"
             :key="section"
             :class="['deck-section', section, 'drop-zone', dropClass(section)]"
             :style="section === 'runes' ? { '--rune-cols': Math.max(1, tiles('runes').length + (empties('runes') ? 1 : 0)) } : null"
@@ -337,8 +404,6 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
 
     <!-- Text list with totals -->
     <aside class="deck-list" aria-label="Deck list">
-      <!-- How much of it you own (read-only: decks never add to the collection) -->
-      <DeckOwned v-if="deck" :deck="deck" :lookup="lookup" />
       <div v-if="pricesOn && totals" class="deck-totals">
         <div class="deck-total">
           <img src="/brand/tcgplayer.png" alt="" width="18" height="18" />
@@ -374,5 +439,6 @@ const list = computed(() => (deck.value ? deckList(deck.value, props.lookup) : [
       @select="choosePrinting"
       @close="detail = null"
     />
+  </div>
   </div>
 </template>

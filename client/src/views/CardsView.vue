@@ -91,7 +91,7 @@ function added(message) {
     <p v-else-if="state.loading && !cards.length" class="status">Loading cards…</p>
     <p v-else-if="!visibleCards.length" class="status">No cards match these filters.</p>
 
-    <CardGrid :cards="visibleCards" @select="selected = $event" @add="adding = $event" />
+    <CardGrid :cards="visibleCards" zoomable preview @select="selected = $event" @add="adding = $event" />
   </main>
 
   <CardDetail

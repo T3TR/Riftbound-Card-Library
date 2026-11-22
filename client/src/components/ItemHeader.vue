@@ -105,6 +105,7 @@ const status = computed(() => {
     />
     <h1 v-else class="item-title" :title="item.name">{{ item.name }}</h1>
     <ItemMenu :items="menuItems" :label="`${item.name}: options`" @select="onMenu" />
+    <slot /><!-- e.g. the deck's owned count -->
     <span :class="['deck-status', store.state.status]" role="status">{{ status }}</span>
   </div>
 </template>

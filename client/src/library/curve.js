@@ -73,3 +73,24 @@ export function energyCurve(deck, lookup) {
     noCost,
   };
 }
+
+/**
+ * The deck's power costs (main deck + champion, every copy): how many power symbols of each
+ * domain it needs. A two-domain card's symbols can be paid with either domain, so they count
+ * under the pair ("Fury+Mind"); a Colorless card's under "Any". Sorted by domain order, pairs
+ * after single domains: [{ key, domains, count }].
+ */
+export function powerCosts(deck, lookup) {
+  const counts = new Map();
+  for (const id of [deck?.champion, ...(deck?.main ?? [])]) {
+    const card = id && lookup.get(id);
+    const power = card?._n?.power ?? card?.attributes?.power ?? 0;
+    if (!card || !(power > 0)) continue;
+    const domains = (card._n?.domains ?? card.classification?.domain ?? []).filter((d) => d !== 'Colorless');
+    const sorted = [...domains].sort((a, b) => rank(a) - rank(b));
+    const key = sorted.length ? sorted.join('+') : 'Any';
+    counts.set(key, { key, domains: sorted, count: (counts.get(key)?.count ?? 0) + power });
+  }
+  const order = (e) => (e.domains.length === 1 ? rank(e.domains[0]) : e.domains.length ? 100 + rank(e.domains[0]) * 10 + rank(e.domains[1]) : 999);
+  return [...counts.values()].sort((a, b) => order(a) - order(b));
+}
