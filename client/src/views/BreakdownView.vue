@@ -17,6 +17,7 @@ import DeckTile from '../components/DeckTile.vue';
 import GlyphIcon from '../components/GlyphIcon.vue';
 import LegendsTable from '../components/LegendsTable.vue';
 import LegendBreakdownModal from '../components/LegendBreakdownModal.vue';
+import PageBar from '../components/PageBar.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
@@ -92,19 +93,19 @@ const selected = ref(null);
 </script>
 
 <template>
-  <main class="container breakdown-page">
-    <div class="tournaments-bar breakdown-bar">
-      <h1 class="item-title tournaments-title">Meta Breakdown</h1>
-      <div class="segmented" role="group" aria-label="Time">
-        <button v-for="r in RANGES" :key="r.value" type="button" :class="{ active: range === r.value }" :aria-pressed="range === r.value" @click="range = r.value">
-          {{ r.label }}
-        </button>
-      </div>
-      <span v-if="!state.loading && state.enabled && !state.error" class="collection-count" role="status">
-        From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments, <b>{{ cards.deckCount.toLocaleString() }}</b> decklists
-        ({{ top8Decks.toLocaleString() }} in the top 8)
-      </span>
+  <PageBar title="Meta Breakdown" class="tournaments-bar breakdown-bar">
+    <div class="segmented" role="group" aria-label="Time">
+      <button v-for="r in RANGES" :key="r.value" type="button" :class="{ active: range === r.value }" :aria-pressed="range === r.value" @click="range = r.value">
+        {{ r.label }}
+      </button>
     </div>
+    <span v-if="!state.loading && state.enabled && !state.error" class="collection-count" role="status">
+      From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments, <b>{{ cards.deckCount.toLocaleString() }}</b> decklists
+      ({{ top8Decks.toLocaleString() }} in the top 8)
+    </span>
+  </PageBar>
+
+  <main class="container breakdown-page">
 
     <p v-if="state.error" class="error">{{ state.error }}</p>
     <p v-else-if="state.loading" class="status">Loading tournaments…</p>

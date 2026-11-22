@@ -12,6 +12,9 @@
   --muted: #9aa4b5;
   --accent: #c8a45a;
   --danger: #e57373;
+  /* Type scale: one size per role, used on every page */
+  --page-title-size: 1.75rem; /* Card Gallery, My Collection, Tournaments, a deck's name ... */
+  --section-title-size: 1.1rem; /* Showcase, Pet cards, Breakdown panels ... */
   color-scheme: dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
@@ -263,7 +266,7 @@ input {
 .item-title-input {
   overflow: hidden;
   margin: 0;
-  font-size: 2.1rem; /* about twice the old subheader name */
+  font-size: var(--page-title-size);
   font-weight: 800;
   line-height: 1.15;
   text-overflow: ellipsis;
@@ -315,10 +318,17 @@ input {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.result-count {
+/* A bar's count ("1,100 cards", "218 cards (103 printings)", "42 tournaments") */
+.result-count,
+.page-bar .collection-count {
   color: var(--muted);
   font-size: 0.9rem;
   white-space: nowrap;
+}
+.result-count b,
+.page-bar .collection-count b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .status {
@@ -564,23 +574,39 @@ input {
     --filter-scale: 0.9; /* keep touch targets usable on phones */
   }
 }
-.filter-bar {
+.page-bar {
   zoom: var(--filter-scale);
-  position: sticky;
-  top: calc(var(--header-h) / var(--filter-scale));
+  position: relative; /* the Filters panel hangs from it */
   z-index: 12;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 /* Same content edges as the header and the grid, despite the zoom. */
-.filter-bar .container {
+.page-bar .container {
   max-width: calc(1400px / var(--filter-scale));
   padding-inline: calc(16px / var(--filter-scale));
 }
-.filter-bar.expanded {
+.page-bar.sticky {
+  position: sticky;
+  top: calc(var(--header-h) / var(--filter-scale));
+}
+/* Every page's title, the same size everywhere (in a bar it undoes the bar's zoom) */
+.page-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--page-title-size);
+  font-weight: 800;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-bar .page-title {
+  font-size: calc(var(--page-title-size) / var(--filter-scale));
+}
+.page-bar.expanded {
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
 }
-.filter-bar-row {
+.page-bar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -616,15 +642,15 @@ input {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-.filter-bar .icon-toggle-control .icon-toggles {
+.page-bar .icon-toggle-control .icon-toggles {
   grid-template-columns: repeat(7, 32px);
   gap: 4px;
 }
-.filter-bar .icon-toggle {
+.page-bar .icon-toggle {
   width: 32px;
   height: 32px;
 }
-.filter-bar .icon-toggle img {
+.page-bar .icon-toggle img {
   width: 22px;
   height: 22px;
 }
@@ -641,7 +667,7 @@ input {
   user-select: none;
   touch-action: manipulation;
 }
-.filter-bar.expanded .filters-trigger {
+.page-bar.expanded .filters-trigger {
   border-bottom-color: var(--accent);
   color: var(--accent);
 }
@@ -663,7 +689,7 @@ input {
 }
 /* Bottom row of the bar: active filters on the left, count + sort on the right.
    flex-wrap moves the results group onto its own line when there isn't room. */
-.filter-bar-row.bar-end {
+.page-bar-row.bar-end {
   padding-block: 0 8px;
   row-gap: 8px;
 }
@@ -671,7 +697,7 @@ input {
   flex: 1 1 480px; /* below about 830px wide the count + sort group wraps under the chips */
   min-width: 0;
 }
-.filter-bar-row .bar-chips.active-filters {
+.page-bar-row .bar-chips.active-filters {
   margin: 0;
 }
 .bar-results {
@@ -699,7 +725,7 @@ input {
   transform: translateY(-8px);
   transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
 }
-.filter-bar.expanded .filter-panel {
+.page-bar.expanded .filter-panel {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -707,7 +733,7 @@ input {
 }
 @media (prefers-reduced-motion: reduce) {
   .filter-panel,
-  .filter-bar.expanded .filter-panel {
+  .page-bar.expanded .filter-panel {
     transition: none;
     transform: none;
   }
@@ -1268,7 +1294,7 @@ input {
   outline-offset: 2px;
 }
 /* Keep the up arrow off the open filter panel (the bar and the buttons are siblings). */
-.filter-bar.expanded ~ .scroll-buttons .scroll-up,
+.page-bar.expanded ~ .scroll-buttons .scroll-up,
 .scroll-button.hidden {
   opacity: 0;
   pointer-events: none;
@@ -2185,7 +2211,7 @@ input {
 }
 .panel-head h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--section-title-size);
 }
 .showcase-prefs-wrap {
   position: relative;
@@ -2444,19 +2470,6 @@ input {
   border-radius: 8px;
   background: var(--surface-2);
 }
-.tournaments-bar {
-  position: sticky;
-  top: 0;
-  z-index: 11;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  margin: 10px -16px 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-}
 .tournaments-bar .search {
   flex: 0 1 320px;
   min-width: 180px;
@@ -2623,7 +2636,7 @@ input {
   margin-top: 6px;
 }
 @media (max-width: 760px) {
-  .tournaments-bar {
+  .tournaments-bar.sticky {
     position: static;
   }
   .t-head {
@@ -2763,9 +2776,6 @@ input {
   font-weight: 600;
 }
 
-.tournaments-title {
-  margin: 0 6px 0 0;
-}
 .t-standings-head {
   margin-top: 8px;
   padding-bottom: 4px;
@@ -2839,6 +2849,7 @@ input {
 
 /* ---- Meta Breakdown ---- */
 .breakdown-page {
+  padding-top: 16px;
   padding-bottom: 24px;
 }
 .breakdown-panel {
@@ -2850,7 +2861,7 @@ input {
 }
 .breakdown-panel h2 {
   margin: 0 0 4px;
-  font-size: 1.05rem;
+  font-size: var(--section-title-size);
 }
 .breakdown-panel > .deck-note {
   margin: 0 0 12px;
@@ -3125,13 +3136,7 @@ button.breakdown-legend {
 .deck-power-list b {
   font-variant-numeric: tabular-nums;
 }
-/* Card Gallery: the title at the start of the filter bar */
-.gallery-title {
-  margin: 0;
-  font-size: 1.5rem;
-  white-space: nowrap;
-}
-.filter-bar-row .bar-search {
+.page-bar-row .bar-search {
   flex: 1 1 240px;
   max-width: 460px;
 }
