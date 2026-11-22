@@ -143,7 +143,7 @@ function onKey(e) {
 
     <div v-if="open" class="side-nav-panel">
       <a class="side-nav-brand" href="#/cards" data-nav-item title="Riftbound Database" @click="hide()">
-        <img class="side-nav-logo" src="/rbdb-logo.png" alt="" width="19" height="30" />
+        <img class="side-nav-logo" src="/rbdb-logo.png" alt="" width="480" height="772" />
         <span>Riftbound Database</span>
       </a>
       <ul class="side-nav-list">
