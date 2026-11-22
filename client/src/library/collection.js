@@ -1,6 +1,8 @@
 // Collection rules (plain JS, unit-tested in collection.test.js).
 //
-// A collection is { entries: [{ id, qty, addedAt }], pets: [ids], prefs }. Ids are
+// A collection is { entries: [{ id, qty, addedAt, foil?, lang? }], pets: [ids], prefs }. An
+// entry is one printing in one finish and one language: `foil` true for foil copies, `lang`
+// for copies not in English (e.g. "zh-CN"; no `lang` means English). Ids are
 // printing ids, so alternate arts, overnumbered and signature printings are their own
 // entries. Entries keep the order they were first added; adding a printing that's
 // already there adds to its quantity. Any number of cards, any quantity of each.
@@ -22,20 +24,20 @@ export const emptyCollection = () => ({ entries: [], pets: [], prefs: defaultPre
  */
 export function withDefaults(c = {}) {
   const prefs = { ...defaultPrefs(), ...(c.prefs ?? {}) };
-  const entries = mergeDuplicates((c.entries ?? []).map((e) => (e.foil === true ? e : stripFoil(e)))).entries;
+  const entries = mergeDuplicates((c.entries ?? []).map((e) => cleanLang(e.foil === true ? e : stripFoil(e)))).entries;
   return { entries, pets: c.pets ?? [], prefs };
 }
 
 /**
- * One entry per printing and finish (id + foil): duplicates merge into the first one
- * (quantities added, the earlier date kept). { entries, merged } (how many were folded in).
+ * One entry per printing, finish and language (id + foil + lang): duplicates merge into the
+ * first one (quantities added, the earlier date kept). { entries, merged } (how many were folded in).
  */
 export function mergeDuplicates(entries) {
   const at = new Map(); // entry key -> index in out
   const out = [];
   let merged = 0;
   for (const e of entries) {
-    const key = entryKey(e.id, e.foil === true);
+    const key = entryKey(e.id, e.foil === true, e.lang);
     if (!at.has(key)) {
       at.set(key, out.length);
       out.push(e);
@@ -48,41 +50,50 @@ export function mergeDuplicates(entries) {
   return { entries: merged ? out : entries, merged };
 }
 const stripFoil = ({ foil, ...e }) => e;
+// English is the default: no `lang` on English copies
+const cleanLang = ({ lang, ...e }) => (isLang(lang) && lang !== EN ? { ...e, lang } : e);
 
-/** An entry's key: the printing id, plus "#foil" for foil copies. */
-export const entryKey = (id, foil = false) => `${id}${foil ? '#foil' : ''}`;
-const isEntry = (id, foil) => (e) => e.id === id && Boolean(e.foil) === Boolean(foil);
+/** The default language, and what a language code looks like ("zh-CN", "fr", "ko-KR"). */
+export const EN = 'en';
+export const isLang = (v) => typeof v === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(v);
+const langOf = (lang) => (isLang(lang) && lang !== EN ? lang : EN);
+
+/** An entry's key: the printing id, plus "#foil" for foil copies and "@zh-CN" for copies not in English. */
+export const entryKey = (id, foil = false, lang = EN) => `${id}${foil ? '#foil' : ''}${langOf(lang) === EN ? '' : `@${lang}`}`;
+const isEntry = (id, foil, lang = EN) => (e) => e.id === id && Boolean(e.foil) === Boolean(foil) && langOf(e.lang) === langOf(lang);
 
 // --- editing (each returns a new collection) -------------------------------------------------
 
-/** Add `qty` copies of a printing (foil or not): a new entry at the end, or more of an existing one (its date kept). */
-export function addToCollection(c, id, qty = 1, now = new Date(), foil = false) {
+/** Add `qty` copies of a printing (foil or not, in a language): a new entry at the end, or more of an existing one (its date kept). */
+export function addToCollection(c, id, qty = 1, now = new Date(), foil = false, lang = EN) {
   const n = Math.max(0, Math.floor(Number(qty) || 0));
   if (!n) return c;
-  const at = c.entries.findIndex(isEntry(id, foil));
-  if (at === -1) return { ...c, entries: [...c.entries, { id, qty: n, addedAt: now.toISOString(), ...(foil ? { foil: true } : {}) }] };
+  const at = c.entries.findIndex(isEntry(id, foil, lang));
+  if (at === -1) return { ...c, entries: [...c.entries, { id, qty: n, addedAt: now.toISOString(), ...(foil ? { foil: true } : {}), ...(langOf(lang) === EN ? {} : { lang }) }] };
   const entries = [...c.entries];
   entries[at] = { ...entries[at], qty: entries[at].qty + n };
   return { ...c, entries };
 }
 
-/** Set a printing's quantity (foil or not); 0 removes that entry. */
-export function setQuantity(c, id, qty, foil = false) {
+/** Set a printing's quantity (foil or not, in a language); 0 removes that entry. */
+export function setQuantity(c, id, qty, foil = false, lang = EN) {
   const n = Math.max(0, Math.floor(Number(qty) || 0));
-  if (!n) return removeEntry(c, id, foil);
-  return { ...c, entries: c.entries.map((e) => (isEntry(id, foil)(e) ? { ...e, qty: n } : e)) };
+  if (!n) return removeEntry(c, id, foil, lang);
+  return { ...c, entries: c.entries.map((e) => (isEntry(id, foil, lang)(e) ? { ...e, qty: n } : e)) };
 }
 
-/** Remove one entry (normal or foil); the pet goes too once no copy of the printing is left. */
-export function removeEntry(c, id, foil = false) {
-  const entries = c.entries.filter((e) => !isEntry(id, foil)(e));
+/** Remove one entry (a finish in a language); the pet goes too once no copy of the printing is left. */
+export function removeEntry(c, id, foil = false, lang = EN) {
+  const entries = c.entries.filter((e) => !isEntry(id, foil, lang)(e));
   const stillOwned = entries.some((e) => e.id === id);
   return { ...c, entries, pets: stillOwned ? c.pets : c.pets.filter((p) => p !== id) };
 }
 
-/** Copies of a printing: all of them, or only foil (true) or only normal (false) ones. */
-export function qtyOf(c, id, foil) {
-  return c.entries.filter((e) => e.id === id && (foil === undefined || Boolean(e.foil) === Boolean(foil))).reduce((n, e) => n + e.qty, 0);
+/** Copies of a printing: all of them, or only foil (true) or only normal (false) ones, and optionally one language. */
+export function qtyOf(c, id, foil, lang) {
+  return c.entries
+    .filter((e) => e.id === id && (foil === undefined || Boolean(e.foil) === Boolean(foil)) && (lang === undefined || langOf(e.lang) === langOf(lang)))
+    .reduce((n, e) => n + e.qty, 0);
 }
 
 // --- pets ------------------------------------------------------------------------------------------
@@ -183,6 +194,7 @@ export const defaultFilters = () => ({
   quantity: { op: 'gte', n: null },
   set: setFilter.defaultValue(),
   printing: { values: [], mode: 'any' },
+  lang: 'all', // 'all', or one language ('en', 'zh-CN')
 });
 
 /**
@@ -199,6 +211,7 @@ export function filterCollection(c, lookup, f = defaultFilters(), market = 'usd'
     if (f.domain?.values?.length && !domainFilter.test(card, f.domain)) return;
     if (f.set?.values?.length && !setFilter.test(card, f.set)) return;
     if (f.printing?.values?.length && !printingKinds(card).some((k) => f.printing.values.includes(k))) return;
+    if (f.lang && f.lang !== 'all' && langOf(entry.lang) !== langOf(f.lang)) return;
     // Price compares whole dollars or euros ($5 = anything from $5.00 to $5.99 for "="), so the counter stays simple.
     const price = priceOf(card, market, entry.foil);
     if (f.price?.n !== null && f.price?.n !== undefined && !compare(price === null ? null : Math.floor(price), f.price)) return;
@@ -310,16 +323,33 @@ export function deckOwned(deck, owned, lookup) {
 }
 
 /**
- * A foil copy as the grid shows it: the card with `_foil` (the FOIL badge and foil prices)
- * and its own `_key`, so a printing's normal and foil entries are separate tiles. Cached per
- * card so the grid keeps the same objects between renders.
+ * A copy as the grid shows it: the card with `_foil` (the shimmer and foil prices), `_lang` and
+ * `_langTag` (the language badge) and its own `_key`, so a printing's finishes and languages are
+ * separate tiles. `image` is that language's image URL (null: the English image stays, with the
+ * badge). Cached per card so the grid keeps the same objects between renders.
  */
-const foilViews = new WeakMap();
-export function asFoil(card) {
+const copyViews = new WeakMap();
+export function copyView(card, { foil = false, lang = EN, tag = null, image = null } = {}) {
   if (!card) return card;
-  if (!foilViews.has(card)) foilViews.set(card, { ...card, _foil: true, _key: entryKey(card.id, true) });
-  return foilViews.get(card);
+  const l = langOf(lang);
+  if (!foil && l === EN) return card;
+  const key = entryKey(card.id, foil, l);
+  let views = copyViews.get(card);
+  if (!views) copyViews.set(card, (views = new Map()));
+  const cached = views.get(key);
+  if (cached && (cached._image ?? null) === (image ?? null)) return cached;
+  const v = {
+    ...card,
+    _key: key,
+    ...(foil ? { _foil: true } : {}),
+    ...(l === EN ? {} : { _lang: l, _langTag: tag ?? l.slice(0, 2).toUpperCase(), _image: image }),
+    ...(image ? { media: { ...card.media, image_url: image } } : {}),
+  };
+  views.set(key, v);
+  return v;
 }
+/** A foil copy in English. */
+export const asFoil = (card) => copyView(card, { foil: true });
 
 // --- Foil-only printings -------------------------------------------------------------------------
 
@@ -346,7 +376,7 @@ export const finishFor = (card, foil = false) => foilOnly(card) || Boolean(foil)
 export function migrateFoilOnly(c, lookup) {
   let migrated = 0;
   const out = [];
-  const foilAt = new Map(); // id -> index in out of its foil entry
+  const foilAt = new Map(); // id + language -> index in out of its foil entry
   for (const e of c.entries) {
     const card = lookup.get(e.id);
     const foil = e.foil === true || foilOnly(card);
@@ -355,11 +385,12 @@ export function migrateFoilOnly(c, lookup) {
       out.push(e);
       continue;
     }
-    if (foilAt.has(e.id)) {
-      const prev = out[foilAt.get(e.id)];
-      out[foilAt.get(e.id)] = { ...prev, qty: prev.qty + e.qty, addedAt: prev.addedAt < e.addedAt ? prev.addedAt : e.addedAt };
+    const key = entryKey(e.id, true, e.lang);
+    if (foilAt.has(key)) {
+      const prev = out[foilAt.get(key)];
+      out[foilAt.get(key)] = { ...prev, qty: prev.qty + e.qty, addedAt: prev.addedAt < e.addedAt ? prev.addedAt : e.addedAt };
     } else {
-      foilAt.set(e.id, out.length);
+      foilAt.set(key, out.length);
       out.push({ ...e, foil: true });
     }
   }
@@ -370,17 +401,18 @@ export function migrateFoilOnly(c, lookup) {
  * The Add mode's tiles for some printings, one per finish (a foil tile is asFoil): each finish
  * owned shows its tile, plus the finish a click adds (the Foil tick; foil-only printings are
  * always foil). So an unowned printing shows one tile, one owned in both finishes two.
- * `owned(id, foil)` gives the copies of a finish.
+ * `owned(id, foil)` gives the copies of a finish (in the language being added); `view(card, foil)`
+ * makes a tile (default: the English card, or asFoil).
  */
-export function addTiles(cards, foilTick, owned) {
+export function addTiles(cards, foilTick, owned, view = (c, foil) => (foil ? asFoil(c) : c)) {
   const out = [];
   for (const c of cards) {
     const only = foilOnly(c);
     const regular = !only && owned(c.id, false) > 0;
     const foil = owned(c.id, true) > 0;
     // Regular: owned, or what a click adds with the tick off. Foil: owned, foil-only, or the tick on.
-    if (!only && (regular || !foilTick)) out.push(c);
-    if (only || foil || foilTick) out.push(asFoil(c));
+    if (!only && (regular || !foilTick)) out.push(view(c, false));
+    if (only || foil || foilTick) out.push(view(c, true));
   }
   return out;
 }

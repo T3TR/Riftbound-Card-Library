@@ -41,7 +41,8 @@ Run these from the project root.
 | `npm run build` | Builds the app into `client/dist`. |
 | `npm start` | Starts the API only, and serves the built app from `client/dist` too (run `npm run build` first). |
 | `npm test` | Runs every test: server (node:test) and app (Vitest). |
-| `npm run sync` | Re-downloads every card from Riot's gallery and rebuilds `data/` (cards, sets, filter lists), applying the ban list and card corrections. The app's **Sync now** button does the same. |
+| `npm run sync` | Re-downloads every card from Riot's gallery and rebuilds `data/` (cards, sets, filter lists), applying the ban list and card corrections, then refreshes the Chinese card images. The app's **Sync now** button does the same. |
+| `npm run sync:languages` | Refreshes only the map of Simplified Chinese card images (from OpenRift) for the collection's Language. |
 | `npm run tournaments:resync` | Fetches every tournament again from the start (normal refreshes only fetch from the newest cached tournament on). Takes several minutes; rarely needed. |
 | `npm run audit:domains` | Read-only check that every card's domain matches its printed card (the name banner's colour) and, for older sets, Riftcodex. Lists disagreements. Run it after a sync that brings a new set. Options: `--set RAD`, `--no-riftcodex`, `--cards file.json`. |
 | `npm run glyphs:refresh` | Re-downloads the card-text icons from Riot's CDN and updates `shared/glyphs.json`. |
@@ -91,10 +92,13 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   favourites, which you drag in and reorder.
 - Search your collection, or **Add** any printing by name: click a card to add a copy (tick **Foil** to add foil
   copies; the Card Gallery's + menu has a Foil option too).
-- Foil copies are their own tiles, with a rainbow **FOIL** badge and the foil price (or the normal price marked "~"
+- Foil copies are their own tiles, with a rainbow shimmer and the foil price (or the normal price marked "~"
   when the shop has no foil price). Rare, Epic, Showcase and Promo cards (and signature and overnumbered printings)
   only exist as foil, so they're always added as foil. Legality doesn't matter here, so there are no BANNED badges. Filter by domain, minimum price, minimum quantity, set and
-  printing. Sort by date added, name, price or quantity.
+  printing, and **Language**. Sort by date added, name, price or quantity.
+- **Language** (English or Simplified Chinese): in Search it shows copies in one language (All languages by default);
+  in Add it's the language of the copies you add. Chinese copies show the Chinese card image (from
+  [OpenRift](https://openrift.app)) and a ZH badge; the card details keep the English text.
 - Hover a card: **+** (left) and **−** (right) change the quantity, the red bin (top right) removes every copy after
   asking. Decks never add to the collection.
 
@@ -133,6 +137,7 @@ Everything the app keeps lives in `data/`, which git ignores:
 | `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. |
 | `prices.json` | Cached prices from PokéWallet. |
 | `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
+| `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
 | `collection.json` | Your collection, pet cards and showcase settings. |
 
