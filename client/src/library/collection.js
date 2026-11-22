@@ -11,7 +11,8 @@ import domainFilter from '../filters/domain.js';
 import setFilter from '../filters/set.js';
 
 export const MAX_SHOWCASE = 50;
-export const defaultPrefs = () => ({ showcaseCount: 10, showcaseDomains: domainFilter.defaultValue(), showcaseMarket: 'usd' });
+// priceMarket: the market the collection's Min price filter and price sort use ('usd' TCGplayer, 'eur' Cardmarket)
+export const defaultPrefs = () => ({ showcaseCount: 10, showcaseDomains: domainFilter.defaultValue(), showcaseMarket: 'usd', priceMarket: 'usd' });
 export const emptyCollection = () => ({ entries: [], pets: [], prefs: defaultPrefs() });
 
 /**
@@ -21,8 +22,30 @@ export const emptyCollection = () => ({ entries: [], pets: [], prefs: defaultPre
  */
 export function withDefaults(c = {}) {
   const prefs = { ...defaultPrefs(), ...(c.prefs ?? {}) };
-  const entries = (c.entries ?? []).map((e) => (e.foil === true ? e : stripFoil(e)));
+  const entries = mergeDuplicates((c.entries ?? []).map((e) => (e.foil === true ? e : stripFoil(e)))).entries;
   return { entries, pets: c.pets ?? [], prefs };
+}
+
+/**
+ * One entry per printing and finish (id + foil): duplicates merge into the first one
+ * (quantities added, the earlier date kept). { entries, merged } (how many were folded in).
+ */
+export function mergeDuplicates(entries) {
+  const at = new Map(); // entry key -> index in out
+  const out = [];
+  let merged = 0;
+  for (const e of entries) {
+    const key = entryKey(e.id, e.foil === true);
+    if (!at.has(key)) {
+      at.set(key, out.length);
+      out.push(e);
+      continue;
+    }
+    merged++;
+    const prev = out[at.get(key)];
+    out[at.get(key)] = { ...prev, qty: prev.qty + e.qty, addedAt: prev.addedAt < e.addedAt ? prev.addedAt : e.addedAt };
+  }
+  return { entries: merged ? out : entries, merged };
 }
 const stripFoil = ({ foil, ...e }) => e;
 
@@ -162,8 +185,11 @@ export const defaultFilters = () => ({
   printing: { values: [], mode: 'any' },
 });
 
-/** The grid's items [{ entry, card, order }] that pass the filters (cards no longer in the data never pass). */
-export function filterCollection(c, lookup, f = defaultFilters()) {
+/**
+ * The grid's items [{ entry, card, order }] that pass the filters (cards no longer in the data
+ * never pass). `market`: the price the Min price applies to ('usd' TCGplayer, 'eur' Cardmarket).
+ */
+export function filterCollection(c, lookup, f = defaultFilters(), market = 'usd') {
   const q = f.query?.trim().toLowerCase() ?? '';
   const out = [];
   c.entries.forEach((entry, order) => {
@@ -173,9 +199,9 @@ export function filterCollection(c, lookup, f = defaultFilters()) {
     if (f.domain?.values?.length && !domainFilter.test(card, f.domain)) return;
     if (f.set?.values?.length && !setFilter.test(card, f.set)) return;
     if (f.printing?.values?.length && !printingKinds(card).some((k) => f.printing.values.includes(k))) return;
-    // Price compares whole dollars ($5 = anything from $5.00 to $5.99 for "="), so the counter stays simple.
-    const usd = priceOf(card, 'usd', entry.foil);
-    if (f.price?.n !== null && f.price?.n !== undefined && !compare(usd === null ? null : Math.floor(usd), f.price)) return;
+    // Price compares whole dollars or euros ($5 = anything from $5.00 to $5.99 for "="), so the counter stays simple.
+    const price = priceOf(card, market, entry.foil);
+    if (f.price?.n !== null && f.price?.n !== undefined && !compare(price === null ? null : Math.floor(price), f.price)) return;
     if (!compare(entry.qty, f.quantity)) return;
     out.push({ entry, card, order });
   });
@@ -189,12 +215,12 @@ export const SORTS = [
   { value: 'quantity', label: 'Quantity' },
 ];
 /** Sort grid items; "added" is the order cards were first added (oldest first when ascending). */
-export function sortCollection(items, sort = 'added', dir = 'asc') {
+export function sortCollection(items, sort = 'added', dir = 'asc', market = 'usd') {
   const sign = dir === 'desc' ? -1 : 1;
   const key = {
     added: (i) => i.order,
     name: (i) => i.card.name,
-    price: (i) => priceOf(i.card, 'usd', i.entry.foil) ?? -Infinity,
+    price: (i) => priceOf(i.card, market, i.entry.foil) ?? -Infinity,
     quantity: (i) => i.entry.qty,
   }[sort] ?? ((i) => i.order);
   return [...items].sort((a, b) => {
@@ -206,10 +232,10 @@ export function sortCollection(items, sort = 'added', dir = 'asc') {
 }
 
 /** Options for the collection's own dropdowns and counters (from the cards it holds). */
-export function collectionOptions(c, lookup, ctx) {
+export function collectionOptions(c, lookup, ctx, market = 'usd') {
   const cards = c.entries.map((e) => lookup.get(e.id)).filter(Boolean);
   const sub = { ...ctx, cards };
-  const prices = cards.map((card) => priceOf(card, 'usd')).filter((v) => v !== null);
+  const prices = c.entries.map((e) => (lookup.has(e.id) ? priceOf(lookup.get(e.id), market, e.foil) : null)).filter((v) => v !== null);
   const qtys = c.entries.map((e) => e.qty);
   return {
     domain: domainFilter.options(ctx), // every domain, owned or not
@@ -338,4 +364,23 @@ export function migrateFoilOnly(c, lookup) {
     }
   }
   return { collection: { ...c, entries: out }, migrated };
+}
+
+/**
+ * The Add mode's tiles for some printings, one per finish (a foil tile is asFoil): each finish
+ * owned shows its tile, plus the finish a click adds (the Foil tick; foil-only printings are
+ * always foil). So an unowned printing shows one tile, one owned in both finishes two.
+ * `owned(id, foil)` gives the copies of a finish.
+ */
+export function addTiles(cards, foilTick, owned) {
+  const out = [];
+  for (const c of cards) {
+    const only = foilOnly(c);
+    const regular = !only && owned(c.id, false) > 0;
+    const foil = owned(c.id, true) > 0;
+    // Regular: owned, or what a click adds with the tick off. Foil: owned, foil-only, or the tick on.
+    if (!only && (regular || !foilTick)) out.push(c);
+    if (only || foil || foilTick) out.push(asFoil(c));
+  }
+  return out;
 }

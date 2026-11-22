@@ -280,7 +280,8 @@ export function validateCollection(input) {
   const list = input.entries ?? [];
   if (!Array.isArray(list)) throw new LibraryError('entries must be a list');
   if (list.length > COLLECTION_LIMITS.entries) throw new LibraryError(`At most ${COLLECTION_LIMITS.entries} different printings`);
-  const seen = new Set();
+  const seen = new Set(); // entry keys: the id, plus "#foil" for foil copies
+  const owned = new Set(); // printing ids (for the pets)
   const entries = list.map((e) => {
     if (!e || typeof e !== 'object') throw new LibraryError('Bad entry');
     if (typeof e.id !== 'string' || !ID_RE.test(e.id)) throw new LibraryError('Bad card id in entries');
@@ -289,20 +290,21 @@ export function validateCollection(input) {
     const key = `${e.id}${foil ? '#foil' : ''}`;
     if (seen.has(key)) throw new LibraryError(`${e.id}${foil ? ' (foil)' : ''} is listed twice`);
     seen.add(key);
-    seen.add(e.id);
+    owned.add(e.id);
     if (!Number.isInteger(e.qty) || e.qty < 1 || e.qty > COLLECTION_LIMITS.qty) throw new LibraryError(`Bad quantity for ${e.id}`);
     if (typeof e.addedAt !== 'string' || e.addedAt.length > 40 || Number.isNaN(Date.parse(e.addedAt))) throw new LibraryError(`Bad date for ${e.id}`);
     return foil ? { id: e.id, qty: e.qty, addedAt: e.addedAt, foil: true } : { id: e.id, qty: e.qty, addedAt: e.addedAt };
   });
   const petList = input.pets ?? [];
   if (!Array.isArray(petList) || petList.length > COLLECTION_LIMITS.pets) throw new LibraryError(`pets: at most ${COLLECTION_LIMITS.pets}`);
-  const pets = [...new Set(petList.filter((id) => typeof id === 'string' && seen.has(id)))];
+  const pets = [...new Set(petList.filter((id) => typeof id === 'string' && owned.has(id)))];
   const p = input.prefs && typeof input.prefs === 'object' ? input.prefs : {};
   const count = Number.isInteger(p.showcaseCount) ? Math.max(1, Math.min(COLLECTION_LIMITS.showcase, p.showcaseCount)) : 10;
   const d = p.showcaseDomains && typeof p.showcaseDomains === 'object' ? p.showcaseDomains : {};
   const prefs = {
     showcaseCount: count,
     showcaseMarket: p.showcaseMarket === 'eur' ? 'eur' : 'usd',
+    priceMarket: p.priceMarket === 'eur' ? 'eur' : 'usd', // the collection's Min price filter and price sort
     showcaseDomains: {
       values: Array.isArray(d.values) ? [...new Set(d.values.filter((v) => DOMAINS.includes(v)))] : [],
       mode: d.mode === 'exact' ? 'exact' : 'includes',

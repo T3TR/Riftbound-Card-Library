@@ -7,7 +7,7 @@
 //   name and add it); then the collection grid, in the order cards were added.
 // Cards are added only here (Add mode) and from the + on the Cards page tiles.
 import { matchesSearch } from '../filters/searchQuery.js';
-import { computed, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { collectionStore } from '../stores/collection.js';
 import domainFilter from '../filters/domain.js';
@@ -18,6 +18,7 @@ import {
   PRINTING_OPTIONS,
   SORTS,
   addPet,
+  addTiles,
   addToCollection,
   asFoil,
   collectionOptions,
@@ -54,12 +55,20 @@ const ownedMap = computed(() => {
   for (const e of col.value.entries) m.set(e.id, (m.get(e.id) ?? 0) + e.qty);
   return m;
 });
-const qty = (card) => ownedMap.value.get(card.id) ?? 0; // every copy, normal and foil (Add mode)
+const qty = (card) => ownedMap.value.get(card.id) ?? 0; // every copy, normal and foil
 const entryQty = (card) => qtyMap.value.get(entryKey(card.id, Boolean(card._foil))) ?? 0;
+// The quantity bubble under a tile's tags (×1 too): the copies of that tile's finish
+const entryBubbles = (card) => {
+  const n = entryQty(card);
+  return n ? [{ label: `×${n}`, title: `${n} owned${card._foil ? ' (foil)' : ''}` }] : [];
+};
 const view = (card, entry) => (entry?.foil ? asFoil(card) : card);
 
 const totals = computed(() => collectionTotals(col.value, lookup.value));
-const opts = computed(() => collectionOptions(col.value, lookup.value, cardStore.ctx.value));
+// The Min price filter and the price sort use one market, kept with the collection's prefs
+const priceMarket = computed(() => (col.value.prefs?.priceMarket === 'eur' ? 'eur' : 'usd'));
+const setPriceMarket = (m) => m !== priceMarket.value && update({ ...col.value, prefs: { ...col.value.prefs, priceMarket: m } });
+const opts = computed(() => collectionOptions(col.value, lookup.value, cardStore.ctx.value, priceMarket.value));
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const status = computed(() => ({ saving: 'Saving…', saved: 'Saved', error: collectionStore.state.error ?? 'Not saved', loading: 'Loading…' })[collectionStore.state.status] ?? '');
 
@@ -115,6 +124,8 @@ function onPetDrop(e, index = Infinity) {
   else update(r.collection);
 }
 const pets = computed(() => col.value.pets.map((id) => ({ id, card: lookup.value.get(id) ?? null })));
+// A pet shimmers when its copies are all foil
+const petFoil = (id) => !qtyMap.value.has(entryKey(id, false)) && qtyMap.value.has(entryKey(id, true));
 
 // --- search / add bar ----------------------------------------------------------------------------------
 const mode = ref('search'); // 'search' the collection | 'add' cards to it
@@ -138,7 +149,7 @@ function clearFilters() {
   Object.assign(filters, defaultFilters());
 }
 
-const items = computed(() => sortCollection(filterCollection(col.value, lookup.value, filters), sort.value, dir.value));
+const items = computed(() => sortCollection(filterCollection(col.value, lookup.value, filters, priceMarket.value), sort.value, dir.value, priceMarket.value));
 const gridCards = computed(() => items.value.map((i) => view(i.card, i.entry)));
 // "12 cards (8 printings)" for what the filters show
 const shownCount = computed(() => ({ cards: items.value.reduce((n, i) => n + i.entry.qty, 0), printings: items.value.length }));
@@ -152,13 +163,36 @@ const addResults = computed(() => {
   if (q.length < 2) return [];
   return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token');
 });
-const addVisible = computed(() => addResults.value.slice(0, addShown.value));
 const addFoil = ref(false); // Add mode: clicks add foil copies
+// One tile per finish: a printing owned in both shows a regular and a foil tile (the foil one
+// shimmers); an unowned one shows the finish a click would add (the Foil tick; Rare and above
+// are always foil). Each tile adds a copy of its own finish.
+const addVisible = computed(() => addTiles(addResults.value.slice(0, addShown.value), addFoil.value, (id, foil) => qtyMap.value.get(entryKey(id, foil)) ?? 0));
 function addCopies(card, n = 1) {
-  const foil = finishFor(card, addFoil.value); // Rare and above are always foil
+  const foil = Boolean(card._foil) || finishFor(card, false); // the tile's finish (Rare and above are always foil)
   update(addToCollection(col.value, card.id, n, new Date(), foil));
-  say(`Added ${n > 1 ? `${n}× ` : ''}${foil ? 'foil ' : ''}${card.name} to your collection (${ownedMap.value.get(card.id) ?? 0} owned)`);
+  const regular = qtyMap.value.get(entryKey(card.id, false)) ?? 0;
+  const foils = qtyMap.value.get(entryKey(card.id, true)) ?? 0;
+  const owned = [regular && `${regular} regular`, foils && `${foils} foil`].filter(Boolean).join(', ');
+  say(`Added ${n > 1 ? `${n}× ` : ''}${foil ? 'foil ' : ''}${card.name} to your collection (${owned} owned)`);
 }
+
+// Add mode: focusing the search clears it, and Ctrl+Z (Cmd+Z) straight after brings the text back
+const searchEl = ref(null);
+let cleared = null; // the text a focus cleared, until something is typed
+function onSearchFocus() {
+  if (mode.value !== 'add' || !filters.query) return;
+  cleared = filters.query;
+  filters.query = '';
+  addShown.value = ADD_PAGE;
+}
+function onSearchKey(e) {
+  if (cleared === null || filters.query !== '' || e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+  e.preventDefault();
+  filters.query = cleared;
+  cleared = null;
+}
+watch(mode, () => (cleared = null));
 
 // --- quantities ------------------------------------------------------------------------------------------
 const foilOf = (card) => Boolean(card._foil);
@@ -221,9 +255,9 @@ const selected = ref(null);
         v-if="showcaseCards.length"
         class="showcase-grid"
         :cards="showcaseCards"
-        :count-of="entryQty"
-        :count-title="(c) => `${entryQty(c)} owned${c._foil ? ' (foil)' : ''}`"
+        :bubbles-of="entryBubbles"
         :add-button="false"
+        preview
         draggable
         @drag="startDrag"
         @dragend="endDrag"
@@ -252,6 +286,8 @@ const selected = ref(null);
           :card="p.card"
           :id="p.id"
           :qty="1"
+          :foil="petFoil(p.id)"
+          preview
           draggable="true"
           @dragstart="startPetDrag($event, p.id)"
           @dragend="endDrag"
@@ -275,22 +311,39 @@ const selected = ref(null);
         </div>
         <!-- One text for both modes: switching keeps what's typed -->
         <input
+          ref="searchEl"
           v-model="filters.query"
           type="search"
           class="search"
           :placeholder="mode === 'search' ? 'Search your collection…' : 'Find any card to add…'"
           :aria-label="mode === 'search' ? 'Search your collection' : 'Find a card to add, by name'"
-          @input="addShown = ADD_PAGE"
+          @input="(addShown = ADD_PAGE), filters.query && (cleared = null)"
+          @focus="onSearchFocus"
+          @keydown="onSearchKey"
         />
         <span class="collection-count" role="status">
           <template v-if="mode === 'search'"><b>{{ shownCount.cards.toLocaleString() }}</b> cards <small>({{ shownCount.printings.toLocaleString() }} printings)</small></template>
           <template v-else-if="filters.query.trim().length >= 2"><b>{{ addResults.length.toLocaleString() }}</b> printings found</template>
         </span>
         <button v-if="mode === 'search' && filtersActive" type="button" class="link-button" @click="clearFilters">Clear</button>
+        <label v-if="mode === 'add'" class="inline-check add-foil" title="Add foil copies of commons and uncommons (Rare and above are always foil)">
+          <input v-model="addFoil" type="checkbox" /> Foil
+        </label>
         <template v-if="mode === 'search'">
           <IconToggleControl class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
           <div class="collection-filter">
-            <label class="filter-label" for="stat-cprice">Min price ($)</label>
+            <label class="filter-label" for="stat-cprice">Min price</label>
+            <!-- Which market's price: one of the two, like a radio pair -->
+            <span class="price-market" role="radiogroup" aria-label="Price market">
+              <label class="price-market-option" title="TCGplayer market price">
+                <input type="checkbox" role="radio" :checked="priceMarket === 'usd'" :aria-checked="priceMarket === 'usd'" @change="setPriceMarket('usd'); $event.target.checked = true" />
+                <img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />
+              </label>
+              <label class="price-market-option" title="Cardmarket low price">
+                <input type="checkbox" role="radio" :checked="priceMarket === 'eur'" :aria-checked="priceMarket === 'eur'" @change="setPriceMarket('eur'); $event.target.checked = true" />
+                <img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />
+              </label>
+            </span>
             <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" :show-ops="false" @update="filters.price = $event" />
           </div>
           <div class="collection-filter">
@@ -318,12 +371,6 @@ const selected = ref(null);
           </div>
         </template>
       </div>
-      <p v-if="mode === 'add'" class="deck-hint">
-        Any printing: click a card to add a copy (click again for more). The number shows how many you own.
-        <label class="inline-check add-foil" title="Commons and uncommons: add foil copies. Rare and above are always foil.">
-          <input v-model="addFoil" type="checkbox" /> Foil <small>(Rare and above are always foil)</small>
-        </label>
-      </p>
     </div>
 
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
@@ -333,11 +380,7 @@ const selected = ref(null);
       <p v-if="filters.query.trim().length < 2" class="status">Type at least two letters of a card name.</p>
       <p v-else-if="!addResults.length" class="status">No cards match.</p>
       <!-- Add mode: a click adds one copy -->
-      <CardGrid v-else :legality="false" :cards="addVisible" :count-of="qty" :count-title="(c) => `${qty(c)} owned`" :add-button="false" @select="addCopies($event)">
-        <template #actions="{ card }">
-          <span v-if="qty(card)" class="owned">{{ qty(card) }} owned</span>
-        </template>
-      </CardGrid>
+      <CardGrid v-else :legality="false" :cards="addVisible" :bubbles-of="entryBubbles" :add-button="false" preview @select="addCopies($event)" />
       <button v-if="addResults.length > addShown" type="button" class="deck-button more" @click="addShown += ADD_PAGE">Show more ({{ addResults.length - addShown }})</button>
     </div>
 
@@ -353,9 +396,9 @@ const selected = ref(null);
         :legality="false"
         v-else
         :cards="gridCards"
-        :count-of="entryQty"
-        :count-title="(c) => `${entryQty(c)} owned${c._foil ? ' (foil)' : ''}`"
+        :bubbles-of="entryBubbles"
         :add-button="false"
+        preview
         draggable
         @drag="startDrag"
         @dragend="endDrag"
