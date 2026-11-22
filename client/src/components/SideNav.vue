@@ -1,6 +1,7 @@
 <script setup>
 // The app's navigation: a thin strip on the left edge with three centred dots. Hovering
-// it (or focusing it) opens the nav over the page; it closes shortly after the pointer
+// it (or focusing it) opens the nav over the page, and the strip moves to the panel's inner
+// (right) edge, with any scrollbar just left of it; it closes shortly after the pointer
 // leaves, unless focus is inside, and Escape closes it.
 //
 // Inside, accordion menus (see nav/tree.js): Cards, and Library, which opens below
@@ -144,7 +145,7 @@ function onKey(e) {
     <div v-if="open" class="side-nav-panel">
       <a class="side-nav-brand" href="#/cards" data-nav-item title="Riftbound Database" @click="hide()">
         <img class="side-nav-logo" src="/rbdb-logo.png" alt="" width="480" height="772" />
-        <span>Riftbound Database</span>
+        <span class="side-nav-title"><span>Riftbound</span><span>Database</span></span>
       </a>
       <ul class="side-nav-list">
         <SideNavNode v-for="node in NAV.children" :key="node.id" :node="node" :depth="0" />

@@ -1,6 +1,7 @@
 :root {
   --header-h: 0px; /* no app header: pages start at the top (the side nav is on the left) */
   --nav-strip: 14px; /* the collapsed side nav */
+  --nav-panel-w: 220px; /* the open side nav, without its strip */
   --banned-bg: #e0101c; /* BANNED badge background (white text 4.85:1) */
   --banned-text: #ff4d57; /* "Banned" text on dark panels (5.3:1 on the surface colour) */
   --bg: #0f1218;
@@ -84,12 +85,18 @@ input {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 260px;
+  order: -1; /* open: the panel sits left of the strip, so the strip's line marks its inner edge */
+  width: var(--nav-panel-w);
   height: 100%;
   overflow-y: auto;
-  padding: 16px 14px;
-  border-right: 1px solid var(--border);
+  /* The scrollbar's room is always kept (left of the strip), so opening a long section never
+     narrows the entries or wraps the title */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: 14px 6px 14px 12px;
   background: var(--surface);
+}
+.side-nav.open {
   box-shadow: 12px 0 28px rgb(0 0 0 / 0.45);
 }
 .side-nav-brand {
@@ -97,16 +104,20 @@ input {
   align-items: center;
   gap: 10px;
   color: var(--accent);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1.15;
   text-decoration: none;
 }
+.side-nav-title {
+  display: flex;
+  flex-direction: column; /* "Riftbound" over "Database", always */
+}
 .side-nav-logo {
   flex: none;
   width: auto;
-  height: 30px; /* about the title's line (the image is 480 x 772) */
+  height: 44px; /* the title's two lines (the image is 480 x 772) */
 }
 .side-nav-brand:focus-visible {
   outline: 2px solid var(--accent);
