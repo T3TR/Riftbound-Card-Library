@@ -3686,3 +3686,51 @@ a.price-label:focus-visible {
 .card-grid.tiny .variant-labels {
   display: none;
 }
+
+/* Collection: quantity bubbles (×1, ×2, FOIL ×1) under the tag row, or in the corner */
+.variant-stack {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.variant-stack .variant-labels {
+  position: static;
+}
+.qty-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.qty-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.82);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.22), 0 2px 6px rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+.qty-bubble.foil {
+  background: linear-gradient(110deg, #ff5f6d, #ffc371, #f9f871, #6ee7b7, #60a5fa, #a78bfa, #f472b6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 6px rgb(0 0 0 / 0.45);
+  color: #111;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+}
+/* Add mode: the Foil tick sits in the bar's row */
+.collection-bar-row .add-foil {
+  margin-left: 4px;
+}

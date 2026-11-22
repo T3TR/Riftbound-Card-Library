@@ -46,7 +46,7 @@ describe('click-to-add and the deck search buttons', () => {
   it('the collection shows no BANNED badges; the deck search button reads "+ Sideboard"', () => {
     const s = src('views/CollectionView.vue');
     expect((s.match(/:legality="false"/g) ?? []).length).toBeGreaterThanOrEqual(4); // showcase, add, grid, pets
-    expect(src('components/CardBadges.vue')).toMatch(/v-if="legality && card\._n\.banned"/);
+    expect(src('components/CardBadges.vue')).toMatch(/const banned = computed\(\(\) => props\.legality && props\.card\._n\.banned\)/);
     expect(src('components/DeckBuilder.vue')).toMatch(/alt-label="\+ Sideboard"/);
   });
 

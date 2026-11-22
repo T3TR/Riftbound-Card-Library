@@ -28,6 +28,7 @@ const props = defineProps({
   legality: { type: Boolean, default: true }, // BANNED badges
   zoomable: { type: Boolean, default: false }, // follow the Card Gallery's magnifier (galleryZoom)
   preview: { type: Boolean, default: false }, // hover a tile for a large image (the deck builder's preview)
+  bubblesOf: { type: Function, default: null }, // card -> quantity bubbles under the tags (the Collection), instead of the ×N tag
 });
 // The zoom is read from the shared ref here, not passed as a prop: a prop change would
 // re-render every tile on each step of the slider
@@ -144,7 +145,7 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
             height="1039"
             :draggable="draggable ? 'false' : undefined"
           />
-          <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" :legality="legality" />
+          <CardBadges :card="card" :count="count(card)" :count-title="countLabel(card)" :legality="legality" :bubbles="bubblesOf ? bubblesOf(card) : null" />
         </span>
       </button>
       <!-- Outside the button: links to buy, and the tile's own controls (e.g. the collection's + − ×) -->

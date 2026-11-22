@@ -70,4 +70,8 @@ test('foil copies: a printing can have a normal and a foil entry; old entries st
   ]);
   assert.deepEqual(c.pets, ['ogn-001-298']);
   assert.throws(() => validateCollection({ entries: [{ id: 'ogn-001-298', qty: 1, addedAt: at, foil: true }, { id: 'ogn-001-298', qty: 1, addedAt: at, foil: true }] }), /listed twice/);
+  // Regression: a foil entry before the normal one of the same printing (same set and number) used to clash
+  const both = validateCollection({ entries: [{ id: 'ogn-001-298', qty: 2, addedAt: at, foil: true }, { id: 'ogn-001-298', qty: 1, addedAt: at }], pets: ['ogn-001-298'] });
+  assert.deepEqual(both.entries.map((e) => [e.id, e.qty, e.foil ?? false]), [['ogn-001-298', 2, true], ['ogn-001-298', 1, false]]);
+  assert.deepEqual(both.pets, ['ogn-001-298']);
 });

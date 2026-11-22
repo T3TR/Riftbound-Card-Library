@@ -21,8 +21,30 @@ export const emptyCollection = () => ({ entries: [], pets: [], prefs: defaultPre
  */
 export function withDefaults(c = {}) {
   const prefs = { ...defaultPrefs(), ...(c.prefs ?? {}) };
-  const entries = (c.entries ?? []).map((e) => (e.foil === true ? e : stripFoil(e)));
+  const entries = mergeDuplicates((c.entries ?? []).map((e) => (e.foil === true ? e : stripFoil(e)))).entries;
   return { entries, pets: c.pets ?? [], prefs };
+}
+
+/**
+ * One entry per printing and finish (id + foil): duplicates merge into the first one
+ * (quantities added, the earlier date kept). { entries, merged } (how many were folded in).
+ */
+export function mergeDuplicates(entries) {
+  const at = new Map(); // entry key -> index in out
+  const out = [];
+  let merged = 0;
+  for (const e of entries) {
+    const key = entryKey(e.id, e.foil === true);
+    if (!at.has(key)) {
+      at.set(key, out.length);
+      out.push(e);
+      continue;
+    }
+    merged++;
+    const prev = out[at.get(key)];
+    out[at.get(key)] = { ...prev, qty: prev.qty + e.qty, addedAt: prev.addedAt < e.addedAt ? prev.addedAt : e.addedAt };
+  }
+  return { entries: merged ? out : entries, merged };
 }
 const stripFoil = ({ foil, ...e }) => e;
 

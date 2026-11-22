@@ -40,6 +40,11 @@ export function printingCodes(card) {
   return [alt && 'ALT', sig && 'SIG', over && 'OVN', promo && 'PRM'].filter(Boolean);
 }
 
+/** The badge order on a tile, left to right (after BANNED and FOIL): SIG, OVN, ALT, then PRM. */
+export const BADGE_ORDER = ['SIG', 'OVN', 'ALT', 'PRM'];
+/** A printing's codes in badge order. */
+export const badgeCodes = (card) => printingCodes(card).sort((a, b) => BADGE_ORDER.indexOf(a) - BADGE_ORDER.indexOf(b));
+
 /** Variant printings get their own tile; standard printings group by card. */
 const tileKey = (n, id) => (n.isVariant && !n.isBase ? `printing:${id}` : `card:${n.printingKey}`);
 
