@@ -2169,17 +2169,42 @@ input {
 /* ---- Collection page ---- */
 .collection-page {
   padding-top: 16px;
+}
+/* The collection's search bar (a PageBar like the Card Gallery's): Search/Add, the search
+   box, the count and the domains; the other filters in its Filters hover panel */
+.collection-search {
+  flex: 1 1 240px;
+  min-width: 160px;
+  max-width: 460px;
+}
+.collection-body {
+  padding-top: 14px;
   padding-bottom: 24px;
 }
-.collection-head {
-  margin-bottom: 16px;
+.price-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.price-filter .stat-row.no-ops {
+  grid-template-columns: minmax(0, 120px) 1.6em;
+}
+/* The Language filter: a plain select drawn like the panel's dropdowns */
+.lang-select.panel-select {
+  width: 100%;
+  height: auto;
+  padding: 7px 10px;
+  background-color: var(--surface-2);
+}
+.page-bar-row .inline-check .lang-select {
+  height: 32px;
+}
+/* My Collection: the title and the totals in a page bar */
 .collection-stats {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 22px;
-  margin-top: 6px;
   font-size: 0.95rem;
 }
 .collection-stat b,
@@ -2311,85 +2336,6 @@ input {
 }
 .card-cell[draggable='true'] .card-tile {
   cursor: grab;
-}
-/* The sticky search and filters bar */
-.collection-bar {
-  position: sticky;
-  top: 0;
-  z-index: 11;
-  margin: 0 -16px 14px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-}
-/* One row, left to right: Search/Add, the search box, the count, the domains, the
-   other filters, and the sort at the far right (wrapping on narrow screens) */
-.collection-bar-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-.collection-bar-row .search {
-  flex: 0 1 240px;
-  min-width: 150px;
-}
-.collection-count {
-  align-self: center;
-  white-space: nowrap;
-  font-size: 0.95rem;
-}
-.collection-count b {
-  font-variant-numeric: tabular-nums;
-}
-.collection-count small {
-  color: var(--muted);
-}
-.collection-bar-row > .link-button {
-  align-self: center;
-}
-.collection-bar-row .bar-domain {
-  align-self: center;
-}
-.collection-filter.sort-end {
-  margin-left: auto;
-}
-.collection-bar .icon-toggle-control .icon-toggles {
-  grid-template-columns: repeat(7, 32px);
-  gap: 4px;
-}
-.collection-bar .icon-toggle {
-  width: 32px;
-  height: 32px;
-}
-.collection-bar .icon-toggle img {
-  width: 22px;
-  height: 22px;
-}
-.collection-filter {
-  display: grid;
-  gap: 4px;
-}
-.collection-filter.wide {
-  min-width: 180px;
-}
-.collection-filter .stat-row {
-  --stat-h: 38px;
-}
-.collection-filter .stat-row.no-ops {
-  grid-template-columns: minmax(0, 120px) 1.6em;
-}
-.collection-filter.wide {
-  min-width: 150px;
-}
-.collection-bar .deck-hint {
-  margin: 8px 0 0;
-}
-/* On narrow screens the bar wraps to several rows: let it scroll away instead of covering the cards */
-@media (max-width: 760px) {
-  .collection-bar {
-    position: static;
-  }
 }
 /* − qty + × under a collection tile */
 .card-actions {
@@ -3734,33 +3680,6 @@ a.price-label:focus-visible {
   text-align: center;
   white-space: nowrap;
 }
-/* Add mode: the Foil tick sits in the bar's row */
-.collection-bar-row .add-foil {
-  margin-left: 4px;
-}
-
-/* Collection bar: every control on the search box's centre line (labelled filters put their
-   label beside the control rather than above it) */
-.collection-bar-row > * {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-.collection-bar-row .collection-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.collection-bar-row .collection-filter .filter-label {
-  margin: 0;
-  white-space: nowrap;
-}
-.collection-bar-row .add-foil {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-
 /* Foil copies: a rainbow shimmer over the card. A thick then a thin diagonal band (about
    20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left every
    3 seconds; each tile starts at its own random point (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the

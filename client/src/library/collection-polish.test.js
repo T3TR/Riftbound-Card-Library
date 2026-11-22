@@ -87,7 +87,8 @@ describe('the collection page', () => {
     expect(view).not.toMatch(/class="owned"/);
     expect(view).not.toMatch(/Any printing: click a card/);
     expect(view).not.toMatch(/\(Rare and above are always foil\)<\/small>/);
-    expect(view).toMatch(/<label v-if="mode === 'add'" class="inline-check add-foil"/);
+    // Add mode's options (Language, Foil) sit in the bar's row, not in the Filters panel
+    expect(view).toMatch(/<template v-else>\s*<label class="inline-check">\s*Language[\s\S]*?<label class="inline-check add-foil"/);
     expect(view).not.toMatch(/FOIL ×/);
     expect(view).toMatch(/addTiles\(\s*addResults\.value/);
     expect(view).toMatch(/const foil = Boolean\(card\._foil\) \|\| finishFor\(card, false\)/); // a tile adds its own finish
@@ -163,7 +164,7 @@ describe('Min price by market', () => {
     expect(cm).toBeGreaterThan(tcg);
     expect(view).toMatch(/prefs: \{ \.\.\.col\.value\.prefs, priceMarket: m \}/);
     // Left to right: the label (no currency), the checkboxes, then the counter
-    const label = view.indexOf('>Min price</label>');
+    const label = view.indexOf('label="Min price"');
     const counter = view.indexOf('<StatControl :filter="priceFilter"');
     expect(label).toBeGreaterThan(0);
     expect(label).toBeLessThan(tcg);

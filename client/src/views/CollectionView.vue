@@ -3,8 +3,9 @@
 //   My Collection: total cards and the TCGplayer / Cardmarket value of everything;
 //   Showcase: the most valuable printings (preferences: domains, how many, market);
 //   Pet cards: favourites, dragged in from the showcase or the collection grid;
-//   a sticky search and filters bar (Search the collection, or Add: find any card by
-//   name and add it); then the collection grid, in the order cards were added.
+//   a sticky search and filters bar like the Card Gallery's (Search the collection, or Add:
+//   find any card by name and add it; the other filters in its Filters hover panel); then
+//   the collection grid, in the order cards were added.
 // Cards are added only here (Add mode) and from the + on the Cards page tiles.
 import { languageStore } from '../stores/languages.js';
 import { matchesSearch } from '../filters/searchQuery.js';
@@ -42,6 +43,9 @@ import ShowcasePrefs from '../components/ShowcasePrefs.vue';
 import DropdownControl from '../components/controls/DropdownControl.vue';
 import IconToggleControl from '../components/controls/IconToggleControl.vue';
 import StatControl from '../components/controls/StatControl.vue';
+import PageBar from '../components/PageBar.vue';
+import FilterSection from '../components/FilterSection.vue';
+import SortControl from '../components/SortControl.vue';
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
 onMounted(() => {
@@ -155,6 +159,12 @@ const filtersActive = computed(
     filters.price.n !== null ||
     filters.quantity.n !== null,
 );
+// The filters in the bar's Filters panel that are set (its badge)
+const panelActiveCount = computed(
+  () =>
+    [filters.price.n !== null, filters.quantity.n !== null, filters.set.values.length, filters.lang !== 'all', filters.printing.values.length].filter(Boolean)
+      .length,
+);
 function clearFilters() {
   Object.assign(filters, defaultFilters());
 }
@@ -256,21 +266,20 @@ const selected = ref(null);
 </script>
 
 <template>
-  <main class="container collection-page">
-    <!-- My Collection: totals -->
-    <section class="collection-head">
-      <h1 class="item-title">My Collection</h1>
-      <div class="collection-stats">
-        <span class="collection-stat"><b>{{ totals.count.toLocaleString() }}</b> cards <small>({{ totals.distinct.toLocaleString() }} printings)</small></span>
-        <template v-if="pricesOn">
-          <span class="deck-total"><img src="/brand/tcgplayer.png" alt="" width="18" height="18" />TCGplayer <small>market</small> <b>{{ formatUsd(totals.usd) }}</b></span>
-          <span class="deck-total"><img src="/brand/cardmarket.png" alt="" width="18" height="18" />Cardmarket <small>low</small> <b>{{ formatEur(totals.eur) }}</b></span>
-          <span v-if="totals.missingUsd || totals.missingEur" class="deck-note">Without a price: {{ totals.missingUsd }} on TCGplayer, {{ totals.missingEur }} on Cardmarket</span>
-        </template>
-        <span :class="['deck-status', collectionStore.state.status]" role="status">{{ status }}</span>
-      </div>
-    </section>
+  <!-- My Collection: totals -->
+  <PageBar title="My Collection" :sticky="false" class="collection-head">
+    <div class="collection-stats">
+      <span class="collection-stat"><b>{{ totals.count.toLocaleString() }}</b> cards <small>({{ totals.distinct.toLocaleString() }} printings)</small></span>
+      <template v-if="pricesOn">
+        <span class="deck-total"><img src="/brand/tcgplayer.png" alt="" width="18" height="18" />TCGplayer <small>market</small> <b>{{ formatUsd(totals.usd) }}</b></span>
+        <span class="deck-total"><img src="/brand/cardmarket.png" alt="" width="18" height="18" />Cardmarket <small>low</small> <b>{{ formatEur(totals.eur) }}</b></span>
+        <span v-if="totals.missingUsd || totals.missingEur" class="deck-note">Without a price: {{ totals.missingUsd }} on TCGplayer, {{ totals.missingEur }} on Cardmarket</span>
+      </template>
+      <span :class="['deck-status', collectionStore.state.status]" role="status">{{ status }}</span>
+    </div>
+  </PageBar>
 
+  <main class="container collection-page">
     <!-- Showcase -->
     <section class="collection-panel showcase" aria-labelledby="showcase-title">
       <div class="panel-head">
@@ -346,44 +355,48 @@ const selected = ref(null);
       <p v-else class="pets-empty">Drag cards here</p>
     </section>
 
-    <!-- The collection section: the sticky search and filters bar, then the grid (the jump buttons work within it) -->
-    <section class="collection-section" aria-label="Your collection">
-    <div class="collection-bar">
-      <div class="collection-bar-row">
-        <div class="segmented" role="group" aria-label="Search or add">
-          <button type="button" :class="{ active: mode === 'search' }" :aria-pressed="mode === 'search'" @click="mode = 'search'">Search</button>
-          <button type="button" :class="{ active: mode === 'add' }" :aria-pressed="mode === 'add'" @click="mode = 'add'">Add</button>
-        </div>
-        <!-- One text for both modes: switching keeps what's typed -->
-        <input
-          ref="searchEl"
-          v-model="filters.query"
-          type="search"
-          class="search"
-          :placeholder="mode === 'search' ? 'Search your collection…' : 'Find any card to add…'"
-          :aria-label="mode === 'search' ? 'Search your collection' : 'Find a card to add, by name'"
-          @input="(addShown = ADD_PAGE), filters.query && (cleared = null)"
-          @focus="onSearchFocus"
-          @keydown="onSearchKey"
-        />
-        <span class="collection-count" role="status">
-          <template v-if="mode === 'search'"><b>{{ shownCount.cards.toLocaleString() }}</b> cards <small>({{ shownCount.printings.toLocaleString() }} printings)</small></template>
-          <template v-else-if="filters.query.trim().length >= 2"><b>{{ addResults.length.toLocaleString() }}</b> printings found</template>
-        </span>
-        <button v-if="mode === 'search' && filtersActive" type="button" class="link-button" @click="clearFilters">Clear</button>
-        <div v-if="mode === 'add'" class="collection-filter">
-          <label class="filter-label" for="add-lang">Language</label>
+  </main>
+
+  <!-- The collection section: the sticky search and filters bar, then the grid (the jump buttons work within it) -->
+  <section class="collection-section" aria-label="Your collection">
+    <PageBar :active-count="mode === 'search' ? panelActiveCount : 0">
+      <div class="segmented" role="group" aria-label="Search or add">
+        <button type="button" :class="{ active: mode === 'search' }" :aria-pressed="mode === 'search'" @click="mode = 'search'">Search</button>
+        <button type="button" :class="{ active: mode === 'add' }" :aria-pressed="mode === 'add'" @click="mode = 'add'">Add</button>
+      </div>
+      <!-- One text for both modes: switching keeps what's typed -->
+      <input
+        ref="searchEl"
+        v-model="filters.query"
+        type="search"
+        class="search collection-search"
+        :placeholder="mode === 'search' ? 'Search your collection…' : 'Find any card to add…'"
+        :aria-label="mode === 'search' ? 'Search your collection' : 'Find a card to add, by name'"
+        @input="(addShown = ADD_PAGE), filters.query && (cleared = null)"
+        @focus="onSearchFocus"
+        @keydown="onSearchKey"
+      />
+      <span class="result-count collection-count" role="status">
+        <template v-if="mode === 'search'"><b>{{ shownCount.cards.toLocaleString() }}</b> cards <small>({{ shownCount.printings.toLocaleString() }} printings)</small></template>
+        <template v-else-if="filters.query.trim().length >= 2"><b>{{ addResults.length.toLocaleString() }}</b> printings found</template>
+      </span>
+      <IconToggleControl v-if="mode === 'search'" class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
+      <template v-else>
+        <label class="inline-check">
+          Language
           <select id="add-lang" v-model="addLang" class="lang-select" title="The language of the copies you add">
             <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
           </select>
-        </div>
-        <label v-if="mode === 'add'" class="inline-check add-foil" title="Add foil copies of commons and uncommons (Rare and above are always foil)">
+        </label>
+        <label class="inline-check add-foil" title="Add foil copies of commons and uncommons (Rare and above are always foil)">
           <input v-model="addFoil" type="checkbox" /> Foil
         </label>
-        <template v-if="mode === 'search'">
-          <IconToggleControl class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
-          <div class="collection-filter">
-            <label class="filter-label" for="stat-cprice">Min price</label>
+      </template>
+
+      <!-- Search mode: the rest of the filters, in the hover panel -->
+      <template v-if="mode === 'search'" #panel>
+        <FilterSection label="Min price" :active="filters.price.n !== null">
+          <div class="price-filter">
             <!-- Which market's price: one of the two, like a radio pair -->
             <span class="price-market" role="radiogroup" aria-label="Price market">
               <label class="price-market-option" title="TCGplayer market price">
@@ -397,40 +410,33 @@ const selected = ref(null);
             </span>
             <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" :show-ops="false" @update="filters.price = $event" />
           </div>
-          <div class="collection-filter">
-            <label class="filter-label" for="stat-cqty">Min qty</label>
-            <StatControl :filter="qtyFilter" :value="filters.quantity" :options="opts.quantity" :show-ops="false" @update="filters.quantity = $event" />
-          </div>
-          <div class="collection-filter wide">
-            <span class="filter-label">Set</span>
-            <DropdownControl :filter="setFilter" :value="filters.set" :options="opts.set" @update="filters.set = $event" />
-          </div>
-          <div class="collection-filter">
-            <label class="filter-label" for="collection-lang">Language</label>
-            <select id="collection-lang" v-model="filters.lang" class="lang-select" title="Show copies in one language">
-              <option value="all">All languages</option>
-              <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
-            </select>
-          </div>
-          <div class="collection-filter wide">
-            <span class="filter-label">Printing</span>
-            <DropdownControl :filter="printingFilter" :value="filters.printing" :options="PRINTING_OPTIONS" @update="filters.printing = $event" />
-          </div>
-          <div class="collection-filter sort-end">
-            <span class="filter-label">Sort</span>
-            <div class="sort">
-              <select v-model="sort" aria-label="Sort by">
-                <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
-              </select>
-              <button type="button" class="dir-button" :aria-label="dir === 'asc' ? 'Ascending' : 'Descending'" :title="dir === 'asc' ? 'Ascending' : 'Descending'" @click="dir = dir === 'asc' ? 'desc' : 'asc'">
-                {{ dir === 'asc' ? '↑' : '↓' }}
-              </button>
-            </div>
-          </div>
-        </template>
-      </div>
-    </div>
+        </FilterSection>
+        <FilterSection label="Min qty" :active="filters.quantity.n !== null">
+          <StatControl :filter="qtyFilter" :value="filters.quantity" :options="opts.quantity" :show-ops="false" @update="filters.quantity = $event" />
+        </FilterSection>
+        <FilterSection label="Set" :active="filters.set.values.length > 0">
+          <DropdownControl :filter="setFilter" :value="filters.set" :options="opts.set" @update="filters.set = $event" />
+        </FilterSection>
+        <FilterSection label="Language" :active="filters.lang !== 'all'">
+          <select id="collection-lang" v-model="filters.lang" class="lang-select panel-select" aria-label="Language" title="Show copies in one language">
+            <option value="all">All languages</option>
+            <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
+          </select>
+        </FilterSection>
+        <FilterSection label="Printing" :active="filters.printing.values.length > 0">
+          <DropdownControl :filter="printingFilter" :value="filters.printing" :options="PRINTING_OPTIONS" @update="filters.printing = $event" />
+        </FilterSection>
+      </template>
 
+      <template v-if="mode === 'search'" #end>
+        <button v-if="filtersActive" type="button" class="link-button" @click="clearFilters">Clear filters</button>
+        <div class="bar-results">
+          <SortControl v-model:sort="sort" v-model:dir="dir" :sorts="SORTS" />
+        </div>
+      </template>
+    </PageBar>
+
+    <div class="container collection-body">
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
 
     <!-- Add mode: results from all cards -->
@@ -517,8 +523,8 @@ const selected = ref(null);
         </span>
       </div>
     </div>
-    </section>
+    </div>
+  </section>
 
-    <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
-  </main>
+  <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
 </template>
