@@ -89,7 +89,7 @@ describe('the collection page', () => {
     expect(view).not.toMatch(/\(Rare and above are always foil\)<\/small>/);
     expect(view).toMatch(/<label v-if="mode === 'add'" class="inline-check add-foil"/);
     expect(view).not.toMatch(/FOIL ×/);
-    expect(view).toMatch(/addTiles\(addResults\.value/);
+    expect(view).toMatch(/addTiles\(\s*addResults\.value/);
     expect(view).toMatch(/const foil = Boolean\(card\._foil\) \|\| finishFor\(card, false\)/); // a tile adds its own finish
   });
   it('every card has the hover preview: showcase, grid, Add results and pets', () => {

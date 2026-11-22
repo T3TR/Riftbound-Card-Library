@@ -56,6 +56,7 @@ const offlineNote = computed(() => {
       </p>
       <p v-if="meta?.tournaments?.enabled" class="footer-credit">
         Tournament data by <a href="https://topdeck.gg" target="_blank" rel="noopener noreferrer">TopDeck.gg</a>.
+        Chinese card images from <a href="https://openrift.app" target="_blank" rel="noopener noreferrer">OpenRift</a>.
       </p>
       <p class="footer-credit">
         RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot

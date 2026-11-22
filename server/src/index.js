@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCache, runSync } from './sync.js';
+import { languagePayload } from './sources/openrift.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
@@ -110,6 +111,7 @@ function scheduledRefresh() {
       console.error('Scheduled price refresh failed:', err.message);
     }
     bodies = buildBodies(cache);
+    languagesBody = null; // the sync refreshed the language images too
   })().finally(() => {
     refreshing = null;
   });
@@ -153,10 +155,22 @@ app.get('/api/glyphs', async (req, res, next) => {
 });
 app.get('/api/glyphs/status', (req, res) => res.json(getGlyphStatus()));
 
+// Card images in other languages (the collection's Language): our id -> OpenRift image id
+let languagesBody = null; // rebuilt after each sync
+app.get('/api/languages', async (req, res, next) => {
+  try {
+    languagesBody ??= prepareJson(await languagePayload());
+    sendPrepared(req, res, languagesBody);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.post('/api/sync', async (req, res) => {
   try {
     cache = await syncCards();
     bodies = buildBodies(cache);
+    languagesBody = null;
     runGlyphCheck(); // new cards may use new icon codes
     res.json(JSON.parse(bodies.meta.raw));
   } catch (err) {

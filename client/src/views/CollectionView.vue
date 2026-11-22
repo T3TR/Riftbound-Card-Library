@@ -6,6 +6,7 @@
 //   a sticky search and filters bar (Search the collection, or Add: find any card by
 //   name and add it); then the collection grid, in the order cards were added.
 // Cards are added only here (Add mode) and from the + on the Cards page tiles.
+import { languageStore } from '../stores/languages.js';
 import { matchesSearch } from '../filters/searchQuery.js';
 import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
@@ -20,7 +21,7 @@ import {
   addPet,
   addTiles,
   addToCollection,
-  asFoil,
+  copyView,
   collectionOptions,
   finishFor,
   foilOnly,
@@ -43,26 +44,35 @@ import IconToggleControl from '../components/controls/IconToggleControl.vue';
 import StatControl from '../components/controls/StatControl.vue';
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
-onMounted(() => collectionStore.init());
+onMounted(() => {
+  collectionStore.init();
+  languageStore.load();
+});
 
 const lookup = computed(() => new Map(cardStore.cards.value.map((c) => [c.id, c])));
 const col = computed(() => collectionStore.state.data);
 const update = (next) => collectionStore.update(next);
 // Quantities per entry (a printing's normal and foil copies are separate tiles) and per printing
-const qtyMap = computed(() => new Map(col.value.entries.map((e) => [entryKey(e.id, e.foil), e.qty])));
+const qtyMap = computed(() => new Map(col.value.entries.map((e) => [entryKey(e.id, e.foil, e.lang), e.qty])));
 const ownedMap = computed(() => {
   const m = new Map();
   for (const e of col.value.entries) m.set(e.id, (m.get(e.id) ?? 0) + e.qty);
   return m;
 });
 const qty = (card) => ownedMap.value.get(card.id) ?? 0; // every copy, normal and foil
-const entryQty = (card) => qtyMap.value.get(entryKey(card.id, Boolean(card._foil))) ?? 0;
+const entryQty = (card) => qtyMap.value.get(entryKey(card.id, Boolean(card._foil), card._lang)) ?? 0;
 // The quantity bubble under a tile's tags (×1 too): the copies of that tile's finish
 const entryBubbles = (card) => {
   const n = entryQty(card);
   return n ? [{ label: `×${n}`, title: `${n} owned${card._foil ? ' (foil)' : ''}` }] : [];
 };
-const view = (card, entry) => (entry?.foil ? asFoil(card) : card);
+// A copy's tile: its finish and language (that language's image when OpenRift has one; else the
+// English image, with the language badge either way)
+const copyOf = (card, foil, lang) => copyView(card, { foil, lang, tag: languageStore.info(lang)?.tag, image: languageStore.imageFor(card.id, lang) });
+const view = (card, entry) => copyOf(card, Boolean(entry?.foil), entry?.lang);
+// Languages: English (the default) and those with images
+const languages = computed(() => languageStore.state.value.languages);
+const langLabel = (code) => languageStore.info(code)?.label ?? code;
 
 const totals = computed(() => collectionTotals(col.value, lookup.value));
 // The Min price filter and the price sort use one market, kept with the collection's prefs
@@ -164,17 +174,27 @@ const addResults = computed(() => {
   return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token');
 });
 const addFoil = ref(false); // Add mode: clicks add foil copies
+const addLang = ref('en'); // Add mode: the language of the copies added
 // One tile per finish: a printing owned in both shows a regular and a foil tile (the foil one
 // shimmers); an unowned one shows the finish a click would add (the Foil tick; Rare and above
 // are always foil). Each tile adds a copy of its own finish.
-const addVisible = computed(() => addTiles(addResults.value.slice(0, addShown.value), addFoil.value, (id, foil) => qtyMap.value.get(entryKey(id, foil)) ?? 0));
+const addVisible = computed(() =>
+  addTiles(
+    addResults.value.slice(0, addShown.value),
+    addFoil.value,
+    (id, foil) => qtyMap.value.get(entryKey(id, foil, addLang.value)) ?? 0,
+    (c, foil) => copyOf(c, foil, addLang.value),
+  ),
+);
 function addCopies(card, n = 1) {
   const foil = Boolean(card._foil) || finishFor(card, false); // the tile's finish (Rare and above are always foil)
-  update(addToCollection(col.value, card.id, n, new Date(), foil));
-  const regular = qtyMap.value.get(entryKey(card.id, false)) ?? 0;
-  const foils = qtyMap.value.get(entryKey(card.id, true)) ?? 0;
+  const lang = card._lang ?? 'en'; // and its language
+  update(addToCollection(col.value, card.id, n, new Date(), foil, lang));
+  const regular = qtyMap.value.get(entryKey(card.id, false, lang)) ?? 0;
+  const foils = qtyMap.value.get(entryKey(card.id, true, lang)) ?? 0;
   const owned = [regular && `${regular} regular`, foils && `${foils} foil`].filter(Boolean).join(', ');
-  say(`Added ${n > 1 ? `${n}× ` : ''}${foil ? 'foil ' : ''}${card.name} to your collection (${owned} owned)`);
+  const inLang = lang === 'en' ? '' : ` (${langLabel(lang)})`;
+  say(`Added ${n > 1 ? `${n}× ` : ''}${foil ? 'foil ' : ''}${card.name}${inLang} to your collection (${owned} owned)`);
 }
 
 // Add mode: focusing the search clears it, and Ctrl+Z (Cmd+Z) straight after brings the text back
@@ -196,12 +216,12 @@ watch(mode, () => (cleared = null));
 
 // --- quantities ------------------------------------------------------------------------------------------
 const foilOf = (card) => Boolean(card._foil);
-const inc = (card) => update(addToCollection(col.value, card.id, 1, new Date(), foilOf(card)));
-const dec = (card) => update(setQuantity(col.value, card.id, entryQty(card) - 1, foilOf(card))); // 1 → 0 removes it
+const inc = (card) => update(addToCollection(col.value, card.id, 1, new Date(), foilOf(card), card._lang));
+const dec = (card) => update(setQuantity(col.value, card.id, entryQty(card) - 1, foilOf(card), card._lang)); // 1 → 0 removes it
 // Remove all: asked on the tile itself (Remove / Keep), not in a browser dialog
 const confirming = ref(null); // the entry key being confirmed
 function removeAll(card) {
-  update(removeEntry(col.value, card.id, foilOf(card)));
+  update(removeEntry(col.value, card.id, foilOf(card), card._lang));
   confirming.value = null;
   say(`Removed ${card.name}${card._foil ? ' (foil)' : ''} from your collection`);
 }
@@ -326,6 +346,12 @@ const selected = ref(null);
           <template v-else-if="filters.query.trim().length >= 2"><b>{{ addResults.length.toLocaleString() }}</b> printings found</template>
         </span>
         <button v-if="mode === 'search' && filtersActive" type="button" class="link-button" @click="clearFilters">Clear</button>
+        <div v-if="mode === 'add'" class="collection-filter">
+          <label class="filter-label" for="add-lang">Language</label>
+          <select id="add-lang" v-model="addLang" class="lang-select" title="The language of the copies you add">
+            <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
+          </select>
+        </div>
         <label v-if="mode === 'add'" class="inline-check add-foil" title="Add foil copies of commons and uncommons (Rare and above are always foil)">
           <input v-model="addFoil" type="checkbox" /> Foil
         </label>
@@ -353,6 +379,13 @@ const selected = ref(null);
           <div class="collection-filter wide">
             <span class="filter-label">Set</span>
             <DropdownControl :filter="setFilter" :value="filters.set" :options="opts.set" @update="filters.set = $event" />
+          </div>
+          <div class="collection-filter">
+            <label class="filter-label" for="collection-lang">Language</label>
+            <select id="collection-lang" v-model="filters.lang" class="lang-select" title="Show copies in one language">
+              <option value="all">All languages</option>
+              <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
+            </select>
           </div>
           <div class="collection-filter wide">
             <span class="filter-label">Printing</span>
@@ -419,13 +452,13 @@ const selected = ref(null);
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
             </button>
-            <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil)">
+            <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil, card._lang)">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
           </span>
-          <span v-if="confirming === entryKey(card.id, card._foil)" class="tile-confirm" role="alertdialog" :aria-label="`Remove all ${card.name}?`">
+          <span v-if="confirming === entryKey(card.id, card._foil, card._lang)" class="tile-confirm" role="alertdialog" :aria-label="`Remove all ${card.name}?`">
             <span>Remove all {{ entryQty(card) }}?</span>
             <button type="button" class="tile-confirm-yes" @click="removeAll(card)">Remove</button>
             <button type="button" class="tile-confirm-no" @click="confirming = null">Keep</button>

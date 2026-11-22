@@ -75,3 +75,24 @@ test('foil copies: a printing can have a normal and a foil entry; old entries st
   assert.deepEqual(both.entries.map((e) => [e.id, e.qty, e.foil ?? false]), [['ogn-001-298', 2, true], ['ogn-001-298', 1, false]]);
   assert.deepEqual(both.pets, ['ogn-001-298']);
 });
+
+test('collection entries: one per printing, finish and language', () => {
+  const at = '2026-01-01T00:00:00.000Z';
+  const c = validateCollection({
+    entries: [
+      { id: 'ogn-001-298', qty: 1, addedAt: at },
+      { id: 'ogn-001-298', qty: 2, addedAt: at, lang: 'zh-CN' },
+      { id: 'ogn-001-298', qty: 1, addedAt: at, foil: true, lang: 'zh-CN' },
+      { id: 'ogn-002-298', qty: 1, addedAt: at, lang: 'en' },
+    ],
+  });
+  assert.deepEqual(c.entries.map((e) => [e.id, e.qty, e.foil ?? false, e.lang ?? 'en']), [
+    ['ogn-001-298', 1, false, 'en'],
+    ['ogn-001-298', 2, false, 'zh-CN'],
+    ['ogn-001-298', 1, true, 'zh-CN'],
+    ['ogn-002-298', 1, false, 'en'],
+  ]);
+  assert.equal(c.entries[3].lang, undefined); // English is stored as no language
+  assert.throws(() => validateCollection({ entries: [{ id: 'ogn-001-298', qty: 1, addedAt: at, lang: 'zh-CN' }, { id: 'ogn-001-298', qty: 1, addedAt: at, lang: 'zh-CN' }] }), /listed twice/);
+  assert.throws(() => validateCollection({ entries: [{ id: 'ogn-001-298', qty: 1, addedAt: at, lang: 'Chinese' }] }), /Bad language/);
+});

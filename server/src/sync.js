@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as riot from './sources/riot-scraper.js';
 import * as riftcodex from './sources/riftcodex.js';
+import { syncLanguageImages } from './sources/openrift.js';
 import { applyCorrections, applyLegality, buildIndexes, loadCorrections, loadLegality } from './catalog.js';
 
 const SOURCES = { riot, riftcodex };
@@ -74,6 +75,13 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
   await writeJson(FILES.sets, sets);
   await writeJson(FILES.indexes, indexes);
   await writeJson(FILES.meta, meta);
+
+  // Card images in other languages (OpenRift); never fails the sync
+  try {
+    await syncLanguageImages({ cards, log });
+  } catch (err) {
+    log(`Language images failed: ${err.message}`);
+  }
 
   log(`Synced ${cards.length} cards and ${sets.length} sets in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   return meta;

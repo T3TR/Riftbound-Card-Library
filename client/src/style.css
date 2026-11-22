@@ -3830,3 +3830,18 @@ a.price-label:focus-visible {
 .price-market-option img {
   border-radius: 3px;
 }
+
+/* Collection: the Language dropdown, and a copy's language badge */
+.lang-select {
+  height: 38px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.variant-label.lang-label {
+  background: #1d4ed8;
+  color: #fff;
+}

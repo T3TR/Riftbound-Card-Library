@@ -267,7 +267,7 @@ export function libraryRouter(store) {
 }
 
 // --- The collection: one file, data/collection.json -------------------------------------------
-//   { "entries": [{ "id", "qty", "addedAt" }], "pets": [ids], "prefs": { ... } }
+//   { "entries": [{ "id", "qty", "addedAt", "foil"?, "lang"? }], "pets": [ids], "prefs": { ... } }
 // Entries keep the order they were first added. Any number of cards and any quantity.
 
 export const COLLECTION_FILE = path.join(DATA_DIR, 'collection.json');
@@ -285,15 +285,18 @@ export function validateCollection(input) {
   const entries = list.map((e) => {
     if (!e || typeof e !== 'object') throw new LibraryError('Bad entry');
     if (typeof e.id !== 'string' || !ID_RE.test(e.id)) throw new LibraryError('Bad card id in entries');
-    // A printing can be listed twice: once normal, once foil (entries without `foil` are normal)
+    // A printing can be listed once per finish and language: normal or foil (entries without
+    // `foil` are normal), English (no `lang`) or another language ("zh-CN")
     const foil = e.foil === true;
-    const key = `${e.id}${foil ? '#foil' : ''}`;
-    if (seen.has(key)) throw new LibraryError(`${e.id}${foil ? ' (foil)' : ''} is listed twice`);
+    if (e.lang !== undefined && e.lang !== 'en' && (typeof e.lang !== 'string' || !/^[a-z]{2}(-[A-Z]{2})?$/.test(e.lang))) throw new LibraryError(`Bad language for ${e.id}`);
+    const lang = e.lang && e.lang !== 'en' ? e.lang : null;
+    const key = `${e.id}${foil ? '#foil' : ''}${lang ? `@${lang}` : ''}`;
+    if (seen.has(key)) throw new LibraryError(`${e.id}${foil ? ' (foil)' : ''}${lang ? ` (${lang})` : ''} is listed twice`);
     seen.add(key);
     owned.add(e.id);
     if (!Number.isInteger(e.qty) || e.qty < 1 || e.qty > COLLECTION_LIMITS.qty) throw new LibraryError(`Bad quantity for ${e.id}`);
     if (typeof e.addedAt !== 'string' || e.addedAt.length > 40 || Number.isNaN(Date.parse(e.addedAt))) throw new LibraryError(`Bad date for ${e.id}`);
-    return foil ? { id: e.id, qty: e.qty, addedAt: e.addedAt, foil: true } : { id: e.id, qty: e.qty, addedAt: e.addedAt };
+    return { id: e.id, qty: e.qty, addedAt: e.addedAt, ...(foil ? { foil: true } : {}), ...(lang ? { lang } : {}) };
   });
   const petList = input.pets ?? [];
   if (!Array.isArray(petList) || petList.length > COLLECTION_LIMITS.pets) throw new LibraryError(`pets: at most ${COLLECTION_LIMITS.pets}`);
