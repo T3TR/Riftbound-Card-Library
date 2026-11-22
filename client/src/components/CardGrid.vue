@@ -11,6 +11,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import CardBadges from './CardBadges.vue';
 import { hoverPreview } from '../library/hoverPreview.js';
+import { foilTiming } from '../library/foilTiming.js';
 import { BASE_TILE, SMALL_TILE, TINY_TILE, galleryZoom, tileWidth } from '../library/cardZoom.js';
 import { imageSrcset, sizedImage } from '../images.js';
 import PriceLinks from './PriceLinks.vue';
@@ -29,6 +30,8 @@ const props = defineProps({
   zoomable: { type: Boolean, default: false }, // follow the Card Gallery's magnifier (galleryZoom)
   preview: { type: Boolean, default: false }, // hover a tile for a large image (the deck builder's preview)
   bubblesOf: { type: Function, default: null }, // card -> quantity bubbles under the tags (the Collection), instead of the ×N tag
+  secondary: { type: Boolean, default: false }, // right-click a tile: the `secondary` event (no browser menu) instead of the menu
+  tileTitle: { type: String, default: '' }, // a tooltip on every tile (e.g. what the clicks do)
 });
 // The zoom is read from the shared ref here, not passed as a prop: a prop change would
 // re-render every tile on each step of the slider
@@ -111,7 +114,7 @@ watch(
 );
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 
-defineEmits(['select', 'add', 'drag', 'dragend']);
+defineEmits(['select', 'secondary', 'add', 'drag', 'dragend']);
 </script>
 
 <template>
@@ -131,8 +134,15 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
         @mouseleave="preview && hoverPreview.leave()"
         @dragstart="preview && hoverPreview.leave()"
       >
-      <button type="button" class="card-tile" :aria-label="card._foil ? `${card.name} (foil)` : card.name" @click="$emit('select', card)">
-        <span :class="['card-img-wrap', { 'foil-shimmer': card._foil }]">
+      <button
+        type="button"
+        class="card-tile"
+        :aria-label="card._foil ? `${card.name} (foil)` : card.name"
+        :title="tileTitle || undefined"
+        @click="$emit('select', card, $event)"
+        @contextmenu="secondary && ($event.preventDefault(), $emit('secondary', card, $event))"
+      >
+        <span :class="['card-img-wrap', { 'foil-shimmer': card._foil }]" :style="card._foil ? foilTiming(card._key ?? card.id) : undefined">
           <img
             :src="sizedImage(card.media?.image_url, 360)"
             :srcset="imageSrcset(card.media?.image_url, TILE_WIDTHS) || undefined"

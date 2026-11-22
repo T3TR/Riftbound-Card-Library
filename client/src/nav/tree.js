@@ -15,7 +15,7 @@
 
 export const NAV = {
   id: 'root',
-  label: 'RBDB',
+  label: 'Riftbound Database',
   children: [
     { id: 'cards', label: 'Card Gallery', href: '#/cards' },
     { id: 'decks', label: 'Decks', list: 'decks', noun: 'deck' },

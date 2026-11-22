@@ -67,8 +67,8 @@ const entryBubbles = (card) => {
   return n ? [{ label: `×${n}`, title: `${n} owned${card._foil ? ' (foil)' : ''}` }] : [];
 };
 // A copy's tile: its finish and language (that language's image when OpenRift has one; else the
-// English image, with the language badge either way)
-const copyOf = (card, foil, lang) => copyView(card, { foil, lang, tag: languageStore.info(lang)?.tag, image: languageStore.imageFor(card.id, lang) });
+// English image)
+const copyOf = (card, foil, lang) => copyView(card, { foil, lang, image: languageStore.imageFor(card.id, lang) });
 const view = (card, entry) => copyOf(card, Boolean(entry?.foil), entry?.lang);
 // Languages: English (the default) and those with images
 const languages = computed(() => languageStore.state.value.languages);
@@ -192,9 +192,8 @@ function addCopies(card, n = 1) {
   update(addToCollection(col.value, card.id, n, new Date(), foil, lang));
   const regular = qtyMap.value.get(entryKey(card.id, false, lang)) ?? 0;
   const foils = qtyMap.value.get(entryKey(card.id, true, lang)) ?? 0;
-  const owned = [regular && `${regular} regular`, foils && `${foils} foil`].filter(Boolean).join(', ');
   const inLang = lang === 'en' ? '' : ` (${langLabel(lang)})`;
-  say(`Added ${n > 1 ? `${n}× ` : ''}${foil ? 'foil ' : ''}${card.name}${inLang} to your collection (${owned} owned)`);
+  say(`${card.name}${foil ? ' (foil)' : ''}${inLang}: ×${foil ? foils : regular}`);
 }
 
 // Add mode: focusing the search clears it, and Ctrl+Z (Cmd+Z) straight after brings the text back
@@ -214,10 +213,36 @@ function onSearchKey(e) {
 }
 watch(mode, () => (cleared = null));
 
+// --- clicks on a collection tile (Search and Add) ------------------------------------------------------
+// One place decides which click does what: swap these two to swap the buttons
+const TILE_CLICKS = { primary: 'add', secondary: 'remove' }; // left click, right click
+const CLICK_HELP = { add: 'add a copy', remove: 'remove a copy' };
+const tileTitle = `Click: ${CLICK_HELP[TILE_CLICKS.primary]} · Right-click: ${CLICK_HELP[TILE_CLICKS.secondary]} · Shift+click: details`;
+function tileAction(action, card) {
+  if (action === 'add') return addCopies(card);
+  if (action === 'remove') return removeOne(card);
+}
+// Left click (Shift+click opens the card's details) and right click
+function onTileClick(card, e) {
+  if (e?.shiftKey) {
+    selected.value = card;
+    return;
+  }
+  tileAction(TILE_CLICKS.primary, card);
+}
+const onTileSecondary = (card) => tileAction(TILE_CLICKS.secondary, card);
+// One copy fewer of the tile's finish and language; the last one removes the entry (in Add the
+// tile stays, to add again; in Search it goes)
+function removeOne(card) {
+  const n = entryQty(card);
+  if (!n) return;
+  update(setQuantity(col.value, card.id, n - 1, foilOf(card), card._lang));
+  const inLang = card._lang ? ` (${langLabel(card._lang)})` : '';
+  say(n > 1 ? `${card.name}${card._foil ? ' (foil)' : ''}${inLang}: ×${n - 1}` : `Removed ${card.name}${card._foil ? ' (foil)' : ''}${inLang} from your collection`);
+}
+
 // --- quantities ------------------------------------------------------------------------------------------
 const foilOf = (card) => Boolean(card._foil);
-const inc = (card) => update(addToCollection(col.value, card.id, 1, new Date(), foilOf(card), card._lang));
-const dec = (card) => update(setQuantity(col.value, card.id, entryQty(card) - 1, foilOf(card), card._lang)); // 1 → 0 removes it
 // Remove all: asked on the tile itself (Remove / Keep), not in a browser dialog
 const confirming = ref(null); // the entry key being confirmed
 function removeAll(card) {
@@ -413,7 +438,36 @@ const selected = ref(null);
       <p v-if="filters.query.trim().length < 2" class="status">Type at least two letters of a card name.</p>
       <p v-else-if="!addResults.length" class="status">No cards match.</p>
       <!-- Add mode: a click adds one copy -->
-      <CardGrid v-else :legality="false" :cards="addVisible" :bubbles-of="entryBubbles" :add-button="false" preview @select="addCopies($event)" />
+      <CardGrid
+        v-else
+        :legality="false"
+        :cards="addVisible"
+        :bubbles-of="entryBubbles"
+        :add-button="false"
+        preview
+        secondary
+        :tile-title="tileTitle"
+        @select="onTileClick"
+        @secondary="onTileSecondary"
+      >
+        <!-- Owned tiles: remove all (the bin, top right, on hover) -->
+        <template #overlay="{ card }">
+          <template v-if="entryQty(card)">
+            <span class="tile-controls">
+              <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil, card._lang)">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </span>
+            <span v-if="confirming === entryKey(card.id, card._foil, card._lang)" class="tile-confirm" role="alertdialog" :aria-label="`Remove all ${card.name}?`">
+              <span>Remove all {{ entryQty(card) }}?</span>
+              <button type="button" class="tile-confirm-yes" @click="removeAll(card)">Remove</button>
+              <button type="button" class="tile-confirm-no" @click="confirming = null">Keep</button>
+            </span>
+          </template>
+        </template>
+      </CardGrid>
       <button v-if="addResults.length > addShown" type="button" class="deck-button more" @click="addShown += ADD_PAGE">Show more ({{ addResults.length - addShown }})</button>
     </div>
 
@@ -435,23 +489,14 @@ const selected = ref(null);
         draggable
         @drag="startDrag"
         @dragend="endDrag"
-        @select="selected = $event"
+        secondary
+        :tile-title="tileTitle"
+        @select="onTileClick"
+        @secondary="onTileSecondary"
       >
-        <!-- On hover: + at the left, − at the right (centred), remove all at the top right -->
+        <!-- On hover: remove all (the bin, top right). Click adds a copy, right-click removes one -->
         <template #overlay="{ card }">
           <span class="tile-controls">
-            <button type="button" class="tile-ctl add" :title="`One more${card._foil ? ' foil' : ''}`" :aria-label="`One more ${card.name}`" @click="inc(card)">
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
-            </button>
-            <button
-              type="button"
-              class="tile-ctl minus"
-              :title="entryQty(card) > 1 ? 'One fewer' : 'Remove from your collection'"
-              :aria-label="`One fewer ${card.name}`"
-              @click="dec(card)"
-            >
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
-            </button>
             <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil, card._lang)">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />

@@ -121,11 +121,12 @@ describe('Add mode tiles, one per finish', () => {
 
 describe('the foil shimmer', () => {
   const css = src('style.css');
-  it('one pseudo-element per card, animating only transform, every 5 seconds, bottom right to top left', () => {
-    expect(css).toMatch(/\.foil-shimmer::after \{[^}]*will-change: transform;[^}]*animation: foil-sweep 5s linear infinite;/);
+  it('one pseudo-element per card, animating only transform, every 3 s from a random start, bottom right to top left', () => {
+    expect(css).toMatch(/\.foil-shimmer::after \{[^}]*will-change: transform;[^}]*animation: foil-sweep 3s linear var\(--foil-delay, 0s\) infinite;/);
     const keyframes = css.match(/@keyframes foil-sweep \{([\s\S]*?)\n\}/)[1];
     expect(keyframes).not.toMatch(/background|filter|opacity/);
     expect(keyframes).toMatch(/0% \{\s*transform: translate3d\(50%, 50%, 0\);/); // from the bottom right
+    expect(keyframes).toMatch(/63\.33% \{\s*transform: translate3d\(-50%, -50%, 0\);/); // a 1.9 s sweep of the 3 s
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.foil-shimmer::after \{\s*animation: none;/);
   });
   it('foil copies shimmer in the grid and on pets', () => {

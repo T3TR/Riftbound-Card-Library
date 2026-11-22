@@ -93,11 +93,20 @@ input {
   box-shadow: 12px 0 28px rgb(0 0 0 / 0.45);
 }
 .side-nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--accent);
-  font-size: 1.5rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
   text-decoration: none;
+}
+.side-nav-logo {
+  flex: none;
+  width: auto;
+  height: 30px; /* about the title's line (the image is 480 x 772) */
 }
 .side-nav-brand:focus-visible {
   outline: 2px solid var(--accent);
@@ -3148,7 +3157,7 @@ a.price-label:focus-visible {
   bottom: 4px;
 }
 /* Foil copies: a glossy rainbow sheen behind the badge row, and a FOIL badge */
-/* Collection tiles: + (left), − (right), remove all (top right), shown on hover */
+/* Collection tiles: remove all (the bin, top right), shown on hover */
 .tile-controls {
   position: absolute;
   inset: 0;
@@ -3177,16 +3186,6 @@ a.price-label:focus-visible {
   line-height: 1;
   cursor: pointer;
   pointer-events: auto;
-}
-.tile-ctl.add {
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.tile-ctl.minus {
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
 }
 .tile-ctl.remove {
   top: 6px;
@@ -3748,7 +3747,7 @@ a.price-label:focus-visible {
 
 /* Foil copies: a rainbow shimmer over the card. A thick then a thin diagonal band (about
    20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left every
-   5 seconds. One pseudo-element per card, animating only transform, so it runs on the
+   3 seconds; each tile starts at its own random point (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the
    compositor; tiles off screen are skipped (content-visibility on the grid). */
 .foil-shimmer {
   overflow: hidden;
@@ -3781,13 +3780,15 @@ a.price-label:focus-visible {
   );
   transform: translate3d(50%, 50%, 0);
   will-change: transform;
-  animation: foil-sweep 5s linear infinite;
+  animation: foil-sweep 3s linear var(--foil-delay, 0s) infinite;
 }
+/* Every 3 s: a 1.9 s sweep (63.33%), then still. Each tile starts at its own random point
+   (--foil-delay, from library/foilTiming.js) */
 @keyframes foil-sweep {
   0% {
     transform: translate3d(50%, 50%, 0);
   }
-  38% {
+  63.33% {
     transform: translate3d(-50%, -50%, 0);
   }
   100% {
@@ -3840,8 +3841,4 @@ a.price-label:focus-visible {
   background-color: var(--surface);
   color: var(--text);
   font: inherit;
-}
-.variant-label.lang-label {
-  background: #1d4ed8;
-  color: #fff;
 }

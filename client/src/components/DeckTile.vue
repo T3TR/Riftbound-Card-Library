@@ -8,6 +8,7 @@ import CardBadges from './CardBadges.vue';
 import { onBeforeUnmount, ref } from 'vue';
 import { hoverPreview } from '../library/hoverPreview.js';
 import PriceLinks from './PriceLinks.vue';
+import { foilTiming } from '../library/foilTiming.js';
 
 defineProps({
   card: { type: Object, default: null },
@@ -40,7 +41,7 @@ const SIZES = '(max-width: 520px) 30vw, 130px';
     @dragstart="preview && hoverPreview.leave()"
   >
     <button type="button" class="deck-tile-card" :aria-label="label || card?.name || `Unknown card ${id}`" @click="$emit('open', $event)">
-      <span :class="['card-img-wrap', { 'foil-shimmer': foil }]">
+      <span :class="['card-img-wrap', { 'foil-shimmer': foil }]" :style="foil ? foilTiming(`pet:${id}`) : undefined">
         <img
           v-if="card"
           :src="sizedImage(card.media?.image_url, 240)"
