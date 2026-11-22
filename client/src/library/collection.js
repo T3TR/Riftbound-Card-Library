@@ -361,3 +361,22 @@ export function migrateFoilOnly(c, lookup) {
   }
   return { collection: { ...c, entries: out }, migrated };
 }
+
+/**
+ * The Add mode's tiles for some printings, one per finish (a foil tile is asFoil): each finish
+ * owned shows its tile, plus the finish a click adds (the Foil tick; foil-only printings are
+ * always foil). So an unowned printing shows one tile, one owned in both finishes two.
+ * `owned(id, foil)` gives the copies of a finish.
+ */
+export function addTiles(cards, foilTick, owned) {
+  const out = [];
+  for (const c of cards) {
+    const only = foilOnly(c);
+    const regular = !only && owned(c.id, false) > 0;
+    const foil = owned(c.id, true) > 0;
+    // Regular: owned, or what a click adds with the tick off. Foil: owned, foil-only, or the tick on.
+    if (!only && (regular || !foilTick)) out.push(c);
+    if (only || foil || foilTick) out.push(asFoil(c));
+  }
+  return out;
+}

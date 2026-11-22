@@ -17,6 +17,7 @@ defineProps({
   prices: { type: Boolean, default: false }, // show the TCGplayer / Cardmarket badges
   preview: { type: Boolean, default: false }, // hover for a larger image (the deck builder)
   legality: { type: Boolean, default: true }, // the BANNED badge
+  foil: { type: Boolean, default: false }, // a foil copy: the shimmer
 });
 defineEmits(['open']);
 const at = (e) => ({ x: e.clientX, y: e.clientY });
@@ -39,7 +40,7 @@ const SIZES = '(max-width: 520px) 30vw, 130px';
     @dragstart="preview && hoverPreview.leave()"
   >
     <button type="button" class="deck-tile-card" :aria-label="label || card?.name || `Unknown card ${id}`" @click="$emit('open', $event)">
-      <span class="card-img-wrap">
+      <span :class="['card-img-wrap', { 'foil-shimmer': foil }]">
         <img
           v-if="card"
           :src="sizedImage(card.media?.image_url, 240)"

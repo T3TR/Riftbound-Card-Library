@@ -2281,7 +2281,7 @@ input {
 .collection-bar-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 10px 14px;
 }
 .collection-bar-row .search {
@@ -3148,13 +3148,6 @@ a.price-label:focus-visible {
   bottom: 4px;
 }
 /* Foil copies: a glossy rainbow sheen behind the badge row, and a FOIL badge */
-/* FOIL: a glossy rainbow on the badge itself (the other badges stay as on any card) */
-.variant-label.foil-label {
-  background: linear-gradient(110deg, #ff5f6d, #ffc371, #f9f871, #6ee7b7, #60a5fa, #a78bfa, #f472b6);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 6px rgb(255 255 255 / 0.35);
-  color: #111;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
-}
 /* Collection tiles: + (left), − (right), remove all (top right), shown on hover */
 .tile-controls {
   position: absolute;
@@ -3687,7 +3680,7 @@ a.price-label:focus-visible {
   display: none;
 }
 
-/* Collection: quantity bubbles (×1, ×2, FOIL ×1) under the tag row, or in the corner */
+/* Collection: a round quantity bubble (×1, ×2, ...) under the tag row, or in the corner */
 .variant-stack {
   position: absolute;
   left: 6px;
@@ -3710,27 +3703,102 @@ a.price-label:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
   background: rgb(0 0 0 / 0.82);
   box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.22), 0 2px 6px rgb(0 0 0 / 0.45);
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   line-height: 1;
   text-align: center;
   white-space: nowrap;
 }
-.qty-bubble.foil {
-  background: linear-gradient(110deg, #ff5f6d, #ffc371, #f9f871, #6ee7b7, #60a5fa, #a78bfa, #f472b6);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 6px rgb(0 0 0 / 0.45);
-  color: #111;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
-}
 /* Add mode: the Foil tick sits in the bar's row */
 .collection-bar-row .add-foil {
   margin-left: 4px;
+}
+
+/* Collection bar: every control on the search box's centre line (labelled filters put their
+   label beside the control rather than above it) */
+.collection-bar-row > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.collection-bar-row .collection-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.collection-bar-row .collection-filter .filter-label {
+  margin: 0;
+  white-space: nowrap;
+}
+.collection-bar-row .add-foil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+/* Foil copies: a pearlescent shimmer over the card. A thick then a thin diagonal band (about
+   20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left every
+   5 seconds. One pseudo-element per card, animating only transform, so it runs on the
+   compositor; tiles off screen are skipped (content-visibility on the grid). */
+.foil-shimmer {
+  overflow: hidden;
+  border-radius: 10px;
+  isolation: isolate;
+}
+.foil-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    transparent 40%,
+    rgb(255 196 232 / 0.05) 42%,
+    rgb(214 236 255 / 0.14) 44.5%,
+    rgb(255 255 255 / 0.22) 46%,
+    rgb(204 255 236 / 0.14) 47.5%,
+    rgb(232 210 255 / 0.05) 50%,
+    transparent 52%,
+    transparent 53.5%,
+    rgb(255 220 240 / 0.08) 54.2%,
+    rgb(255 255 255 / 0.2) 54.8%,
+    rgb(210 240 255 / 0.08) 55.4%,
+    transparent 56.2%
+  );
+  transform: translate3d(50%, 50%, 0);
+  will-change: transform;
+  animation: foil-sweep 5s linear infinite;
+}
+@keyframes foil-sweep {
+  0% {
+    transform: translate3d(50%, 50%, 0);
+  }
+  32% {
+    transform: translate3d(-50%, -50%, 0);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0);
+  }
+}
+/* The badges stay above the shimmer */
+.foil-shimmer .variant-labels,
+.foil-shimmer .variant-stack {
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foil-shimmer::after {
+    animation: none;
+    transform: translate3d(8%, 8%, 0);
+  }
 }

@@ -132,7 +132,7 @@ defineEmits(['select', 'add', 'drag', 'dragend']);
         @dragstart="preview && hoverPreview.leave()"
       >
       <button type="button" class="card-tile" :aria-label="card._foil ? `${card.name} (foil)` : card.name" @click="$emit('select', card)">
-        <span class="card-img-wrap">
+        <span :class="['card-img-wrap', { 'foil-shimmer': card._foil }]">
           <img
             :src="sizedImage(card.media?.image_url, 360)"
             :srcset="imageSrcset(card.media?.image_url, TILE_WIDTHS) || undefined"

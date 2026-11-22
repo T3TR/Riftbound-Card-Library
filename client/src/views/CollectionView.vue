@@ -18,6 +18,7 @@ import {
   PRINTING_OPTIONS,
   SORTS,
   addPet,
+  addTiles,
   addToCollection,
   asFoil,
   collectionOptions,
@@ -56,19 +57,10 @@ const ownedMap = computed(() => {
 });
 const qty = (card) => ownedMap.value.get(card.id) ?? 0; // every copy, normal and foil
 const entryQty = (card) => qtyMap.value.get(entryKey(card.id, Boolean(card._foil))) ?? 0;
-// The quantity bubbles under a tile's tags (×1 too): the entry's copies on a collection tile
+// The quantity bubble under a tile's tags (×1 too): the copies of that tile's finish
 const entryBubbles = (card) => {
   const n = entryQty(card);
-  return n ? [{ label: `×${n}`, foil: Boolean(card._foil), title: `${n} owned${card._foil ? ' (foil)' : ''}` }] : [];
-};
-// Add mode: the printing's regular and foil copies apart (×2, FOIL ×1)
-const addBubbles = (card) => {
-  const regular = qtyMap.value.get(entryKey(card.id, false)) ?? 0;
-  const foil = qtyMap.value.get(entryKey(card.id, true)) ?? 0;
-  return [
-    ...(regular ? [{ label: `×${regular}`, foil: false, title: `${regular} regular owned` }] : []),
-    ...(foil ? [{ label: `FOIL ×${foil}`, foil: true, title: `${foil} foil owned` }] : []),
-  ];
+  return n ? [{ label: `×${n}`, title: `${n} owned${card._foil ? ' (foil)' : ''}` }] : [];
 };
 const view = (card, entry) => (entry?.foil ? asFoil(card) : card);
 
@@ -129,6 +121,8 @@ function onPetDrop(e, index = Infinity) {
   else update(r.collection);
 }
 const pets = computed(() => col.value.pets.map((id) => ({ id, card: lookup.value.get(id) ?? null })));
+// A pet shimmers when its copies are all foil
+const petFoil = (id) => !qtyMap.value.has(entryKey(id, false)) && qtyMap.value.has(entryKey(id, true));
 
 // --- search / add bar ----------------------------------------------------------------------------------
 const mode = ref('search'); // 'search' the collection | 'add' cards to it
@@ -167,10 +161,12 @@ const addResults = computed(() => {
   return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token');
 });
 const addFoil = ref(false); // Add mode: clicks add foil copies
-// What a click adds, previewed: FOIL on cards that would go in as foil (Rare and above always)
-const addVisible = computed(() => addResults.value.slice(0, addShown.value).map((c) => (finishFor(c, addFoil.value) ? asFoil(c) : c)));
+// One tile per finish: a printing owned in both shows a regular and a foil tile (the foil one
+// shimmers); an unowned one shows the finish a click would add (the Foil tick; Rare and above
+// are always foil). Each tile adds a copy of its own finish.
+const addVisible = computed(() => addTiles(addResults.value.slice(0, addShown.value), addFoil.value, (id, foil) => qtyMap.value.get(entryKey(id, foil)) ?? 0));
 function addCopies(card, n = 1) {
-  const foil = finishFor(card, addFoil.value); // Rare and above are always foil
+  const foil = Boolean(card._foil) || finishFor(card, false); // the tile's finish (Rare and above are always foil)
   update(addToCollection(col.value, card.id, n, new Date(), foil));
   const regular = qtyMap.value.get(entryKey(card.id, false)) ?? 0;
   const foils = qtyMap.value.get(entryKey(card.id, true)) ?? 0;
@@ -287,6 +283,7 @@ const selected = ref(null);
           :card="p.card"
           :id="p.id"
           :qty="1"
+          :foil="petFoil(p.id)"
           preview
           draggable="true"
           @dragstart="startPetDrag($event, p.id)"
@@ -369,7 +366,7 @@ const selected = ref(null);
       <p v-if="filters.query.trim().length < 2" class="status">Type at least two letters of a card name.</p>
       <p v-else-if="!addResults.length" class="status">No cards match.</p>
       <!-- Add mode: a click adds one copy -->
-      <CardGrid v-else :legality="false" :cards="addVisible" :bubbles-of="addBubbles" :add-button="false" preview @select="addCopies($event)" />
+      <CardGrid v-else :legality="false" :cards="addVisible" :bubbles-of="entryBubbles" :add-button="false" preview @select="addCopies($event)" />
       <button v-if="addResults.length > addShown" type="button" class="deck-button more" @click="addShown += ADD_PAGE">Show more ({{ addResults.length - addShown }})</button>
     </div>
 
