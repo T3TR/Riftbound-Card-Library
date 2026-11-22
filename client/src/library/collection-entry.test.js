@@ -26,7 +26,7 @@ describe('where cards can be added to the collection', () => {
 describe('click-to-add and the deck search buttons', () => {
   it('Add mode adds a copy when a card is clicked, with no Add button', () => {
     const s = src('views/CollectionView.vue');
-    expect(s).toMatch(/:cards="addVisible"[\s\S]{0,200}?@select="addCopies\(\$event\)"/);
+    expect(s).toMatch(/:cards="addVisible"[\s\S]{0,300}?@select="onTileClick"/);
     expect(s).not.toMatch(/\+ Add<\/button>/);
   });
   it('the deck builder search: a click adds, a "Sideboard" button, no ×1-3, no details button, no Show more', () => {
@@ -38,9 +38,10 @@ describe('click-to-add and the deck search buttons', () => {
     expect(s).toMatch(/<button v-if="details"/);
     expect(s).not.toMatch(/add-many|Show more/);
   });
-  it('collection tiles: + − and remove all sit on the card (on hover), and remove all asks in the app', () => {
+  it('collection tiles: no + / − buttons (clicks do that); remove all sits on the card (on hover) and asks in the app', () => {
     const s = src('views/CollectionView.vue');
-    expect(s).toMatch(/#overlay="\{ card \}"[\s\S]*tile-ctl add[\s\S]*tile-ctl minus[\s\S]*tile-ctl remove/);
+    expect(s).not.toMatch(/tile-ctl (add|minus)/);
+    expect((s.match(/class="tile-ctl remove"/g) ?? []).length).toBe(2); // Search and Add
     expect(s).not.toMatch(/window\.confirm/);
   });
   it('the collection shows no BANNED badges; the deck search button reads "+ Sideboard"', () => {

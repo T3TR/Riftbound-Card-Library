@@ -58,15 +58,15 @@ describe('the Language filter', () => {
 
 describe('copy tiles', () => {
   const card = { id: ID, name: 'A', media: { image_url: 'https://cmsassets.rgpub.io/en.png' }, _n: { isVariant: false, isBase: true } };
-  it("a Chinese copy shows the Chinese image and a ZH badge; without one, the English image (badge kept)", async () => {
-    const zh = copyView(card, { lang: 'zh-CN', tag: 'ZH', image: 'https://openrift.app/media/cards/x-400w.webp' });
-    expect([zh.media.image_url, zh._langTag, zh._key]).toEqual(['https://openrift.app/media/cards/x-400w.webp', 'ZH', `${ID}@zh-CN`]);
-    const none = copyView(card, { lang: 'zh-CN', tag: 'ZH', image: null });
+  it('a Chinese copy shows the Chinese image, with no language badge; without one, the English image', async () => {
+    const zh = copyView(card, { lang: 'zh-CN', image: 'https://openrift.app/media/cards/x-400w.webp' });
+    expect([zh.media.image_url, zh._lang, zh._key]).toEqual(['https://openrift.app/media/cards/x-400w.webp', 'zh-CN', `${ID}@zh-CN`]);
+    const none = copyView(card, { lang: 'zh-CN', image: null });
     expect(none.media.image_url).toBe('https://cmsassets.rgpub.io/en.png');
     expect(copyView(card, { lang: 'en' })).toBe(card); // English, not foil: the card itself
-    expect(copyView(card, { lang: 'zh-CN', tag: 'ZH', image: null })).toBe(none); // cached
+    expect(copyView(card, { lang: 'zh-CN', image: null })).toBe(none); // cached
     const html = await renderToString(createSSRApp({ render: () => h(CardBadges, { card: { ...none, _n: { isVariant: true, isBase: false, isAlt: true } }, legality: false }) }));
-    expect([...html.matchAll(/class="variant-label[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]).filter(Boolean)).toEqual(['ALT', 'ZH']); // after ALT
+    expect([...html.matchAll(/class="variant-label[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]).filter(Boolean)).toEqual(['ALT']); // no ZH badge
   });
   it('Add mode tiles follow the language being added', () => {
     const common = { id: 'c', _n: { rarity: 'Common' } };

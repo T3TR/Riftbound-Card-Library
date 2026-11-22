@@ -121,11 +121,16 @@ describe('Add mode tiles, one per finish', () => {
 
 describe('the foil shimmer', () => {
   const css = src('style.css');
-  it('one pseudo-element per card, animating only transform, every 5 seconds, bottom right to top left', () => {
-    expect(css).toMatch(/\.foil-shimmer::after \{[^}]*will-change: transform;[^}]*animation: foil-sweep 5s linear infinite;/);
-    const keyframes = css.match(/@keyframes foil-sweep \{([\s\S]*?)\n\}/)[1];
-    expect(keyframes).not.toMatch(/background|filter|opacity/);
-    expect(keyframes).toMatch(/0% \{\s*transform: translate3d\(50%, 50%, 0\);/); // from the bottom right
+  it('one pseudo-element per card, animating only transform, on its own random cycle, bottom right to top left', () => {
+    expect(css).toMatch(/\.foil-shimmer::after \{[^}]*will-change: transform;[^}]*animation: var\(--foil-anim, foil-sweep-55\) var\(--foil-cycle, 5\.5s\) linear var\(--foil-delay, 0s\) infinite;/);
+    // One set of keyframes per cycle, the sweep about 1.9 s in each (47.5% of 4 s, 34.5% of 5.5 s, 27% of 7 s)
+    for (const [name, pct, secs] of [['foil-sweep-4', 47.5, 4], ['foil-sweep-55', 34.5, 5.5], ['foil-sweep-7', 27, 7]]) {
+      const keyframes = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))[1];
+      expect(keyframes).not.toMatch(/background|filter|opacity/);
+      expect(keyframes).toMatch(/0% \{\s*transform: translate3d\(50%, 50%, 0\);/); // from the bottom right
+      expect(keyframes).toMatch(new RegExp(`${pct}% \\{\\s*transform: translate3d\\(-50%, -50%, 0\\);`));
+      expect(Math.abs((pct / 100) * secs - 1.9)).toBeLessThan(0.05);
+    }
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.foil-shimmer::after \{\s*animation: none;/);
   });
   it('foil copies shimmer in the grid and on pets', () => {

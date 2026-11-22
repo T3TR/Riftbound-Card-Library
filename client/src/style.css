@@ -3148,7 +3148,7 @@ a.price-label:focus-visible {
   bottom: 4px;
 }
 /* Foil copies: a glossy rainbow sheen behind the badge row, and a FOIL badge */
-/* Collection tiles: + (left), − (right), remove all (top right), shown on hover */
+/* Collection tiles: remove all (the bin, top right), shown on hover */
 .tile-controls {
   position: absolute;
   inset: 0;
@@ -3177,16 +3177,6 @@ a.price-label:focus-visible {
   line-height: 1;
   cursor: pointer;
   pointer-events: auto;
-}
-.tile-ctl.add {
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.tile-ctl.minus {
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
 }
 .tile-ctl.remove {
   top: 6px;
@@ -3747,8 +3737,8 @@ a.price-label:focus-visible {
 }
 
 /* Foil copies: a rainbow shimmer over the card. A thick then a thin diagonal band (about
-   20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left every
-   5 seconds. One pseudo-element per card, animating only transform, so it runs on the
+   20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left; each
+   tile has its own random cycle (4, 5.5 or 7 s) and start (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the
    compositor; tiles off screen are skipped (content-visibility on the grid). */
 .foil-shimmer {
   overflow: hidden;
@@ -3781,13 +3771,36 @@ a.price-label:focus-visible {
   );
   transform: translate3d(50%, 50%, 0);
   will-change: transform;
-  animation: foil-sweep 5s linear infinite;
+  animation: var(--foil-anim, foil-sweep-55) var(--foil-cycle, 5.5s) linear var(--foil-delay, 0s) infinite;
 }
-@keyframes foil-sweep {
+/* One per cycle length, so the sweep always takes about 1.9 s (47.5% of 4 s, 34.5% of 5.5 s, 27% of 7 s) */
+@keyframes foil-sweep-4 {
   0% {
     transform: translate3d(50%, 50%, 0);
   }
-  38% {
+  47.5% {
+    transform: translate3d(-50%, -50%, 0);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0);
+  }
+}
+@keyframes foil-sweep-55 {
+  0% {
+    transform: translate3d(50%, 50%, 0);
+  }
+  34.5% {
+    transform: translate3d(-50%, -50%, 0);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0);
+  }
+}
+@keyframes foil-sweep-7 {
+  0% {
+    transform: translate3d(50%, 50%, 0);
+  }
+  27% {
     transform: translate3d(-50%, -50%, 0);
   }
   100% {
@@ -3840,8 +3853,4 @@ a.price-label:focus-visible {
   background-color: var(--surface);
   color: var(--text);
   font: inherit;
-}
-.variant-label.lang-label {
-  background: #1d4ed8;
-  color: #fff;
 }

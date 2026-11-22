@@ -90,17 +90,17 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 - Totals: cards, printings, and value on TCGplayer and Cardmarket.
 - **Showcase** of your most valuable printings (choose domains, how many, which market), and **Pet cards**, your
   favourites, which you drag in and reorder.
-- Search your collection, or **Add** any printing by name: click a card to add a copy (tick **Foil** to add foil
-  copies; the Card Gallery's + menu has a Foil option too).
+- Search your collection, or **Add** any printing by name (tick **Foil** to add foil copies; the Card Gallery's +
+  menu has a Foil option too). On a card, in both: **click** adds a copy, **right-click** removes one, **Shift+click**
+  opens its details.
 - Foil copies are their own tiles, with a rainbow shimmer and the foil price (or the normal price marked "~"
   when the shop has no foil price). Rare, Epic, Showcase and Promo cards (and signature and overnumbered printings)
   only exist as foil, so they're always added as foil. Legality doesn't matter here, so there are no BANNED badges. Filter by domain, minimum price, minimum quantity, set and
   printing, and **Language**. Sort by date added, name, price or quantity.
 - **Language** (English or Simplified Chinese): in Search it shows copies in one language (All languages by default);
   in Add it's the language of the copies you add. Chinese copies show the Chinese card image (from
-  [OpenRift](https://openrift.app)) and a ZH badge; the card details keep the English text.
-- Hover a card: **+** (left) and **−** (right) change the quantity, the red bin (top right) removes every copy after
-  asking. Decks never add to the collection.
+  [OpenRift](https://openrift.app)); the card details keep the English text.
+- Hover a card you own: the red bin (top right) removes every copy after asking. Decks never add to the collection.
 
 ### Tournaments
 

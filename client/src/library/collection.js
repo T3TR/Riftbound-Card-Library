@@ -323,13 +323,12 @@ export function deckOwned(deck, owned, lookup) {
 }
 
 /**
- * A copy as the grid shows it: the card with `_foil` (the shimmer and foil prices), `_lang` and
- * `_langTag` (the language badge) and its own `_key`, so a printing's finishes and languages are
- * separate tiles. `image` is that language's image URL (null: the English image stays, with the
+ * A copy as the grid shows it: the card with `_foil` (the shimmer and foil prices), `_lang` and its
+ * own `_key`, so a printing's finishes and languages are separate tiles. `image` is that language's image URL (null: the English image stays, with the
  * badge). Cached per card so the grid keeps the same objects between renders.
  */
 const copyViews = new WeakMap();
-export function copyView(card, { foil = false, lang = EN, tag = null, image = null } = {}) {
+export function copyView(card, { foil = false, lang = EN, image = null } = {}) {
   if (!card) return card;
   const l = langOf(lang);
   if (!foil && l === EN) return card;
@@ -342,7 +341,7 @@ export function copyView(card, { foil = false, lang = EN, tag = null, image = nu
     ...card,
     _key: key,
     ...(foil ? { _foil: true } : {}),
-    ...(l === EN ? {} : { _lang: l, _langTag: tag ?? l.slice(0, 2).toUpperCase(), _image: image }),
+    ...(l === EN ? {} : { _lang: l, _image: image }),
     ...(image ? { media: { ...card.media, image_url: image } } : {}),
   };
   views.set(key, v);
