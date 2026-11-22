@@ -3,7 +3,7 @@ import { NAV, expandForRoute, isLinkActive, itemHref, listOfType, nodeAt, pathFo
 
 describe('side nav tree', () => {
   it('finds levels by path', () => {
-    expect(nodeAt([]).label).toBe('RBDB');
+    expect(nodeAt([]).label).toBe('Riftbound Database');
     expect(nodeAt(['decks']).list).toBe('decks');
     expect(nodeAt(['groups']).label).toBe('Card Groups');
     expect(nodeAt(['groups']).children.map((c) => c.label)).toEqual(['Combos', 'Synergies']);

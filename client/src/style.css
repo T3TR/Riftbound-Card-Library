@@ -93,11 +93,20 @@ input {
   box-shadow: 12px 0 28px rgb(0 0 0 / 0.45);
 }
 .side-nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--accent);
-  font-size: 1.5rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
   text-decoration: none;
+}
+.side-nav-logo {
+  flex: none;
+  width: auto;
+  height: 30px; /* about the title's line; the logo is 119 x 192 */
 }
 .side-nav-brand:focus-visible {
   outline: 2px solid var(--accent);
@@ -3738,7 +3747,7 @@ a.price-label:focus-visible {
 
 /* Foil copies: a rainbow shimmer over the card. A thick then a thin diagonal band (about
    20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left; each
-   tile has its own random cycle (4, 5.5 or 7 s) and start (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the
+   tile has its own random cycle (3.7 to 8.3 s) and start (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the
    compositor; tiles off screen are skipped (content-visibility on the grid). */
 .foil-shimmer {
   overflow: hidden;
@@ -3771,36 +3780,15 @@ a.price-label:focus-visible {
   );
   transform: translate3d(50%, 50%, 0);
   will-change: transform;
-  animation: var(--foil-anim, foil-sweep-55) var(--foil-cycle, 5.5s) linear var(--foil-delay, 0s) infinite;
+  animation: var(--foil-anim, foil-sweep) var(--foil-cycle, 5.5s) linear var(--foil-delay, 0s) infinite;
 }
-/* One per cycle length, so the sweep always takes about 1.9 s (47.5% of 4 s, 34.5% of 5.5 s, 27% of 7 s) */
-@keyframes foil-sweep-4 {
-  0% {
-    transform: translate3d(50%, 50%, 0);
-  }
-  47.5% {
-    transform: translate3d(-50%, -50%, 0);
-  }
-  100% {
-    transform: translate3d(-50%, -50%, 0);
-  }
-}
-@keyframes foil-sweep-55 {
+/* The default when a tile has no timing of its own; each tile's own keyframes come from
+   library/foilTiming.js (one per cycle length, the sweep always 1.9 s) */
+@keyframes foil-sweep {
   0% {
     transform: translate3d(50%, 50%, 0);
   }
   34.5% {
-    transform: translate3d(-50%, -50%, 0);
-  }
-  100% {
-    transform: translate3d(-50%, -50%, 0);
-  }
-}
-@keyframes foil-sweep-7 {
-  0% {
-    transform: translate3d(50%, 50%, 0);
-  }
-  27% {
     transform: translate3d(-50%, -50%, 0);
   }
   100% {

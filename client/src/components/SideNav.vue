@@ -142,7 +142,10 @@ function onKey(e) {
     </button>
 
     <div v-if="open" class="side-nav-panel">
-      <a class="side-nav-brand" href="#/cards" data-nav-item title="RBDB: Riftbound Database" @click="hide()">RBDB</a>
+      <a class="side-nav-brand" href="#/cards" data-nav-item title="Riftbound Database" @click="hide()">
+        <img class="side-nav-logo" src="/rbdb-logo.png" alt="" width="19" height="30" />
+        <span>Riftbound Database</span>
+      </a>
       <ul class="side-nav-list">
         <SideNavNode v-for="node in NAV.children" :key="node.id" :node="node" :depth="0" />
       </ul>

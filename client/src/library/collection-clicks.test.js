@@ -2,7 +2,7 @@
 // the bin in Search and Add; the foil shimmer's random timing per tile.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FOIL_CYCLES, foilTiming } from './foilTiming.js';
+import { CYCLE, SWEEP, foilTiming, keyframesFor, randomUnit } from './foilTiming.js';
 import { addTiles, addToCollection, copyView, entryKey, setQuantity, withDefaults } from './collection.js';
 
 const src = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -43,18 +43,35 @@ describe('tile clicks', () => {
 });
 
 describe('the foil shimmer timing per tile', () => {
-  it('a random cycle (4, 5.5 or 7 s) and a random start within it, the same every time for one tile', () => {
+  it('a random cycle (4.5 to 11 s), sweep (1.7 to 2.2 s) and start per tile, the same every time for one tile', () => {
     let i = 0;
-    const seq = [0.5, 0.25, 0.99, 0.6];
+    const seq = [0.5, 0.25, 0.99, 0.6, 0.0, 0.0, 0.999];
     const rnd = () => seq[i++ % seq.length];
     const a = foilTiming('tile-a', rnd);
-    expect(a).toEqual({ '--foil-anim': 'foil-sweep-55', '--foil-cycle': '5.5s', '--foil-delay': '-1.38s' });
+    // cycle 4.5 + 0.5 x 6.5 = 7.75 s; sweep 1.7 + 0.25 x 0.5 = 1.825 s (23.55%); start -0.99 x 7.75
+    expect(a).toEqual({ '--foil-anim': 'foil-sweep-23_55', '--foil-cycle': '7.75s', '--foil-delay': '-7.67s' });
     expect(foilTiming('tile-a', rnd)).toBe(a); // kept
     const b = foilTiming('tile-b', rnd);
-    expect(b['--foil-anim']).toBe('foil-sweep-7');
-    expect(Number.parseFloat(b['--foil-delay'])).toBeLessThanOrEqual(0);
-    expect(Number.parseFloat(b['--foil-delay'])).toBeGreaterThanOrEqual(-7);
-    expect(FOIL_CYCLES.map((c) => c.seconds)).toEqual([4, 5.5, 7]);
+    expect(b['--foil-cycle']).toBe('8.4s'); // 4.5 + 0.6 x 6.5
+    for (const k of ['x', 'y', 'z']) {
+      const t = foilTiming(k); // the real random source
+      const cycle = Number.parseFloat(t['--foil-cycle']);
+      expect(cycle).toBeGreaterThanOrEqual(CYCLE.min);
+      expect(cycle).toBeLessThanOrEqual(CYCLE.max);
+      expect(Number.parseFloat(t['--foil-delay'])).toBeLessThanOrEqual(0);
+      expect(-Number.parseFloat(t['--foil-delay'])).toBeLessThanOrEqual(cycle);
+      const share = Number(t['--foil-anim'].replace('foil-sweep-', '').replace('_', '.'));
+      const sweep = (share / 100) * cycle;
+      expect(sweep).toBeGreaterThan(SWEEP.min - 0.01);
+      expect(sweep).toBeLessThan(SWEEP.max + 0.01);
+    }
+    expect(randomUnit()).toBeGreaterThanOrEqual(0);
+    expect(src('library/foilTiming.js')).toMatch(/crypto\.getRandomValues/);
+  });
+  it('the keyframes sweep from the bottom right to the top left and move only transform', () => {
+    const css = keyframesFor('foil-sweep-23_55', 23.55);
+    expect(css).toBe('@keyframes foil-sweep-23_55{0%{transform:translate3d(50%,50%,0)}23.55%{transform:translate3d(-50%,-50%,0)}100%{transform:translate3d(-50%,-50%,0)}}');
+    expect(css).not.toMatch(/background|filter|opacity/);
   });
   it('the grid and pets set it on foil tiles only', () => {
     expect(src('components/CardGrid.vue')).toMatch(/:style="card\._foil \? foilTiming\(card\._key \?\? card\.id\) : undefined"/);
