@@ -3746,8 +3746,8 @@ a.price-label:focus-visible {
 }
 
 /* Foil copies: a rainbow shimmer over the card. A thick then a thin diagonal band (about
-   20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left; each
-   tile has its own random cycle (3.7 to 8.3 s) and start (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the
+   20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left every
+   3 seconds; each tile starts at its own random point (foilTiming.js). One pseudo-element per card, animating only transform, so it runs on the
    compositor; tiles off screen are skipped (content-visibility on the grid). */
 .foil-shimmer {
   overflow: hidden;
@@ -3780,15 +3780,15 @@ a.price-label:focus-visible {
   );
   transform: translate3d(50%, 50%, 0);
   will-change: transform;
-  animation: var(--foil-anim, foil-sweep) var(--foil-cycle, 5.5s) linear var(--foil-delay, 0s) infinite;
+  animation: foil-sweep 3s linear var(--foil-delay, 0s) infinite;
 }
-/* The default when a tile has no timing of its own; each tile's own keyframes come from
-   library/foilTiming.js (one per cycle length, the sweep always 1.9 s) */
+/* Every 3 s: a 1.9 s sweep (63.33%), then still. Each tile starts at its own random point
+   (--foil-delay, from library/foilTiming.js) */
 @keyframes foil-sweep {
   0% {
     transform: translate3d(50%, 50%, 0);
   }
-  34.5% {
+  63.33% {
     transform: translate3d(-50%, -50%, 0);
   }
   100% {
