@@ -332,8 +332,7 @@ const selected = ref(null);
         <template v-if="mode === 'search'">
           <IconToggleControl class="bar-domain" :filter="domainFilter" :value="filters.domain" :options="opts.domain" @update="filters.domain = $event" />
           <div class="collection-filter">
-            <label class="filter-label" for="stat-cprice">Min price ({{ priceMarket === 'eur' ? '€' : '$' }})</label>
-            <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" :show-ops="false" @update="filters.price = $event" />
+            <label class="filter-label" for="stat-cprice">Min price</label>
             <!-- Which market's price: one of the two, like a radio pair -->
             <span class="price-market" role="radiogroup" aria-label="Price market">
               <label class="price-market-option" title="TCGplayer market price">
@@ -345,6 +344,7 @@ const selected = ref(null);
                 <img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />
               </label>
             </span>
+            <StatControl :filter="priceFilter" :value="filters.price" :options="opts.price" :show-ops="false" @update="filters.price = $event" />
           </div>
           <div class="collection-filter">
             <label class="filter-label" for="stat-cqty">Min qty</label>

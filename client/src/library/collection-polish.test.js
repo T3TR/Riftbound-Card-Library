@@ -161,6 +161,11 @@ describe('Min price by market', () => {
     expect(tcg).toBeGreaterThan(0);
     expect(cm).toBeGreaterThan(tcg);
     expect(view).toMatch(/prefs: \{ \.\.\.col\.value\.prefs, priceMarket: m \}/);
-    expect(view).toMatch(/Min price \(\{\{ priceMarket === 'eur' \? '€' : '\$' \}\}\)/);
+    // Left to right: the label (no currency), the checkboxes, then the counter
+    const label = view.indexOf('>Min price</label>');
+    const counter = view.indexOf('<StatControl :filter="priceFilter"');
+    expect(label).toBeGreaterThan(0);
+    expect(label).toBeLessThan(tcg);
+    expect(cm).toBeLessThan(counter);
   });
 });

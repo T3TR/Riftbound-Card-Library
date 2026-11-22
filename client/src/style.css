@@ -3746,7 +3746,7 @@ a.price-label:focus-visible {
   margin: 0;
 }
 
-/* Foil copies: a pearlescent shimmer over the card. A thick then a thin diagonal band (about
+/* Foil copies: a pearlescent, rainbow-tinted shimmer over the card. A thick then a thin diagonal band (about
    20% opaque, brightest in the middle) sweep from the bottom-right corner to the top left every
    5 seconds. One pseudo-element per card, animating only transform, so it runs on the
    compositor; tiles off screen are skipped (content-visibility on the grid). */
@@ -3763,17 +3763,19 @@ a.price-label:focus-visible {
   pointer-events: none;
   background: linear-gradient(
     135deg,
-    transparent 40%,
-    rgb(255 196 232 / 0.05) 42%,
-    rgb(214 236 255 / 0.14) 44.5%,
-    rgb(255 255 255 / 0.22) 46%,
-    rgb(204 255 236 / 0.14) 47.5%,
-    rgb(232 210 255 / 0.05) 50%,
+    transparent 39%,
+    rgb(255 120 170 / 0.06) 40.5%,
+    rgb(255 190 120 / 0.11) 42%,
+    rgb(255 245 160 / 0.15) 43.5%,
+    rgb(255 255 255 / 0.22) 45.5%,
+    rgb(150 245 200 / 0.15) 47.5%,
+    rgb(130 190 255 / 0.11) 49%,
+    rgb(190 150 255 / 0.06) 50.5%,
     transparent 52%,
     transparent 53.5%,
-    rgb(255 220 240 / 0.08) 54.2%,
+    rgb(255 150 210 / 0.09) 54.1%,
     rgb(255 255 255 / 0.2) 54.8%,
-    rgb(210 240 255 / 0.08) 55.4%,
+    rgb(140 210 255 / 0.09) 55.5%,
     transparent 56.2%
   );
   transform: translate3d(50%, 50%, 0);
@@ -3784,7 +3786,7 @@ a.price-label:focus-visible {
   0% {
     transform: translate3d(50%, 50%, 0);
   }
-  32% {
+  38% {
     transform: translate3d(-50%, -50%, 0);
   }
   100% {
