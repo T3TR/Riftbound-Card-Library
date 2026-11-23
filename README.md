@@ -109,7 +109,8 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   and legends only, no decklists, so they show under **Show no decklist**), newest first: date, country flag, name, winner (legend and domains)
   and players.
 - Search by legend, place or name. Time: **1 month** (default), **6 months**, **All time**. By default only events
-  with published decklists show; **Show no decklist** shows the rest.
+  with published decklists show; **Show no decklist** shows the rest. The server sends only the chosen range, 500 rows
+  at a time (**Show more** fetches the next); when a range has more than that, the search runs on the server.
 - Click a row for its top 8 (placing, player, legend, score), then **Show top 32** and **Show all** for the rest of
   the field. Placings are coloured by tier: 1st diamond, 2nd-8th gold, 9th-16th silver, 17th-32nd bronze. Click a
   legend for the decklist, laid out like a deck, with **Copy list** and **Add to decks** (named like "Riven, The Exile
@@ -117,7 +118,9 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 - **Refresh** fetches new results, from the newest cached tournament onward (one search, usually). The server also
   refreshes on its own. TopDeck only gives a player's legend with a published decklist, so places without one show
   no legend. UVS events that TopDeck also has are left out. The first UVS refreshes backfill to July 2025 a few weeks
-  at a time (`npm run tournaments:uvs` runs one now).
+  at a time (`npm run tournaments:uvs` runs one now). `npm run tournaments:uvs:backfill` keeps going until the backfill
+  is done (`npm run tournaments:uvs:backfill -- --hours=10` stops after 10 hours; Ctrl+C stops it cleanly). It can run
+  beside `npm run dev`: the server's own UVS refresh waits its turn, and the pages show new results as they're saved.
 
 ### Meta Breakdown
 
@@ -140,7 +143,7 @@ Everything the app keeps lives in `data/`, which git ignores:
 | `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. |
 | `prices.json` | Cached prices from PokéWallet. |
 | `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
-| `tournaments-uvs.json` | Cached UVS Games results: every player's standing and legend, and how far back the sync has got. |
+| `uvs/` | Cached UVS Games results, a file per month (every player's standing and legend) with that month's rows for the Tournaments page, the Meta Breakdown and search, and `index.json` (how far back the sync has got). An older `tournaments-uvs.json` is moved in on first start. |
 | `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
 | `collection.json` | Your collection, pet cards and showcase settings. |

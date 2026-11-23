@@ -17,6 +17,7 @@
     "sync:languages": "npm run sync:languages -w server",
     "tournaments:resync": "npm run tournaments:resync -w server",
     "tournaments:uvs": "npm run tournaments:uvs -w server",
+    "tournaments:uvs:backfill": "npm run tournaments:uvs:backfill -w server --",
     "audit:domains": "npm run audit:domains -w server --",
     "glyphs:refresh": "npm run glyphs:refresh -w server",
     "build": "npm run build -w client",

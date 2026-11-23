@@ -21,7 +21,8 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local card cache (created by npm run sync)
+# Local data: card cache (npm run sync), prices, tournaments (data/uvs/ and the rest), decks and
+# collection. All of it, subfolders included: none of it belongs in git.
 data/
 
 # Vite cache
