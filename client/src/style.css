@@ -3158,12 +3158,16 @@ a.price-label:focus-visible {
   background: #b91c1c;
   color: #fff;
 }
-/* Card information (the "i"), under the bin: opens the card's details */
+/* Card information (the "i"): top right, or under the bin when there is one; opens the card's details */
 .tile-ctl.info {
-  top: 42px;
+  top: 6px;
   right: 6px;
   width: 30px;
   height: 30px;
+}
+/* Under the bin when the bin is there; otherwise it takes the bin's place */
+.tile-ctl.remove ~ .tile-ctl.info {
+  top: 42px;
 }
 .tile-ctl:hover,
 .tile-ctl:focus-visible {
