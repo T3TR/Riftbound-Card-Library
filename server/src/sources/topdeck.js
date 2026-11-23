@@ -97,13 +97,18 @@ export function normalizeStanding(s, i) {
 
 /**
  * TopDeck often leaves eventData.country empty but has a Google-style address
- * ("119 Nashville Hwy, Columbia, TN 38401, USA"): use its last part when it's a name.
+ * ("119 Nashville Hwy, Columbia, TN 38401, USA"): use its last part when it's a name. Parts are
+ * split by commas or line breaks (UVS: "3 Earls Lane\nCARLISLE\nCA38DG\nUNITED KINGDOM"), and
+ * a postcode or unit number in the last part is dropped ("Singapore 640504", "1132 Magyarország"),
+ * though not to leave a state code ("TN 38401").
  */
 export function countryFromAddress(address) {
-  const parts = String(address ?? '').split(',').map((p) => p.trim());
+  const parts = String(address ?? '').split(/,|\r?\n/).map((p) => p.trim()).filter(Boolean);
   if (parts.length < 3) return null;
   const last = parts.at(-1);
-  return /^[\p{L} .'-]{2,40}$/u.test(last) ? last : null;
+  const words = last.split(/\s+/).filter((w) => !/[\d#]/.test(w)).join(' ');
+  if (words !== last && words.length < 4) return null;
+  return /^[\p{L} .'-]{2,40}$/u.test(words) ? words : null;
 }
 
 /** One tournament from POST /v2/tournaments, as we keep it. */

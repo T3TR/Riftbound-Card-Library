@@ -174,6 +174,12 @@ test('a real (anonymised) TopDeck result: country from the address, leader and d
   assert.equal(t.standings[1].leader, null); // no deck submitted: TopDeck sends no leader
   assert.equal(countryFromAddress('Bangy Dreams - Piazzale Lubiana 29/A - Parma'), null);
   assert.equal(countryFromAddress('Calle 1, 28013 Madrid, Spain'), 'Spain');
+  // Line breaks, postcodes and unit numbers (UVS addresses)
+  assert.equal(countryFromAddress('3 Earls Lane\nCARLISLE\nCA38DG\nUNITED KINGDOM'), 'UNITED KINGDOM');
+  assert.equal(countryFromAddress('Budapest, Kresz Géza u 36, 1132 Magyarország'), 'Magyarország');
+  assert.equal(countryFromAddress('504 Jurong West Street 51, #04 211, Singapore 640504'), 'Singapore');
+  assert.equal(countryFromAddress('119 Nashville Hwy, Columbia, TN 38401'), null); // a state, not a country
+  assert.equal(countryFromAddress('259A Upper Thomson Rd, Singapore 574386'), null); // too few parts to tell
   assert.equal(normalizeTournament({ ...SAMPLE, eventData: { address: 'https://discord.gg/abc' } }).online, true);
   assert.equal(normalizeTournament({ ...SAMPLE, eventData: {} }).online, false); // no location: unknown, not online
 });

@@ -122,10 +122,36 @@ export function normalizeStanding(r, i) {
   };
 }
 
+const NEAR_KM = 50;
+/** Rough distance in km between two points (an equirectangular approximation: fine at this scale). */
+function km(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180;
+  const x = (lon2 - lon1) * rad * Math.cos(((lat1 + lat2) / 2) * rad);
+  const y = (lat2 - lat1) * rad;
+  return Math.hypot(x, y) * 6371;
+}
+
+/**
+ * The organising store's country (an ISO code, "SG"), when the event was at the store: no other
+ * address given, or the venue within 50 km of it. store.country is the organiser's home, so a
+ * Regional a US company runs in Germany doesn't get it.
+ */
+export function storeCountry(event) {
+  const s = event?.store;
+  if (!s?.country) return null;
+  if (!event.event_address_override) return s.country;
+  const pts = [event.latitude, event.longitude, s.latitude, s.longitude];
+  return pts.every((v) => num(v) !== null) && km(...pts) <= NEAR_KM ? s.country : null;
+}
+
+/** The venue's country: from its address, else the store's when the event was there (null online). */
+export function venueCountry(event) {
+  if (event?.event_is_online) return null;
+  return countryFromAddress(event.event_address_override || event.full_address || '') ?? storeCountry(event);
+}
+
 /** One event (from the list) and its final standings, as a tournament row like TopDeck's. */
 export function normalizeEvent(event, standings = []) {
-  // The venue: store.country is the organiser's home, not where the event was
-  const address = event.event_address_override || event.full_address || '';
   const rows = standings.map(normalizeStanding).sort((a, b) => a.standing - b.standing);
   return {
     tid: `uvs-${event.id}`,
@@ -134,7 +160,7 @@ export function normalizeEvent(event, standings = []) {
     name: event.name ?? 'Unnamed tournament',
     startDate: toSec(event.start_datetime),
     endDate: endDateOf(event),
-    country: event.event_is_online ? null : countryFromAddress(address),
+    country: venueCountry(event),
     state: null,
     city: null,
     online: Boolean(event.event_is_online),
@@ -251,7 +277,8 @@ export function dueWindows(cache, nowSec) {
 // Cache
 // ---------------------------------------------------------------------------------------
 
-const empty = () => ({ version: CACHE_VERSION, fetchedAt: null, windows: {}, tournaments: {}, pending: {}, empty: {} });
+// countryChecked: events without a country whose details were looked up again (see fixCountries)
+const empty = () => ({ version: CACHE_VERSION, fetchedAt: null, windows: {}, tournaments: {}, pending: {}, empty: {}, countryChecked: {} });
 
 export async function loadUvs(file = CACHE_FILE) {
   try {
@@ -346,6 +373,21 @@ export async function refreshUvs({
     const tid = `uvs-${id}`;
     if (!cache.tournaments[tid]) added++;
     cache.tournaments[tid] = normalizeEvent(p.event, out);
+    if ('store' in p.event) cache.countryChecked[id] = true; // listed with its store: nothing more to learn
+  }
+
+  // Events cached before the store's country was kept: look each one up once
+  async function fixCountries() {
+    for (const t of Object.values(cache.tournaments)) {
+      if (t.country || t.online || t.uvsId == null || cache.countryChecked[t.uvsId]) continue;
+      try {
+        t.country = venueCountry(await call(`/events/${encodeURIComponent(t.uvsId)}/`));
+      } catch (err) {
+        if (err instanceof BudgetSpent) throw err;
+        log(`  UVS: no details for event ${t.uvsId} (${err.message})`);
+      }
+      cache.countryChecked[t.uvsId] = true;
+    }
   }
 
   async function drainPending() {
@@ -362,6 +404,7 @@ export async function refreshUvs({
   const nowSec = Math.floor(now() / 1000);
   try {
     await drainPending();
+    await fixCountries();
     for (const [start, end] of dueWindows(cache, nowSec)) {
       const w = cache.windows[start]?.done ? { page: 1 } : { page: 1, ...cache.windows[start] };
       for (;;) {
@@ -412,6 +455,7 @@ function slimEvent(e) {
     longitude: e.longitude,
     starting_player_count: e.starting_player_count,
     top_cut_size: e.top_cut_size,
+    store: e.store ? { country: e.store.country, latitude: e.store.latitude, longitude: e.store.longitude } : null,
     tournament_phases: (e.tournament_phases ?? []).map((p) => ({
       order_in_phases: p.order_in_phases,
       round_type: p.round_type,
