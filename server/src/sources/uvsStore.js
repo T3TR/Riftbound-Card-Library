@@ -1,7 +1,8 @@
 // Where the UVS Games results live: one file per month instead of one big JSON (the full history
 // is a quarter of a million events, about a gigabyte as one file).
 //
-//   data/uvs/index.json         sync state (windows, pending standings, events without any),
+//   data/uvs/index.json         sync state (windows, pending standings, events without any,
+//                               events whose country was looked up again),
 //                               event id -> month, and per month how many list rows it has
 //   data/uvs/2026-11.json       that month's tournaments with every standing (by end date, UTC)
 //   data/uvs/2026-11.list.json  its rows for the Tournaments page: top 8, no decklists, newest
@@ -53,7 +54,7 @@ export function metaRow(t) {
 
 const newest = (a, b) => endOf(b) - endOf(a) || (a.tid < b.tid ? -1 : a.tid > b.tid ? 1 : 0);
 
-const emptyIndex = () => ({ version: INDEX_VERSION, fetchedAt: null, minPlayers: null, windows: {}, pending: {}, empty: {}, events: {}, months: {} });
+const emptyIndex = () => ({ version: INDEX_VERSION, fetchedAt: null, minPlayers: null, windows: {}, pending: {}, empty: {}, countryChecked: {}, events: {}, months: {} });
 
 async function readJson(file, fallback) {
   try {
@@ -197,7 +198,7 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     index = emptyIndex();
     const legacy = await readJson(legacyFile, null);
     if (legacy) {
-      for (const k of ['fetchedAt', 'minPlayers', 'windows', 'pending', 'empty']) if (legacy[k] != null) index[k] = legacy[k];
+      for (const k of ['fetchedAt', 'minPlayers', 'windows', 'pending', 'empty', 'countryChecked']) if (legacy[k] != null) index[k] = legacy[k];
       for (const t of Object.values(legacy.tournaments ?? {})) await put(t);
       await flush();
       await rename(legacyFile, `${legacyFile}.migrated`);
@@ -206,6 +207,7 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
   index.windows ??= {};
   index.pending ??= {};
   index.empty ??= {};
+  index.countryChecked ??= {};
   index.events ??= {};
   index.months ??= {};
 

@@ -119,10 +119,36 @@ export function normalizeStanding(r, i) {
   };
 }
 
+const NEAR_KM = 50;
+/** Rough distance in km between two points (an equirectangular approximation: fine at this scale). */
+function km(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180;
+  const x = (lon2 - lon1) * rad * Math.cos(((lat1 + lat2) / 2) * rad);
+  const y = (lat2 - lat1) * rad;
+  return Math.hypot(x, y) * 6371;
+}
+
+/**
+ * The organising store's country (an ISO code, "SG"), when the event was at the store: no other
+ * address given, or the venue within 50 km of it. store.country is the organiser's home, so a
+ * Regional a US company runs in Germany doesn't get it.
+ */
+export function storeCountry(event) {
+  const s = event?.store;
+  if (!s?.country) return null;
+  if (!event.event_address_override) return s.country;
+  const pts = [event.latitude, event.longitude, s.latitude, s.longitude];
+  return pts.every((v) => num(v) !== null) && km(...pts) <= NEAR_KM ? s.country : null;
+}
+
+/** The venue's country: from its address, else the store's when the event was there (null online). */
+export function venueCountry(event) {
+  if (event?.event_is_online) return null;
+  return countryFromAddress(event.event_address_override || event.full_address || '') ?? storeCountry(event);
+}
+
 /** One event (from the list) and its final standings, as a tournament row like TopDeck's. */
 export function normalizeEvent(event, standings = []) {
-  // The venue: store.country is the organiser's home, not where the event was
-  const address = event.event_address_override || event.full_address || '';
   const rows = standings.map(normalizeStanding).sort((a, b) => a.standing - b.standing);
   return {
     tid: `uvs-${event.id}`,
@@ -131,7 +157,7 @@ export function normalizeEvent(event, standings = []) {
     name: event.name ?? 'Unnamed tournament',
     startDate: toSec(event.start_datetime),
     endDate: endDateOf(event),
-    country: event.event_is_online ? null : countryFromAddress(address),
+    country: venueCountry(event),
     state: null,
     city: null,
     online: Boolean(event.event_is_online),
@@ -373,9 +399,32 @@ export async function refreshUvs({
         return;
       }
       if (await store.put(normalizeEvent(p.event, out))) added++;
+      if ('store' in p.event) index.countryChecked[id] = true; // listed with its store: nothing more to learn
       if (++sinceSave >= SAVE_EVERY) {
         sinceSave = 0;
         await store.flush();
+      }
+    }
+
+    // Events cached before the store's country was kept: look each one without a country up once
+    async function fixCountries() {
+      for (const id of Object.keys(index.events)) {
+        if (index.countryChecked[id]) continue;
+        const t = await store.get(`uvs-${id}`);
+        if (t && !t.country && !t.online) {
+          try {
+            const country = venueCountry(await call(`/events/${encodeURIComponent(id)}/`));
+            if (country) await store.put({ ...t, country });
+          } catch (err) {
+            if (err instanceof BudgetSpent) throw err;
+            log(`  UVS: no details for event ${id} (${err.message})`);
+          }
+          if (++sinceSave >= SAVE_EVERY) {
+            sinceSave = 0;
+            await store.flush();
+          }
+        }
+        index.countryChecked[id] = true;
       }
     }
 
@@ -390,6 +439,7 @@ export async function refreshUvs({
     const nowSec = Math.floor(now() / 1000);
     try {
       await drainPending();
+      await fixCountries();
       for (const [start, end] of dueWindows(index, nowSec)) {
         const w = index.windows[start]?.done ? { page: 1 } : { page: 1, ...index.windows[start] };
         for (;;) {
@@ -441,6 +491,7 @@ function slimEvent(e) {
     longitude: e.longitude,
     starting_player_count: e.starting_player_count,
     top_cut_size: e.top_cut_size,
+    store: e.store ? { country: e.store.country, latitude: e.store.latitude, longitude: e.store.longitude } : null,
     tournament_phases: (e.tournament_phases ?? []).map((p) => ({
       order_in_phases: p.order_in_phases,
       round_type: p.round_type,

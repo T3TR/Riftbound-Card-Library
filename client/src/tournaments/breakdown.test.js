@@ -123,6 +123,27 @@ describe('meta breakdown', () => {
     expect(legendTable([{ leader: 'X', legends: [], standing: 5, record: { wins: 0, losses: 0, draws: 0 } }])[0].winRate).toBe(null);
     expect(sortLegendTable([{ leader: 'X', top8: 0, winRate: null }, { leader: 'Y', top8: 0, winRate: 0.4 }], 'winRate', 'asc').map((r) => r.leader)).toEqual(['Y', 'X']);
   });
+  it('all legends counts every player with a legend, decklist or not (as the top-8 table does)', () => {
+    // A UVS result (no list) beside a TopDeck deck: both are players with a legend
+    const rows = [
+      { tid: 'a', standing: 1, leader: 'Jinx, Loose Cannon', wins: 5, losses: 0, draws: 0, cards: { Cleave: 3 } },
+      { tid: 'a', standing: 2, leader: 'Ahri, Nine-Tailed Fox', wins: 4, losses: 1, draws: 0 },
+      { tid: 'b', standing: 1, leader: 'Ahri, Nine-Tailed Fox', wins: 3, losses: 0, draws: 0 },
+    ];
+    const all = deckEntries(tournaments, rows, '1m', legends, now);
+    expect(all.map((e) => e.hasDeck)).toEqual([true, false, false]);
+    const table = legendTable(all);
+    expect(table.map((r) => [r.leader, r.count, r.wins])).toEqual([
+      ['Ahri, Nine-Tailed Fox', 2, 1],
+      ['Jinx, Loose Cannon', 1, 1],
+    ]);
+    // Wins agree with the top-8 table's for the same places
+    const top = legendTable(topEntries(tournaments, '1m', legends, now));
+    for (const r of table) expect(r.wins).toBe(top.find((t) => t.leader === r.leader).wins);
+    // The card stats use only the decklists
+    expect(topCards(all, rows, index).deckCount).toBe(1);
+    expect(legendBreakdown('Ahri, Nine-Tailed Fox', all, rows, index).decks).toBe(0);
+  });
   it('finds each domain\'s most played cards: by decks, then copies; Colorless left out', () => {
     const { byDomain, deckCount } = topCards(entries, decks, index);
     expect(deckCount).toBe(3);

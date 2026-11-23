@@ -2,7 +2,8 @@
 // cache. Plain JS, unit-tested in breakdown.test.js.
 //
 //   topEntries   every top-8 place (top cut, if smaller) with a known legend, in the period
-//   deckEntries  every published decklist in the period (top 8 or not), with its record
+//   deckEntries  every player with a known legend in the period (top 8 or not), with its
+//                record and whether a decklist was published (`hasDeck`)
 //   domainCounts how often each domain appears among those legends (a two-domain legend
 //                counts once for each of its domains)
 //   legendTable  legends by appearances: top-8 places, wins (1st places) and share
@@ -52,9 +53,10 @@ export function topEntries(tournaments, range, legendIdx, nowSec = Date.now() / 
 }
 
 /**
- * Every published decklist in the period, from the decklists call ([{ tid, standing, leader,
- * wins, losses, draws, ... }]) and the tournament list (for the dates and top cut): the same
- * shape as topEntries, plus the deck's match record, with `top8` telling whether it made the cut.
+ * Every player with a known legend in the period, from the decklists call ([{ tid, standing,
+ * leader, wins, losses, draws, cards?, ... }]: UVS results and decklist-less TopDeck players
+ * too) and the tournament list (for the dates and top cut): the same shape as topEntries, plus
+ * the match record, `top8` telling whether it made the cut and `hasDeck` whether it has a list.
  */
 export function deckEntries(tournaments, decks, range, legendIdx, nowSec = Date.now() / 1000) {
   const since = sinceOf(range, nowSec);
@@ -77,6 +79,7 @@ export function deckEntries(tournaments, decks, range, legendIdx, nowSec = Date.
       legends: li.legends,
       domains: li.domains,
       top8: f.standing <= topCutOf(t),
+      hasDeck: Boolean(f.cards),
       record: { wins: Number(f.wins) || 0, losses: Number(f.losses) || 0, draws: Number(f.draws) || 0 },
     });
   }
@@ -92,7 +95,7 @@ export function domainCounts(entries) {
 
 /**
  * One row per legend, [{ leader, legends, count, top8, wins, share, matches, winRate }], by
- * appearances, then wins, then name: `count` its entries (decklists, for deckEntries), `top8`
+ * appearances, then wins, then name: `count` its entries (players, for deckEntries), `top8`
  * those in the top cut, `wins` tournament wins (1st places), `share` count / all entries, and
  * from the entries' records `matches` ({ wins, losses, draws }) and `winRate`, match wins over
  * every match played (draws included), or null without any.
@@ -125,7 +128,7 @@ export function legendTable(entries) {
 export function topCards(entries, decks, cardIdx, limit = 10) {
   const resolve = cardResolver(cardIdx);
   const domainsOf = new Map(entries.map((e) => [`${e.tid}#${e.standing}`, e.domains ?? []]));
-  const used = decks.filter((d) => domainsOf.has(`${d.tid}#${d.standing}`));
+  const used = decks.filter((d) => d.cards && domainsOf.has(`${d.tid}#${d.standing}`));
   const tally = Object.fromEntries(DOMAINS.map((d) => [d, new Map()]));
   const domainDecks = Object.fromEntries(DOMAINS.map((d) => [d, 0]));
   for (const deck of used) {
@@ -171,7 +174,7 @@ export function domainCardTip(c, domain, total) {
 export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, battlefieldLimit = 4 } = {}) {
   const resolve = cardResolver(cardIdx);
   const wanted = new Set(entries.filter((e) => e.leader === leader).map((e) => `${e.tid}#${e.standing}`));
-  const used = decks.filter((d) => d.leader === leader && wanted.has(`${d.tid}#${d.standing}`));
+  const used = decks.filter((d) => d.cards && d.leader === leader && wanted.has(`${d.tid}#${d.standing}`));
   const n = used.length;
   // The players' summed record (wins, losses, draws) over those decks
   const record = { wins: 0, losses: 0, draws: 0 };
@@ -297,9 +300,9 @@ export function legendCosts(entries, decks, cardIdx) {
 /** The legends tables' sortable columns. */
 export const LEGEND_SORTS = {
   top8: { label: 'Top 8 placements', value: (r) => r.top8 },
-  winRate: { label: 'Win rate', tip: "Match wins ÷ all matches played (wins, losses and draws) across this legend's decklists", value: (r) => r.winRate },
+  winRate: { label: 'Win rate', tip: "Match wins ÷ all matches played (wins, losses and draws) by every player on this legend", value: (r) => r.winRate },
   wins: { label: 'Tournament wins', tip: 'Tournaments a deck with this legend won (1st places)', value: (r) => r.wins },
-  share: { label: 'Meta share', tip: "This legend's decklists ÷ all decklists in the period", value: (r) => r.share },
+  share: { label: 'Meta share', tip: "Players on this legend ÷ all players with a known legend in the period", value: (r) => r.share },
   price: { label: 'Avg deck price', value: (r, costs) => costs?.get(r.leader)?.usd ?? null },
 };
 /** The two tables: "Legends in the top 8" (wins first) and "All legends" (meta share first). */

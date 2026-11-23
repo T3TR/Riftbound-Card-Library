@@ -6,7 +6,8 @@
 //          total, offset, limit, tournaments } (each with its top 8; a page of rows, newest first)
 //   meta   GET /api/tournaments/meta?range: { enabled, tournaments } (dates, top cut and the
 //          top-cut places' legends: what the Meta Breakdown counts)
-//   decks  GET /api/tournaments/decklists?range: { decks } (every published decklist)
+//   decks  GET /api/tournaments/decklists?range: { decks } (every player with a known legend, and
+//          the decklist when published)
 //
 // Each response is kept per request (marked raw: read-only data, so Vue never makes the
 // thousands of rows reactive) until a refresh ends.

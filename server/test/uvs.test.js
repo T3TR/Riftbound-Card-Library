@@ -2,12 +2,12 @@
 // kept, TopDeck duplicates, merging both sources, and a refresh against a fake API shaped like
 // https://api.riftbound.uvsgames.com/api/v2 (no network).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { dueWindows, endDateOf, isDuplicate, lastRound, minPlayers, normalizeEvent, normalizeName, qualifies, refreshUvs, similarNames, topCutOf, windows } from '../src/sources/uvs.js';
+import { dueWindows, endDateOf, isDuplicate, lastRound, minPlayers, normalizeEvent, normalizeName, qualifies, refreshUvs, similarNames, storeCountry, topCutOf, venueCountry, windows } from '../src/sources/uvs.js';
 
 const DAY = 86400;
 // The cache as one object: every month's tournaments, and the index's sync state
@@ -96,8 +96,14 @@ test('end date: the last round of the last phase, its timestamp when it has one'
 
 test('country: the last part of the venue address, null when online or unclear', () => {
   assert.equal(normalizeEvent(event(1, { event_address_override: null, full_address: '3150 Paradise Rd, Las Vegas, NV 89109, USA' })).country, 'USA');
-  assert.equal(normalizeEvent(event(1, { event_address_override: '', full_address: 'Somewhere' })).country, null);
-  assert.equal(normalizeEvent(event(1, { event_address_override: '', full_address: '' })).country, null);
+  // No country in the address: the store's, as the event was at the store
+  assert.equal(normalizeEvent(event(1, { event_address_override: '', full_address: 'Somewhere' })).country, 'US');
+  assert.equal(normalizeEvent(event(1, { event_address_override: '', full_address: '', store: null })).country, null);
+  const sg = { latitude: 1.30, longitude: 103.79, store: { country: 'SG', latitude: 1.35, longitude: 103.83 } };
+  assert.equal(venueCountry(event(1, { ...sg, event_address_override: '115A Commonwealth Dr, Singapore 149596 #04-05' })), 'SG'); // a venue near the store
+  // A venue far from the store (a US organiser's event in Germany) doesn't get the store's country
+  assert.equal(storeCountry(event(1, { event_address_override: 'Messe', store: { country: 'US', latitude: 36.1, longitude: -115.2 } })), null);
+  assert.equal(storeCountry(event(1, { event_address_override: 'Messe' })), null); // no coordinates for the store: can't tell
   const online = normalizeEvent(event(1, { event_is_online: true }));
   assert.deepEqual([online.online, online.country], [true, null]);
 });
@@ -201,6 +207,11 @@ function fakeApi(events, standings, { failFirst = 0, status = 503 } = {}) {
       const results = all.slice((page - 1) * size, page * size);
       return json({ count: all.length, next: page * size < all.length ? page + 1 : null, results });
     }
+    const one = u.pathname.match(/^\/api\/v2\/events\/(\d+)\/$/);
+    if (one) {
+      const e = events.find((x) => String(x.id) === one[1]);
+      return e ? json(e) : { ok: false, status: 404 };
+    }
     const m = u.pathname.match(/tournament-rounds\/(\d+)\/standings/);
     if (m) return json({ count: (standings[m[1]] ?? []).length, next: null, results: standings[m[1]] ?? [] });
     return { ok: false, status: 404 };
@@ -267,6 +278,34 @@ test('refresh: an API error stops the run without throwing and keeps what was ca
     };
     const r2 = await refreshUvs({ fetchImpl: down.fetchImpl, ...opts, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
     assert.equal(r2.status, 'error');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('refresh: events cached without a country are looked up once for the store country', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-uvs-'));
+  // An older single-file cache, moved into the store on the first refresh
+  const legacyFile = path.join(dir, 'tournaments-uvs.json');
+  const opts = { dir: path.join(dir, 'uvs'), legacyFile, topdeckRows: async () => [] };
+  try {
+    const now = () => Date.UTC(2026, 10, 23);
+    const local = event(7, { name: 'Nexus Night', event_address_override: null, full_address: '259A Upper Thomson Rd, Singapore 574386', store: { country: 'SG' } });
+    // As an older cache had it: no country, no store kept
+    const old = { ...normalizeEvent(local, STANDINGS), country: null };
+    const gone = { ...normalizeEvent(event(8), STANDINGS), country: null, tid: 'uvs-8', uvsId: 8 };
+    const windowsDone = Object.fromEntries(windows(now() / 1000).map(([s, e]) => [s, { end: e, done: true, fetchedAt: new Date(now()).toISOString(), page: 1 }]));
+    writeFileSync(legacyFile, JSON.stringify({ version: 1, minPlayers: 0, windows: windowsDone, tournaments: { [old.tid]: old, [gone.tid]: gone }, pending: {}, empty: {} }));
+    const api = fakeApi([local], {});
+    const logs = [];
+    await refreshUvs({ ...opts, fetchImpl: api.fetchImpl, now, gapMs: 0, requestCap: 50, min: 0, log: (m) => logs.push(m) });
+    const cache = readStore(opts.dir);
+    assert.equal(cache.tournaments['uvs-7'].country, 'SG');
+    assert.equal(cache.tournaments['uvs-8'].country, null); // the lookup failed: logged, not tried again
+    assert.ok(logs.some((l) => /no details for event 8/.test(l)));
+    const before = api.calls.length;
+    await refreshUvs({ ...opts, fetchImpl: api.fetchImpl, now, gapMs: 0, requestCap: 50, min: 0, log: () => {} });
+    assert.ok(api.calls.slice(before).every((c) => !/\/events\/\d+\/$/.test(new URL(c.url).pathname)));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

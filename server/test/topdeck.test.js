@@ -89,6 +89,9 @@ test('30-day windows from the start of Riftbound, and the page list without deck
   const legacy = { tournaments: { old: { tid: 'old', top: [{ standing: 1, name: 'X', leader: null, decklist: null, deckObj: null }] } } };
   assert.deepEqual(listRows(legacy)[0].top.map((s) => s.hasDeck), [false]);
   assert.equal(standingRows(legacy, 'old').standings.length, 1);
+  // No legend from TopDeck: the one in the list, as the meta breakdown has it
+  const listed = { tournaments: { l: { tid: 'l', standings: [{ standing: 1, name: 'X', leader: null, decklist: null, deckObj: { Legend: { 'Jinx, Loose Cannon': 1 } } }] } } };
+  assert.equal(listRows(listed)[0].top[0].leader, 'Jinx, Loose Cannon');
 });
 
 test('refresh: every window the first time, recent ones later; /info once per tournament; key header; no key, no calls', async () => {
@@ -171,6 +174,12 @@ test('a real (anonymised) TopDeck result: country from the address, leader and d
   assert.equal(t.standings[1].leader, null); // no deck submitted: TopDeck sends no leader
   assert.equal(countryFromAddress('Bangy Dreams - Piazzale Lubiana 29/A - Parma'), null);
   assert.equal(countryFromAddress('Calle 1, 28013 Madrid, Spain'), 'Spain');
+  // Line breaks, postcodes and unit numbers (UVS addresses)
+  assert.equal(countryFromAddress('3 Earls Lane\nCARLISLE\nCA38DG\nUNITED KINGDOM'), 'UNITED KINGDOM');
+  assert.equal(countryFromAddress('Budapest, Kresz Géza u 36, 1132 Magyarország'), 'Magyarország');
+  assert.equal(countryFromAddress('504 Jurong West Street 51, #04 211, Singapore 640504'), 'Singapore');
+  assert.equal(countryFromAddress('119 Nashville Hwy, Columbia, TN 38401'), null); // a state, not a country
+  assert.equal(countryFromAddress('259A Upper Thomson Rd, Singapore 574386'), null); // too few parts to tell
   assert.equal(normalizeTournament({ ...SAMPLE, eventData: { address: 'https://discord.gg/abc' } }).online, true);
   assert.equal(normalizeTournament({ ...SAMPLE, eventData: {} }).online, false); // no location: unknown, not online
 });
@@ -256,7 +265,7 @@ test('compactDeck: names and copies only, metadata.importedFrom kept, null witho
   assert.equal(compactDeck(null), null);
 });
 
-test('meta breakdown: every published deck with its record and whether it made the top cut', () => {
+test('meta breakdown: every player with a known legend, its record and whether it made the top cut', () => {
   const t = normalizeTournament(bulk('cup', 1, 12));
   const decks = metaDecks({ tournaments: { cup: t } });
   assert.equal(decks.length, 12);
@@ -265,7 +274,12 @@ test('meta breakdown: every published deck with its record and whether it made t
   const cut4 = metaDecks({ tournaments: { cup: { ...t, topCut: 4 } } });
   assert.equal(cut4.filter((d) => d.top8).length, 4);
   const noDeck = { ...t, standings: t.standings.map((s, i) => (i === 2 ? { ...s, deckObj: null } : s)) };
-  assert.equal(metaDecks({ tournaments: { cup: noDeck } }).length, 11); // no decklist: not a deck
+  // No decklist: still a player on that legend (for the legends tables), without the card fields
+  const third = metaDecks({ tournaments: { cup: noDeck } });
+  assert.equal(third.length, 12);
+  assert.deepEqual(Object.keys(third[2]).sort(), ['draws', 'leader', 'losses', 'standing', 'tid', 'top8', 'wins']);
+  const noDeckNoLeader = { ...t, standings: t.standings.map((s, i) => (i === 2 ? { ...s, deckObj: null, leader: null } : s)) };
+  assert.equal(metaDecks({ tournaments: { cup: noDeckNoLeader } }).length, 11); // no legend at all: left out
   // No legend from TopDeck: the one in the list
   const noLeader = { ...t, standings: t.standings.map((s, i) => (i === 0 ? { ...s, leader: null } : s)) };
   assert.equal(metaDecks({ tournaments: { cup: noLeader } })[0].leader, 'Ahri, Nine-Tailed Fox');
