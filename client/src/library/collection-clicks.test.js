@@ -35,7 +35,12 @@ describe('tile clicks', () => {
   });
   it('the bin (remove all, with the confirm) on owned Add tiles too', () => {
     const add = view.slice(view.indexOf(':cards="addVisible"'), view.indexOf('</CardGrid>', view.indexOf(':cards="addVisible"')));
-    expect(add).toMatch(/<template v-if="entryQty\(card\)">[\s\S]*class="tile-ctl remove"[\s\S]*class="tile-confirm"/);
+    expect(add).toMatch(/<button v-if="entryQty\(card\)"[^>]*class="tile-ctl remove"/); // the bin: owned tiles only
+    expect(add).toMatch(/<template v-if="entryQty\(card\)">[\s\S]*class="tile-confirm"/); // its confirm
+  });
+  it('Add tiles: a Card information button opens the details', () => {
+    const add = view.slice(view.indexOf(':cards="addVisible"'), view.indexOf('</CardGrid>', view.indexOf(':cards="addVisible"')));
+    expect(add).toMatch(/<button[^>]*class="tile-ctl info"[^>]*title="Card information"[^>]*@click="selected = card"/);
   });
   it('each change shows the new count', () => {
     expect(view).toMatch(/say\(`\$\{card\.name\}\$\{foil \? ' \(foil\)' : ''\}\$\{inLang\}: ×\$\{foil \? foils : regular\}`\)/);
