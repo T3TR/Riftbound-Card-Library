@@ -1,67 +1,67 @@
-// Tournament data, loaded once and shared by the Tournaments page and the Meta Breakdown
-// (both stay alive between page switches). The app prefetches it when the browser is idle
-// after the first paint, so opening either page doesn't wait for the download.
+// Tournament data, shared by the Tournaments page and the Meta Breakdown (both stay alive
+// between page switches), fetched per time range so a page never downloads more than it shows.
+// The app prefetches the default range when the browser is idle after the first paint.
 //
-//   list   GET /api/tournaments: { enabled, fetchedAt, refreshing, tournaments } (each top 8)
-//   decks  GET /api/tournaments/decklists: { decks } (every player with a known legend, and the
-//          decklist when published, ~9 MB of JSON)
+//   list   GET /api/tournaments?range&nodecks&q&offset: { enabled, fetchedAt, refreshing,
+//          total, offset, limit, tournaments } (each with its top 8; a page of rows, newest first)
+//   meta   GET /api/tournaments/meta?range: { enabled, tournaments } (dates, top cut and the
+//          top-cut places' legends: what the Meta Breakdown counts)
+//   decks  GET /api/tournaments/decklists?range: { decks } (every player with a known legend, and
+//          the decklist when published)
 //
-// Both are kept in shallowRefs and frozen: they're read-only data, so Vue never makes the
-// thousands of rows reactive.
-import { markRaw, shallowRef } from 'vue';
+// Each response is kept per request (marked raw: read-only data, so Vue never makes the
+// thousands of rows reactive) until a refresh ends.
+import { markRaw } from 'vue';
+import { DEFAULT_RANGE, rangeOf } from './tournaments.js';
 
 const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${r.statusText}`))));
 
-const list = shallowRef(null); // the last /api/tournaments body
-const decks = shallowRef(null); // the last /api/tournaments/decklists rows
-let listLoad = null;
-let decksLoad = null;
+const loads = new Map(); // url -> Promise of the body
+let wasRefreshing = false;
 
-/** The tournament list; `force` fetches it again (a refresh is running or just ended). */
-function loadList({ force = false } = {}) {
-  if (listLoad && !force) return listLoad;
-  const wasRefreshing = list.value?.refreshing;
-  listLoad = getJson('/api/tournaments').then(
-    (body) => {
-      list.value = markRaw(body);
-      // A refresh just finished: the decklists changed too
-      if (wasRefreshing && !body.refreshing) invalidateDecks();
-      return body;
-    },
+/** The /api/tournaments URL for a request. */
+export function listUrl({ range = DEFAULT_RANGE, withoutDecks = false, query = '', offset = 0 } = {}) {
+  const p = new URLSearchParams({ range: rangeOf(range) });
+  if (withoutDecks) p.set('nodecks', '1');
+  if (query.trim()) p.set('q', query.trim());
+  if (offset) p.set('offset', String(offset));
+  return `/api/tournaments?${p}`;
+}
+
+function load(url, { force = false } = {}) {
+  if (loads.has(url) && !force) return loads.get(url);
+  const p = getJson(url).then(
+    (body) => markRaw(body),
     (err) => {
-      listLoad = null; // try again next time
+      loads.delete(url); // try again next time
       throw err;
     },
   );
-  return listLoad;
+  loads.set(url, p);
+  return p;
 }
 
-/** Every published decklist (the Meta Breakdown); fetched once. */
-function loadDecks() {
-  if (decksLoad) return decksLoad;
-  decksLoad = getJson('/api/tournaments/decklists').then(
-    (body) => {
-      decks.value = markRaw(body.decks ?? []);
-      return decks.value;
-    },
-    (err) => {
-      decksLoad = null;
-      throw err;
-    },
-  );
-  return decksLoad;
+/** One page of the tournament list; `force` fetches it again (a refresh is running or just ended). */
+async function loadList(params = {}, { force = false } = {}) {
+  const url = listUrl(params);
+  const body = await load(url, { force });
+  // A refresh just finished: everything else may have changed too
+  if (wasRefreshing && !body.refreshing) for (const u of [...loads.keys()]) if (u !== url) loads.delete(u);
+  wasRefreshing = Boolean(body.refreshing);
+  return body;
 }
 
-function invalidateDecks() {
-  decksLoad = null;
-  decks.value = null;
-  if (typeof window !== 'undefined') loadDecks().catch(() => {});
-}
+/** The Meta Breakdown's tournaments (top-cut legends) for a range. */
+const loadMeta = (range = DEFAULT_RANGE) => load(`/api/tournaments/meta?range=${rangeOf(range)}`);
 
-/** Load both in the background (ignoring errors: the pages report them when opened). */
+/** Every published decklist in a range (the Meta Breakdown). */
+const loadDecks = (range = DEFAULT_RANGE) => load(`/api/tournaments/decklists?range=${rangeOf(range)}`).then((body) => body.decks ?? []);
+
+/** Load the default range in the background (ignoring errors: the pages report them when opened). */
 function prefetch() {
   loadList().catch(() => {});
+  loadMeta().catch(() => {});
   loadDecks().catch(() => {});
 }
 
-export const tournamentStore = { list, decks, loadList, loadDecks, prefetch, invalidateDecks };
+export const tournamentStore = { loadList, loadMeta, loadDecks, prefetch };

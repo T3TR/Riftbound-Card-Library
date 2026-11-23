@@ -6,8 +6,10 @@ import { languagePayload } from './sources/openrift.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
-import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, refreshTournaments, standingRows } from './sources/topdeck.js';
-import { loadUvs, mergeSources, refreshUvs, uvsEnabled } from './sources/uvs.js';
+import { getTopdeckKey, refreshTournaments } from './sources/topdeck.js';
+import { refreshUvs, uvsEnabled } from './sources/uvs.js';
+import { openUvsStore } from './sources/uvsStore.js';
+import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,6 +41,8 @@ let prices = PRICES_ENABLED ? await loadPrices().catch((err) => (console.error('
 const TOPDECK_ENABLED = Boolean(getTopdeckKey());
 const UVS_ENABLED = uvsEnabled();
 const TOURNAMENTS_ENABLED = TOPDECK_ENABLED || UVS_ENABLED;
+// The UVS cache moved from one file (data/tournaments-uvs.json) to a file per month: move it once, here
+if (UVS_ENABLED) await openUvsStore().catch((err) => console.error('Could not open the UVS tournaments:', err.message));
 if (!TOPDECK_ENABLED) console.log(`Tournaments: no TOPDECK_API_KEY set (see .env.example), so TopDeck results are off${UVS_ENABLED ? '' : ', and so are tournaments (UVS_ENABLED=false)'}.`);
 
 // API bodies are serialised and compressed once per (re)load, not per request.
@@ -196,27 +200,35 @@ app.use('/api/groups', groupsRouter);
 app.use('/api/synergies', groupsRouter); // the old path, for pages opened before the update
 app.use('/api/collection', collectionRouter()); // data/collection.json
 
-// Tournaments: the cached list (no decklists), one tournament's top-8 decklists, and a manual refresh
-let tournamentsBody = null; // rebuilt after each refresh
-let metaDecksBody = null; // the same
+// Tournaments, by time range (?range=1m|6m|all): the page's list a page at a time, the Meta
+// Breakdown's legends and decklists, one tournament's standings and decks, and a manual refresh.
+// Both sources are read through tournamentService.js (UVS a month at a time). Responses are
+// serialised and compressed once and kept until the data changes.
+const tournaments = createTournamentService({ topdeckOn: TOPDECK_ENABLED, uvsOn: UVS_ENABLED });
 let tournamentRefresh = null;
-let tournamentCache = null; // both sources merged (UVS events TopDeck also has left out); rebuilt after each refresh
-// A source whose cache can't be read counts as empty, so one never hides the other
-const readSource = (on, load, name) => (on ? load().catch((err) => (console.error(`Could not read ${name} tournaments:`, err.message), null)) : null);
-function loadAllTournaments() {
-  tournamentCache ??= Promise.all([readSource(TOPDECK_ENABLED, loadTournaments, 'TopDeck'), readSource(UVS_ENABLED, loadUvs, 'UVS')]).then(([td, uvs]) => mergeSources(td, uvs));
-  return tournamentCache;
-}
+const tBodies = new Map(); // request key -> prepared body
+const MAX_BODIES = 60;
+let tBodiesVersion = null;
 function invalidateTournaments() {
-  tournamentsBody = null;
-  metaDecksBody = null;
-  tournamentCache = null;
+  tournaments.invalidate();
+  tBodies.clear();
 }
-async function tournamentsPayload() {
-  if (!TOURNAMENTS_ENABLED) return prepareJson({ enabled: false, tournaments: [] });
-  const cache = await loadAllTournaments();
-  return prepareJson({ enabled: true, fetchedAt: cache.fetchedAt, refreshing: Boolean(tournamentRefresh), tournaments: listRows(cache) });
+// One prepared body per key, until the data changes (a refresh here, or a manual UVS sync)
+async function preparedBody(key, build) {
+  const version = await tournaments.version();
+  if (version !== tBodiesVersion) {
+    tBodies.clear();
+    tBodiesVersion = version;
+  }
+  let body = tBodies.get(key);
+  if (!body) {
+    body = prepareJson(await build());
+    tBodies.set(key, body);
+    while (tBodies.size > MAX_BODIES) tBodies.delete(tBodies.keys().next().value);
+  }
+  return body;
 }
+const rangeParam = (req) => rangeOf(String(req.query.range ?? '1m'));
 // Both sources refresh side by side; one failing is logged and keeps its cached data, and each
 // one's results show as soon as it's done (a UVS backfill run can take a while)
 const refreshSource = (name, run) =>
@@ -236,20 +248,37 @@ function runTournamentRefresh() {
   });
   return tournamentRefresh;
 }
+// ?range, ?nodecks=1 (tournaments without a top-8 decklist too), ?q (search), ?offset, ?limit
+// (default 500): { enabled, fetchedAt, refreshing, total, offset, limit, tournaments }
 app.get('/api/tournaments', async (req, res, next) => {
   try {
-    tournamentsBody ??= await tournamentsPayload();
-    sendPrepared(req, res, tournamentsBody);
+    if (!TOURNAMENTS_ENABLED) return sendPrepared(req, res, prepareJson({ enabled: false, total: 0, tournaments: [] }));
+    const params = { range: rangeParam(req), nodecks: req.query.nodecks === '1', q: String(req.query.q ?? '').slice(0, 100), offset: Number(req.query.offset) || 0, limit: Number(req.query.limit) || PAGE_LIMIT };
+    const refreshing = Boolean(tournamentRefresh);
+    const key = `list:${JSON.stringify(params)}:${refreshing}`;
+    const body = await preparedBody(key, async () => ({ enabled: true, fetchedAt: await tournaments.fetchedAt(), refreshing, ...(await tournaments.list(params)) }));
+    sendPrepared(req, res, body);
   } catch (err) {
     next(err);
   }
 });
-// The Meta Breakdown's input: every published deck (its record, champion and main deck, and every
-// card for its price)
+// The Meta Breakdown's tournaments in the range: dates, top cut and the top-cut places' legends
+app.get('/api/tournaments/meta', async (req, res, next) => {
+  try {
+    const range = rangeParam(req);
+    const body = await preparedBody(`meta:${range}`, async () => ({ enabled: TOURNAMENTS_ENABLED, tournaments: TOURNAMENTS_ENABLED ? await tournaments.meta({ range }) : [] }));
+    sendPrepared(req, res, body);
+  } catch (err) {
+    next(err);
+  }
+});
+// The Meta Breakdown's decks in the range: every published deck (its record, champion and main
+// deck, and every card for its price)
 app.get('/api/tournaments/decklists', async (req, res, next) => {
   try {
-    metaDecksBody ??= prepareJson({ decks: TOURNAMENTS_ENABLED ? metaDecks(await loadAllTournaments()) : [] });
-    sendPrepared(req, res, metaDecksBody);
+    const range = rangeParam(req);
+    const body = await preparedBody(`decks:${range}`, async () => ({ decks: TOURNAMENTS_ENABLED ? await tournaments.decklists({ range }) : [] }));
+    sendPrepared(req, res, body);
   } catch (err) {
     next(err);
   }
@@ -257,7 +286,7 @@ app.get('/api/tournaments/decklists', async (req, res, next) => {
 // Every player's place, name, record and legend (the Tournaments page's Show top 32 / Show all)
 app.get('/api/tournaments/:tid/standings', async (req, res, next) => {
   try {
-    const rows = standingRows(await loadAllTournaments(), req.params.tid);
+    const rows = await tournaments.standings(req.params.tid);
     if (!rows) return res.status(404).json({ error: 'Tournament not found' });
     res.json(rows);
   } catch (err) {
@@ -266,7 +295,7 @@ app.get('/api/tournaments/:tid/standings', async (req, res, next) => {
 });
 app.get('/api/tournaments/:tid/decks', async (req, res, next) => {
   try {
-    const decks = deckRows(await loadAllTournaments(), req.params.tid);
+    const decks = await tournaments.decks(req.params.tid);
     if (!decks) return res.status(404).json({ error: 'Tournament not found' });
     res.json(decks);
   } catch (err) {
@@ -276,7 +305,7 @@ app.get('/api/tournaments/:tid/decks', async (req, res, next) => {
 app.post('/api/tournaments/refresh', (req, res) => {
   if (!TOURNAMENTS_ENABLED) return res.status(400).json({ error: 'Add TOPDECK_API_KEY to .env (or remove UVS_ENABLED=false) to load tournaments' });
   runTournamentRefresh();
-  tournamentsBody = null;
+  tBodies.clear();
   res.status(202).json({ refreshing: true });
 });
 // TOURNAMENT_REFRESH_MINUTES (default 360): TopDeck allows 5 searches a minute, UVS is paced at about

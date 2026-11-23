@@ -12,31 +12,36 @@ describe('tournament store', () => {
     refreshing = false;
     vi.stubGlobal('fetch', async (url) => {
       calls.push(url);
-      const body = url.endsWith('/decklists') ? { decks: [{ tid: 'a', standing: 1 }] } : { enabled: true, refreshing, tournaments: [{ tid: 'a' }] };
+      const body = url.includes('/decklists') ? { decks: [{ tid: 'a', standing: 1 }] } : { enabled: true, refreshing, total: 1, tournaments: [{ tid: 'a' }] };
       return { ok: true, json: async () => body };
     });
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('loads the list and the decklists once, shared by every page', async () => {
+  it('loads each range once, shared by every page; the app prefetches the default range', async () => {
     const { tournamentStore } = await import('./store.js');
-    await Promise.all([tournamentStore.loadList(), tournamentStore.loadList(), tournamentStore.loadDecks(), tournamentStore.loadDecks()]);
+    const [list] = await Promise.all([tournamentStore.loadList(), tournamentStore.loadList(), tournamentStore.loadDecks(), tournamentStore.loadDecks('1m'), tournamentStore.loadMeta()]);
     tournamentStore.prefetch();
     await tournamentStore.loadDecks();
-    expect(calls).toEqual(['/api/tournaments', '/api/tournaments/decklists']);
-    expect(tournamentStore.list.value.tournaments).toHaveLength(1);
-    expect(tournamentStore.decks.value).toHaveLength(1);
+    expect(calls).toEqual(['/api/tournaments?range=1m', '/api/tournaments/decklists?range=1m', '/api/tournaments/meta?range=1m']);
+    expect(list.tournaments).toHaveLength(1);
+    expect(await tournamentStore.loadDecks()).toHaveLength(1);
+    // Another range, page or search is another request
+    await tournamentStore.loadDecks('all');
+    await tournamentStore.loadList({ range: '6m', withoutDecks: true, query: ' kennen ', offset: 500 });
+    await tournamentStore.loadList({ range: 'nope' }); // unknown: the default, already loaded
+    expect(calls.slice(3)).toEqual(['/api/tournaments/decklists?range=all', '/api/tournaments?range=6m&nodecks=1&q=kennen&offset=500']);
   });
-  it('fetches the list again on force, and the decklists again once a refresh ends', async () => {
+  it('fetches the list again on force, and everything else again once a refresh ends', async () => {
     const { tournamentStore } = await import('./store.js');
     refreshing = true;
     await tournamentStore.loadList();
     await tournamentStore.loadDecks();
     refreshing = false;
-    await tournamentStore.loadList({ force: true }); // the refresh finished
+    await tournamentStore.loadList({}, { force: true }); // the refresh finished
     await tournamentStore.loadDecks();
-    expect(calls.filter((u) => u.endsWith('/decklists'))).toHaveLength(2);
-    expect(calls.filter((u) => u === '/api/tournaments')).toHaveLength(2);
+    expect(calls.filter((u) => u.includes('/decklists'))).toHaveLength(2);
+    expect(calls.filter((u) => u === '/api/tournaments?range=1m')).toHaveLength(2);
   });
   it('a failed load is tried again next time', async () => {
     const { tournamentStore } = await import('./store.js');
@@ -47,8 +52,11 @@ describe('tournament store', () => {
   });
   it('both Meta pages stay alive and read the store; the app prefetches it when idle', () => {
     expect(src('views/MetaView.vue')).toMatch(/<KeepAlive>\s*<component :is="page"/);
-    expect(src('views/BreakdownView.vue')).toMatch(/tournamentStore\.loadDecks\(\)/);
-    expect(src('views/TournamentsView.vue')).toMatch(/tournamentStore\.loadList\(\{ force \}\)/);
+    // Each page asks for its selected range
+    expect(src('views/BreakdownView.vue')).toMatch(/tournamentStore\.loadMeta\(r\), tournamentStore\.loadDecks\(r\)/);
+    expect(src('views/BreakdownView.vue')).toMatch(/watch\(range, ensureData\)/);
+    expect(src('views/TournamentsView.vue')).toMatch(/tournamentStore\.loadList\(p, \{ force \}\)/);
+    expect(src('views/TournamentsView.vue')).toMatch(/range: range\.value, withoutDecks: withoutDecks\.value/);
     expect(src('App.vue')).toMatch(/whenIdle\(\(\) => \{\s*tournamentStore\.prefetch\(\);/);
   });
 });

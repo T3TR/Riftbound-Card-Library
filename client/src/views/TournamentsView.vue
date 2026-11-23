@@ -13,19 +13,45 @@ import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
 import PageBar from '../components/PageBar.vue';
 
-const state = ref({ loading: true, enabled: true, error: null, fetchedAt: null, refreshing: false, tournaments: [] });
+const state = ref({ loading: true, enabled: true, error: null, fetchedAt: null, refreshing: false, total: 0, all: 0, tournaments: [] });
 let poll = 0;
 
-// From the shared store (prefetched at app start); `force` while a refresh runs
+// The server sends the selected time range, a page (500 rows) at a time. When the range has more
+// rows than that ("paged"), the search runs on the server too; otherwise here, on every row.
+const paged = ref(false);
+const params = () => ({ range: range.value, withoutDecks: withoutDecks.value, query: paged.value ? query.value : '' });
+let loadId = 0;
+// From the shared store (the default range is prefetched at app start); `force` while a refresh runs
 async function load(force = false) {
+  const id = ++loadId;
   try {
-    const body = await tournamentStore.loadList({ force });
+    const p = params();
+    const body = await tournamentStore.loadList(p, { force });
+    if (id !== loadId) return; // a newer request (another range, a search) went out meanwhile
+    if (!p.query) paged.value = body.total > body.tournaments.length;
+    if (paged.value && query.value.trim() && !p.query) return load(force); // too many to search here
     state.value = { loading: false, error: null, ...body };
   } catch (err) {
+    if (id !== loadId) return;
     state.value = { ...state.value, loading: false, error: `Could not load tournaments: ${err.message}` };
   }
   clearTimeout(poll);
   if (state.value.refreshing) poll = setTimeout(() => load(true), 10_000); // a refresh is running: show progress
+}
+// The next page from the server
+const loadingMore = ref(false);
+async function loadMore() {
+  if (loadingMore.value) return;
+  loadingMore.value = true;
+  const id = loadId;
+  try {
+    const body = await tournamentStore.loadList({ ...params(), offset: state.value.tournaments.length });
+    if (id === loadId) state.value = { ...state.value, total: body.total, tournaments: [...state.value.tournaments, ...body.tournaments] };
+  } catch (err) {
+    state.value = { ...state.value, error: `Could not load more tournaments: ${err.message}` };
+  } finally {
+    loadingMore.value = false;
+  }
 }
 async function refresh() {
   await fetch('/api/tournaments/refresh', { method: 'POST' }).catch(() => {});
@@ -63,6 +89,25 @@ onActivated(() => {
 const PAGE = 100;
 const shown = ref(PAGE);
 watch([query, range, withoutDecks], () => (shown.value = PAGE));
+// Another range or Show no decklist: ask the server again; a search too when the list is paged
+watch([range, withoutDecks], () => {
+  paged.value = false;
+  load();
+});
+let searchTimer = 0;
+watch(query, () => {
+  if (!paged.value) return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => load(), 300);
+});
+onBeforeUnmount(() => clearTimeout(searchTimer));
+// Rows still on the server (paged lists); Show more shows the next 100, fetching the next page when needed
+const notLoaded = computed(() => (paged.value ? Math.max(0, (state.value.total ?? 0) - state.value.tournaments.length) : 0));
+const count = computed(() => (paged.value ? state.value.total : results.value.length));
+function showMore() {
+  shown.value += PAGE;
+  if (shown.value > results.value.length && notLoaded.value) loadMore();
+}
 const results = computed(() => filterTournaments(state.value.tournaments ?? [], { query: query.value, range: range.value, withoutDecks: withoutDecks.value }));
 const visible = computed(() => results.value.slice(0, shown.value));
 
@@ -150,7 +195,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
       <button type="button" :class="['toggle-button', { active: withoutDecks }]" :aria-pressed="withoutDecks ? 'true' : 'false'" title="Also list tournaments where no top-8 player published a decklist" @click="withoutDecks = !withoutDecks">
         Show no decklist
       </button>
-      <span class="collection-count" role="status"><b>{{ results.length.toLocaleString() }}</b> tournaments</span>
+      <span class="collection-count" role="status"><b>{{ count.toLocaleString() }}</b> tournaments</span>
       <span class="tournaments-updated">
         <template v-if="state.refreshing">Updating from TopDeck…</template>
         <template v-else>Updated {{ updated }}</template>
@@ -170,7 +215,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
 
       <p v-if="state.error" class="error">{{ state.error }}</p>
       <p v-else-if="state.loading" class="status">Loading tournaments…</p>
-      <p v-else-if="!state.tournaments.length" class="status">
+      <p v-else-if="!state.all" class="status">
         {{ state.refreshing ? 'Fetching tournaments. The first time takes a few minutes.' : 'No tournaments yet.' }}
       </p>
       <p v-else-if="!results.length" class="status">No tournaments match. Try a longer time range{{ withoutDecks ? '' : ', or Show no decklist' }}.</p>
@@ -244,7 +289,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </div>
           </div>
         </div>
-        <button v-if="results.length > shown" type="button" class="deck-button more" @click="shown += PAGE">Show more ({{ results.length - shown }})</button>
+        <button v-if="results.length > shown || notLoaded" type="button" class="deck-button more" :disabled="loadingMore" @click="showMore">Show more ({{ (Math.max(0, results.length - shown) + notLoaded).toLocaleString() }})</button>
       </div>
       <p v-if="modalError" class="error">{{ modalError }}</p>
     </template>

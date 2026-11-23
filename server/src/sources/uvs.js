@@ -8,7 +8,7 @@
 //   GET /api/v2/tournament-rounds/{roundId}/standings/paginated/?page_size&page
 //       the standings after a round: the last round of the last phase is the final one.
 // No rate-limit headers are sent, so requests go one at a time about a second apart, with a
-// back-off on 429 and 5xx, and everything is cached in data/tournaments-uvs.json.
+// back-off on 429 and 5xx, and everything is cached in data/uvs/ (one file per month, see uvsStore.js).
 //   - Kept: finished Constructed events of any size (UVS_MIN_PLAYERS, default 0, sets a minimum),
 //     with rounds played: no fewer than 2 players, and standings (learn-to-play events have none).
 //   - Events are listed in 7-day windows, newest first. A window is fetched again until it was
@@ -18,13 +18,11 @@
 //   - An event's standings are fetched once; events with none are remembered and skipped.
 // TopDeck is the primary source: a UVS event that TopDeck also has is left out (isDuplicate).
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { HISTORY_START, countryFromAddress } from './topdeck.js';
+import { HISTORY_START, countryFromAddress, loadTournaments } from './topdeck.js';
+import { LEGACY_FILE, UVS_DIR, openUvsStore } from './uvsStore.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CACHE_FILE = path.resolve(__dirname, '../../../data/tournaments-uvs.json');
 const API = 'https://api.riftbound.uvsgames.com/api/v2';
 const USER_AGENT = 'rbdb (personal project)';
 const GAME_ID = 3; // Riftbound
@@ -35,7 +33,6 @@ const LIST_PAGE_SIZE = 250; // the API's maximum
 const STANDINGS_PAGE_SIZE = 500;
 const GAP_MS = 1000;
 const MAX_RETRIES = 3;
-const CACHE_VERSION = 1;
 
 export const uvsEnabled = () => !/^(0|false|no|off)$/i.test(process.env.UVS_ENABLED?.trim() ?? '');
 export const minPlayers = () => {
@@ -182,8 +179,23 @@ const FILLER = new Set(
     .split(' '),
 );
 
+// Names seen lately and their normalised form: the duplicate check compares the same TopDeck
+// names with thousands of UVS ones
+const normalized = new Map();
+
 /** A name for comparing: lowercase, no accents or punctuation, without filler words like "riftbound". */
 export function normalizeName(name) {
+  const key = String(name ?? '');
+  let out = normalized.get(key);
+  if (out === undefined) {
+    out = normalizeNameNow(key);
+    if (normalized.size >= 20_000) normalized.clear();
+    normalized.set(key, out);
+  }
+  return out;
+}
+
+function normalizeNameNow(name) {
   return String(name ?? '')
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
@@ -232,28 +244,6 @@ export function isDuplicate(uvs, topdeckRows) {
   });
 }
 
-/**
- * Both sources as one cache ({ fetchedAt, tournaments }) for listRows, metaDecks, standingRows and
- * deckRows: TopDeck's rows (source 'topdeck') and UVS's with standings that TopDeck doesn't have.
- * `skipped` counts the UVS duplicates left out.
- */
-export function mergeSources(topdeck, uvs) {
-  const tournaments = {};
-  const tdRows = Object.values(topdeck?.tournaments ?? {});
-  for (const t of tdRows) tournaments[t.tid] = { ...t, source: 'topdeck' };
-  let skipped = 0;
-  for (const t of Object.values(uvs?.tournaments ?? {})) {
-    if (!t.standings?.length) continue;
-    if (isDuplicate(t, tdRows)) {
-      skipped++;
-      continue;
-    }
-    tournaments[t.tid] = t;
-  }
-  const times = [topdeck?.fetchedAt, uvs?.fetchedAt].filter(Boolean).sort();
-  return { fetchedAt: times.at(-1) ?? null, tournaments, skipped };
-}
-
 // --- Windows ----------------------------------------------------------------------------
 
 /** The 7-day windows [start, end] (unix seconds) from HISTORY_START to now, newest first. */
@@ -273,26 +263,40 @@ export function dueWindows(cache, nowSec) {
   });
 }
 
+
 // ---------------------------------------------------------------------------------------
-// Cache
+// One sync at a time
 // ---------------------------------------------------------------------------------------
 
-// countryChecked: events without a country whose details were looked up again (see fixCountries)
-const empty = () => ({ version: CACHE_VERSION, fetchedAt: null, windows: {}, tournaments: {}, pending: {}, empty: {}, countryChecked: {} });
-
-export async function loadUvs(file = CACHE_FILE) {
+// A refresh holds data/uvs/.lock (its process id), so the server's scheduled refresh and a
+// manual `npm run tournaments:uvs` never write the cache at the same time: the second one
+// returns 'busy'. A lock left by a process that's gone is taken over.
+const alive = (pid) => {
   try {
-    return { ...empty(), ...JSON.parse(await readFile(file, 'utf8')) };
+    process.kill(pid, 0);
+    return true;
   } catch (err) {
-    if (err.code === 'ENOENT') return empty();
-    throw err;
+    return err.code === 'EPERM';
   }
-}
-
-async function save(cache, file) {
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(`${file}.tmp`, JSON.stringify(cache), 'utf8');
-  await rename(`${file}.tmp`, file);
+};
+const held = new Set(); // dirs this process is syncing
+async function lock(dir) {
+  const file = path.join(dir, '.lock');
+  if (held.has(file)) return null;
+  await mkdir(dir, { recursive: true });
+  try {
+    await writeFile(file, String(process.pid), { flag: 'wx' });
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+    const pid = Number(await readFile(file, 'utf8').catch(() => ''));
+    if (pid && pid !== process.pid && alive(pid)) return null;
+    await writeFile(file, String(process.pid));
+  }
+  held.add(file);
+  return () => {
+    held.delete(file);
+    return unlink(file).catch(() => {});
+  };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -301,145 +305,177 @@ async function save(cache, file) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (sec) => new Date(sec * 1000).toISOString().replace('.000Z', 'Z');
+const SAVE_EVERY = 500; // new tournaments between saves while standings come in
 
 class BudgetSpent extends Error {}
 
 /**
- * Refresh the UVS cache: standings still to fetch, then the due windows newest first (each
- * window's list, then its new events' standings), until `requestCap` requests. Never throws for
- * API problems: returns what happened and keeps what was fetched.
+ * Refresh the UVS cache (data/uvs/, see uvsStore.js): standings still to fetch, then the due
+ * windows newest first (each window's list, then its new events' standings), until
+ * `requestCap` requests. Never throws for API problems: returns what happened and keeps what
+ * was fetched. Status 'busy' when another refresh holds the cache.
  */
 export async function refreshUvs({
   log = console.log,
   fetchImpl = fetch,
-  file = CACHE_FILE,
+  dir = UVS_DIR,
+  legacyFile = LEGACY_FILE,
+  topdeckRows = async () => Object.values((await loadTournaments().catch(() => null))?.tournaments ?? {}),
   now = () => Date.now(),
   gapMs = GAP_MS,
   requestCap = maxRequests(),
   min = minPlayers(),
+  deadline = Infinity, // stop (saving what was fetched) at this time (ms), like reaching the cap
+  signal = null, // or when this AbortSignal fires (Ctrl+C in npm run tournaments:uvs)
+  progressEvery = 0, // log progress every this many requests (0: only at the end)
 } = {}) {
-  const cache = await loadUvs(file);
-  // A lower minimum than last time: list every window again for the smaller events
-  if (min < (cache.minPlayers ?? Infinity)) cache.windows = {};
-  cache.minPlayers = min;
-  let requests = 0;
-  let added = 0;
-  let listed = 0;
-  let next = 0;
+  const unlock = await lock(dir);
+  if (!unlock) {
+    log('Tournaments (UVS): another sync is running, skipped');
+    return { status: 'busy', requests: 0, added: 0, listed: 0 };
+  }
+  try {
+    return await run();
+  } finally {
+    await unlock();
+  }
 
-  async function call(pathname) {
-    for (let attempt = 0; ; attempt++) {
-      if (requests >= requestCap) throw new BudgetSpent();
-      const wait = next - now();
-      if (wait > 0) await sleep(wait);
-      next = now() + gapMs;
-      requests++;
-      let res;
-      try {
-        res = await fetchImpl(`${API}${pathname}`, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(60_000) });
-      } catch (err) {
-        if (attempt < MAX_RETRIES) {
-          log(`  UVS: ${err.name === 'TimeoutError' ? 'timed out' : err.message}, trying again`);
-          next = now() + gapMs * 5 * (attempt + 1);
+  async function run() {
+    const store = await openUvsStore({ dir, legacyFile, topdeckRows });
+    const index = store.index;
+    // A lower minimum than last time: list every window again for the smaller events
+    if (min < (index.minPlayers ?? Infinity)) index.windows = {};
+    index.minPlayers = min;
+    let requests = 0;
+    let added = 0;
+    let listed = 0;
+    let next = 0;
+    let sinceSave = 0;
+
+    async function call(pathname) {
+      for (let attempt = 0; ; attempt++) {
+        if (requests >= requestCap || now() >= deadline || signal?.aborted) throw new BudgetSpent();
+        if (progressEvery && requests && requests % progressEvery === 0 && attempt === 0) {
+          log(`  UVS: ${requests} requests, ${listed} events listed, ${added} new, ${Object.keys(index.pending).length} waiting for standings`);
+        }
+        const wait = next - now();
+        if (wait > 0) await sleep(wait);
+        next = now() + gapMs;
+        requests++;
+        let res;
+        try {
+          res = await fetchImpl(`${API}${pathname}`, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(60_000) });
+        } catch (err) {
+          if (attempt < MAX_RETRIES) {
+            log(`  UVS: ${err.name === 'TimeoutError' ? 'timed out' : err.message}, trying again`);
+            next = now() + gapMs * 5 * (attempt + 1);
+            continue;
+          }
+          throw err;
+        }
+        if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
+          const header = res.headers?.get?.('retry-after');
+          const after = header != null && Number.isFinite(Number(header)) ? Number(header) * 1000 : gapMs * 10 * 2 ** attempt;
+          log(`  UVS: HTTP ${res.status}, waiting ${Math.round(after / 1000)}s`);
+          next = now() + after;
           continue;
         }
-        throw err;
+        if (!res.ok) throw new Error(`UVS HTTP ${res.status}`);
+        return res.json();
       }
-      if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
-        const header = res.headers?.get?.('retry-after');
-        const after = header != null && Number.isFinite(Number(header)) ? Number(header) * 1000 : gapMs * 10 * 2 ** attempt;
-        log(`  UVS: HTTP ${res.status}, waiting ${Math.round(after / 1000)}s`);
-        next = now() + after;
-        continue;
+    }
+
+    async function fetchStandings(id) {
+      const p = index.pending[id];
+      const out = [];
+      for (let page = 1; ; page++) {
+        const body = await call(`/tournament-rounds/${encodeURIComponent(p.roundId)}/standings/paginated/?page_size=${STANDINGS_PAGE_SIZE}&page=${page}`);
+        out.push(...(body?.results ?? []));
+        if (!body?.next || !body?.results?.length) break;
       }
-      if (!res.ok) throw new Error(`UVS HTTP ${res.status}`);
-      return res.json();
-    }
-  }
-
-  async function fetchStandings(id) {
-    const p = cache.pending[id];
-    const out = [];
-    for (let page = 1; ; page++) {
-      const body = await call(`/tournament-rounds/${encodeURIComponent(p.roundId)}/standings/paginated/?page_size=${STANDINGS_PAGE_SIZE}&page=${page}`);
-      out.push(...(body?.results ?? []));
-      if (!body?.next || !body?.results?.length) break;
-    }
-    delete cache.pending[id];
-    if (!out.length) {
-      cache.empty[id] = true;
-      return;
-    }
-    const tid = `uvs-${id}`;
-    if (!cache.tournaments[tid]) added++;
-    cache.tournaments[tid] = normalizeEvent(p.event, out);
-    if ('store' in p.event) cache.countryChecked[id] = true; // listed with its store: nothing more to learn
-  }
-
-  // Events cached before the store's country was kept: look each one up once
-  async function fixCountries() {
-    for (const t of Object.values(cache.tournaments)) {
-      if (t.country || t.online || t.uvsId == null || cache.countryChecked[t.uvsId]) continue;
-      try {
-        t.country = venueCountry(await call(`/events/${encodeURIComponent(t.uvsId)}/`));
-      } catch (err) {
-        if (err instanceof BudgetSpent) throw err;
-        log(`  UVS: no details for event ${t.uvsId} (${err.message})`);
+      delete index.pending[id];
+      if (!out.length) {
+        index.empty[id] = true;
+        return;
       }
-      cache.countryChecked[t.uvsId] = true;
+      if (await store.put(normalizeEvent(p.event, out))) added++;
+      if ('store' in p.event) index.countryChecked[id] = true; // listed with its store: nothing more to learn
+      if (++sinceSave >= SAVE_EVERY) {
+        sinceSave = 0;
+        await store.flush();
+      }
     }
-  }
 
-  async function drainPending() {
-    // Newest first, so a capped run fills in the latest results first
-    const ids = Object.keys(cache.pending).sort((a, b) => (cache.pending[b].start ?? 0) - (cache.pending[a].start ?? 0));
-    for (const id of ids) {
-      await fetchStandings(id);
-      if (added && added % 25 === 0) await save(cache, file);
-    }
-  }
-
-  let status = 'complete';
-  let message;
-  const nowSec = Math.floor(now() / 1000);
-  try {
-    await drainPending();
-    await fixCountries();
-    for (const [start, end] of dueWindows(cache, nowSec)) {
-      const w = cache.windows[start]?.done ? { page: 1 } : { page: 1, ...cache.windows[start] };
-      for (;;) {
-        const body = await call(`/events/?game=${GAME_ID}&display_status=complete&start_date_after=${iso(start)}&start_date_before=${iso(end)}&page_size=${LIST_PAGE_SIZE}&page=${w.page}`);
-        const results = body?.results ?? [];
-        listed += results.length;
-        for (const e of results) {
-          if (!qualifies(e, min) || cache.tournaments[`uvs-${e.id}`] || cache.empty[e.id]) continue;
-          // Kept small until the standings come: what normalizeEvent needs
-          cache.pending[e.id] = { roundId: lastRound(e).id, start: toSec(e.start_datetime), event: slimEvent(e) };
+    // Events cached before the store's country was kept: look each one without a country up once
+    async function fixCountries() {
+      for (const id of Object.keys(index.events)) {
+        if (index.countryChecked[id]) continue;
+        const t = await store.get(`uvs-${id}`);
+        if (t && !t.country && !t.online) {
+          try {
+            const country = venueCountry(await call(`/events/${encodeURIComponent(id)}/`));
+            if (country) await store.put({ ...t, country });
+          } catch (err) {
+            if (err instanceof BudgetSpent) throw err;
+            log(`  UVS: no details for event ${id} (${err.message})`);
+          }
+          if (++sinceSave >= SAVE_EVERY) {
+            sinceSave = 0;
+            await store.flush();
+          }
         }
-        w.page++;
-        cache.windows[start] = { ...w, end, done: false };
-        if (!body?.next || !results.length) break;
+        index.countryChecked[id] = true;
       }
-      cache.windows[start] = { end, done: true, fetchedAt: new Date(now()).toISOString(), page: 1 };
+    }
+
+    async function drainPending() {
+      // Newest first, so a capped run fills in the latest results first
+      const ids = Object.keys(index.pending).sort((a, b) => (index.pending[b].start ?? 0) - (index.pending[a].start ?? 0));
+      for (const id of ids) await fetchStandings(id);
+    }
+
+    let status = 'complete';
+    let message;
+    const nowSec = Math.floor(now() / 1000);
+    try {
       await drainPending();
-      await save(cache, file);
+      await fixCountries();
+      for (const [start, end] of dueWindows(index, nowSec)) {
+        const w = index.windows[start]?.done ? { page: 1 } : { page: 1, ...index.windows[start] };
+        for (;;) {
+          const body = await call(`/events/?game=${GAME_ID}&display_status=complete&start_date_after=${iso(start)}&start_date_before=${iso(end)}&page_size=${LIST_PAGE_SIZE}&page=${w.page}`);
+          const results = body?.results ?? [];
+          listed += results.length;
+          for (const e of results) {
+            if (!qualifies(e, min) || store.has(e.id) || index.empty[e.id]) continue;
+            // Kept small until the standings come: what normalizeEvent needs
+            index.pending[e.id] = { roundId: lastRound(e).id, start: toSec(e.start_datetime), event: slimEvent(e) };
+          }
+          w.page++;
+          index.windows[start] = { ...w, end, done: false };
+          if (!body?.next || !results.length) break;
+        }
+        index.windows[start] = { end, done: true, fetchedAt: new Date(now()).toISOString(), page: 1 };
+        await drainPending();
+        await store.flush();
+      }
+    } catch (err) {
+      if (err instanceof BudgetSpent) status = 'partial';
+      else {
+        status = 'error';
+        message = err.message;
+      }
     }
-  } catch (err) {
-    if (err instanceof BudgetSpent) status = 'partial';
-    else {
-      status = 'error';
-      message = err.message;
-    }
+    if (status === 'complete' && (Object.keys(index.pending).length || dueWindows(index, nowSec).some(([, end]) => end < nowSec - REFRESH_DAYS * DAY))) status = 'partial';
+    index.fetchedAt = new Date(now()).toISOString();
+    await store.flush();
+    log(
+      `Tournaments (UVS): ${requests} requests, ${listed} events listed, ${added} new, ${store.count()} cached` +
+        (status === 'partial' ? '; more next run' : '') +
+        (status === 'error' ? `; stopped: ${message}` : ''),
+    );
+    return { status, requests, added, listed, message };
   }
-  if (status === 'complete' && (Object.keys(cache.pending).length || dueWindows(cache, nowSec).some(([, end]) => end < nowSec - REFRESH_DAYS * DAY))) status = 'partial';
-  cache.fetchedAt = new Date(now()).toISOString();
-  await save(cache, file);
-  log(
-    `Tournaments (UVS): ${requests} requests, ${listed} events listed, ${added} new, ${Object.keys(cache.tournaments).length} cached` +
-      (status === 'partial' ? '; more next run' : '') +
-      (status === 'error' ? `; stopped: ${message}` : ''),
-  );
-  return { status, requests, added, listed, message };
 }
 
 /** What normalizeEvent reads from a listed event, without the image links and settings. */

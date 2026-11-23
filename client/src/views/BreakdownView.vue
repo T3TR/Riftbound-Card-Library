@@ -5,7 +5,7 @@
 // not: win rate, wins, meta share and average deck price); then for each domain the 10 cards most
 // decks run (champion and main deck), in a row that scrolls sideways. Click a legend for
 // its most played cards and battlefields, a card for its details.
-import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch } from 'vue';
 import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
 import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
@@ -21,11 +21,16 @@ import PageBar from '../components/PageBar.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
-// The data comes from the shared tournament store (prefetched at app start, loaded once)
+// The data comes from the shared tournament store, for the selected range (the default one is
+// prefetched at app start; each range is fetched once): the tournaments' top-cut legends and
+// the published decklists
 const error = ref(null);
+const data = shallowRef(null); // { range, list, decks }
 async function ensureData() {
+  const r = range.value;
   try {
-    await Promise.all([tournamentStore.loadList(), tournamentStore.loadDecks()]);
+    const [list, decks] = await Promise.all([tournamentStore.loadMeta(r), tournamentStore.loadDecks(r)]);
+    if (r === range.value) data.value = { range: r, list, decks };
     error.value = null;
   } catch (err) {
     error.value = `Could not load tournaments: ${err.message}`;
@@ -34,15 +39,15 @@ async function ensureData() {
 onMounted(ensureData);
 onActivated(ensureData); // reloads only what a finished refresh invalidated
 const state = computed(() => {
-  const list = tournamentStore.list.value;
-  const decks = tournamentStore.decks.value;
-  return { loading: !error.value && (!list || !decks), enabled: list?.enabled ?? true, error: error.value, tournaments: list?.tournaments ?? [], decks: decks ?? [] };
+  const d = data.value?.range === range.value ? data.value : null;
+  return { loading: !error.value && !d, enabled: d?.list.enabled ?? true, error: error.value, tournaments: d?.list.tournaments ?? [], decks: d?.decks ?? [] };
 });
 
 // ?range= belongs to this page while it's shown (the page stays alive when hidden)
 const range = ref(rangeOf(readQuery('range')));
 const writeRange = (r) => writeQuery('range', r === DEFAULT_RANGE ? null : r);
 watch(range, writeRange);
+watch(range, ensureData);
 onActivated(() => writeRange(range.value));
 onDeactivated(() => writeQuery('range', null));
 onBeforeUnmount(() => writeQuery('range', null));

@@ -6,10 +6,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { listRows, metaDecks, standingRows } from '../src/sources/topdeck.js';
-import { dueWindows, endDateOf, isDuplicate, lastRound, mergeSources, minPlayers, normalizeEvent, normalizeName, qualifies, refreshUvs, similarNames, storeCountry, topCutOf, venueCountry, windows } from '../src/sources/uvs.js';
+
+import { dueWindows, endDateOf, isDuplicate, lastRound, minPlayers, normalizeEvent, normalizeName, qualifies, refreshUvs, similarNames, storeCountry, topCutOf, venueCountry, windows } from '../src/sources/uvs.js';
 
 const DAY = 86400;
+// The cache as one object: every month's tournaments, and the index's sync state
+function readStore(dir) {
+  const index = JSON.parse(readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const tournaments = {};
+  for (const m of Object.keys(index.months)) Object.assign(tournaments, JSON.parse(readFileSync(path.join(dir, `${m}.json`), 'utf8')).tournaments);
+  return { ...index, tournaments };
+}
 const round = (id, n, extra = {}) => ({ id, round_number: n, status: 'COMPLETE', ...extra });
 // Shaped like event 1227032 (Riftbound Regional Championship: Europe), trimmed
 const event = (id = 1227032, extra = {}) => ({
@@ -157,35 +164,6 @@ test('isDuplicate: within a day, and a similar name with a close player count, o
   assert.ok(!isDuplicate({ ...uvs, startDate: null, endDate: null }, [td({ players: 315 })]));
 });
 
-test('mergeSources: TopDeck tagged and kept, UVS added unless TopDeck has it or it has no standings', () => {
-  const uvsRow = normalizeEvent(event(), STANDINGS);
-  const other = normalizeEvent(event(2, { name: 'Nexus Night Berlin', start_datetime: '2026-10-01T18:00:00Z' }), STANDINGS);
-  const empty = normalizeEvent(event(3, { name: 'Empty' }), []);
-  const topdeck = {
-    fetchedAt: '2026-11-20T00:00:00.000Z',
-    tournaments: {
-      td1: { tid: 'td1', name: 'Regional Championship Europe', startDate: uvsRow.startDate, endDate: uvsRow.startDate + 3600, players: 3, topCut: 8, standings: [{ standing: 1, name: 'A', leader: 'Ahri, Nine-Tailed Fox', wins: 9, losses: 0, draws: 0, decklist: null, deckObj: { Legend: { 'Ahri, Nine-Tailed Fox': 1 }, 'Main Deck': { Cleave: 3 } } }] },
-    },
-  };
-  const uvs = { fetchedAt: '2026-11-23T00:00:00.000Z', tournaments: { [uvsRow.tid]: uvsRow, [other.tid]: other, [empty.tid]: empty } };
-  const merged = mergeSources(topdeck, uvs);
-  assert.deepEqual(Object.keys(merged.tournaments).sort(), ['td1', 'uvs-2']);
-  assert.equal(merged.tournaments.td1.source, 'topdeck');
-  assert.equal(merged.skipped, 1);
-  assert.equal(merged.fetchedAt, '2026-11-23T00:00:00.000Z');
-  // The endpoints' helpers work on the merged cache
-  const rows = listRows(merged);
-  assert.deepEqual(rows.map((r) => r.tid), ['td1', 'uvs-2']);
-  assert.equal(rows[1].source, 'uvs');
-  assert.deepEqual(rows[1].top.map((s) => [s.standing, s.leader, s.hasDeck]), [[1, 'Kennen, Heart of the Tempest', false], [2, 'Jinx, Loose Cannon', false], [3, null, false]]);
-  assert.equal(standingRows(merged, 'uvs-2').standings.length, 3);
-  // Every player with a legend counts for the legends tables; only TopDeck's has cards
-  const meta = metaDecks(merged);
-  assert.deepEqual(meta.map((d) => [d.tid, d.standing, Boolean(d.cards)]), [['td1', 1, true], ['uvs-2', 1, false], ['uvs-2', 2, false]]);
-  // Either source missing
-  assert.deepEqual(Object.keys(mergeSources(null, uvs).tournaments).sort(), ['uvs-1227032', 'uvs-2']);
-  assert.deepEqual(Object.keys(mergeSources(topdeck, null).tournaments), ['td1']);
-});
 
 test('windows: 7 days each, newest first; a window is listed again until it has settled', () => {
   const nowSec = Date.UTC(2026, 10, 23) / 1000;
@@ -243,7 +221,7 @@ function fakeApi(events, standings, { failFirst = 0, status = 503 } = {}) {
 
 test('refresh: lists newest first, keeps qualifying events with standings, skips the rest, resumes when capped', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-uvs-'));
-  const file = path.join(dir, 'tournaments-uvs.json');
+  const opts = { dir: path.join(dir, 'uvs'), legacyFile: path.join(dir, 'none.json'), topdeckRows: async () => [] };
   try {
     const events = [
       event(1227032),
@@ -255,25 +233,25 @@ test('refresh: lists newest first, keeps qualifying events with standings, skips
     const now = () => Date.UTC(2026, 10, 23);
     const logs = [];
     // A small cap: the first run stops part way back
-    const first = await refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 6, min: 16, log: (m) => logs.push(m) });
+    const first = await refreshUvs({ fetchImpl: api.fetchImpl, ...opts, now, gapMs: 0, requestCap: 6, min: 16, log: (m) => logs.push(m) });
     assert.equal(first.status, 'partial');
     assert.equal(first.requests, 6);
     assert.equal(api.calls[0].ua, 'rbdb (personal project)');
     assert.ok(logs.some((l) => /HTTP 503/.test(l))); // a 5xx is tried again
-    let cache = JSON.parse(readFileSync(file, 'utf8'));
+    let cache = readStore(opts.dir);
     assert.deepEqual(Object.keys(cache.tournaments), ['uvs-1227032']);
     assert.deepEqual(Object.keys(cache.empty), ['3']); // no standings: remembered, not kept
     assert.equal(cache.tournaments['uvs-1227032'].standings[0].name, 'ASC Evansrhim');
     // Later runs carry on back to July 2025
     let r;
-    for (let i = 0; i < 20 && r?.status !== 'complete'; i++) r = await refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
+    for (let i = 0; i < 20 && r?.status !== 'complete'; i++) r = await refreshUvs({ fetchImpl: api.fetchImpl, ...opts, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
     assert.equal(r.status, 'complete');
-    cache = JSON.parse(readFileSync(file, 'utf8'));
+    cache = readStore(opts.dir);
     assert.deepEqual(Object.keys(cache.tournaments).sort(), ['uvs-1227032', 'uvs-4']);
     assert.deepEqual(cache.pending, {});
     // Standings are fetched once: a refresh now only lists the recent windows again
     const before = api.calls.length;
-    const again = await refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
+    const again = await refreshUvs({ fetchImpl: api.fetchImpl, ...opts, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
     assert.equal(again.added, 0);
     assert.ok(api.calls.slice(before).every((c) => c.url.includes('/events/')));
     assert.ok(again.requests < 10);
@@ -284,21 +262,21 @@ test('refresh: lists newest first, keeps qualifying events with standings, skips
 
 test('refresh: an API error stops the run without throwing and keeps what was cached', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-uvs-'));
-  const file = path.join(dir, 'tournaments-uvs.json');
+  const opts = { dir: path.join(dir, 'uvs'), legacyFile: path.join(dir, 'none.json'), topdeckRows: async () => [] };
   try {
     const now = () => Date.UTC(2026, 10, 23);
     const ok = fakeApi([event()], { 1573083: STANDINGS });
-    await refreshUvs({ fetchImpl: ok.fetchImpl, file, now, gapMs: 0, requestCap: 10, min: 16, log: () => {} });
+    await refreshUvs({ fetchImpl: ok.fetchImpl, ...opts, now, gapMs: 0, requestCap: 10, min: 16, log: () => {} });
     const bad = fakeApi([], {}, { failFirst: 100, status: 403 });
-    const r = await refreshUvs({ fetchImpl: bad.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
+    const r = await refreshUvs({ fetchImpl: bad.fetchImpl, ...opts, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
     assert.equal(r.status, 'error');
     assert.match(r.message, /HTTP 403/);
-    assert.ok(JSON.parse(readFileSync(file, 'utf8')).tournaments['uvs-1227032']);
+    assert.ok(readStore(opts.dir).tournaments['uvs-1227032']);
     const down = fakeApi([], {}, { failFirst: 100 });
     down.fetchImpl = async () => {
       throw new Error('getaddrinfo ENOTFOUND');
     };
-    const r2 = await refreshUvs({ fetchImpl: down.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
+    const r2 = await refreshUvs({ fetchImpl: down.fetchImpl, ...opts, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
     assert.equal(r2.status, 'error');
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -307,7 +285,9 @@ test('refresh: an API error stops the run without throwing and keeps what was ca
 
 test('refresh: events cached without a country are looked up once for the store country', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-uvs-'));
-  const file = path.join(dir, 'tournaments-uvs.json');
+  // An older single-file cache, moved into the store on the first refresh
+  const legacyFile = path.join(dir, 'tournaments-uvs.json');
+  const opts = { dir: path.join(dir, 'uvs'), legacyFile, topdeckRows: async () => [] };
   try {
     const now = () => Date.UTC(2026, 10, 23);
     const local = event(7, { name: 'Nexus Night', event_address_override: null, full_address: '259A Upper Thomson Rd, Singapore 574386', store: { country: 'SG' } });
@@ -315,16 +295,16 @@ test('refresh: events cached without a country are looked up once for the store 
     const old = { ...normalizeEvent(local, STANDINGS), country: null };
     const gone = { ...normalizeEvent(event(8), STANDINGS), country: null, tid: 'uvs-8', uvsId: 8 };
     const windowsDone = Object.fromEntries(windows(now() / 1000).map(([s, e]) => [s, { end: e, done: true, fetchedAt: new Date(now()).toISOString(), page: 1 }]));
-    writeFileSync(file, JSON.stringify({ version: 1, minPlayers: 0, windows: windowsDone, tournaments: { [old.tid]: old, [gone.tid]: gone }, pending: {}, empty: {} }));
+    writeFileSync(legacyFile, JSON.stringify({ version: 1, minPlayers: 0, windows: windowsDone, tournaments: { [old.tid]: old, [gone.tid]: gone }, pending: {}, empty: {} }));
     const api = fakeApi([local], {});
     const logs = [];
-    await refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 0, log: (m) => logs.push(m) });
-    const cache = JSON.parse(readFileSync(file, 'utf8'));
+    await refreshUvs({ ...opts, fetchImpl: api.fetchImpl, now, gapMs: 0, requestCap: 50, min: 0, log: (m) => logs.push(m) });
+    const cache = readStore(opts.dir);
     assert.equal(cache.tournaments['uvs-7'].country, 'SG');
     assert.equal(cache.tournaments['uvs-8'].country, null); // the lookup failed: logged, not tried again
     assert.ok(logs.some((l) => /no details for event 8/.test(l)));
     const before = api.calls.length;
-    await refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 0, log: () => {} });
+    await refreshUvs({ ...opts, fetchImpl: api.fetchImpl, now, gapMs: 0, requestCap: 50, min: 0, log: () => {} });
     assert.ok(api.calls.slice(before).every((c) => !/\/events\/\d+\/$/.test(new URL(c.url).pathname)));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -345,16 +325,16 @@ test('UVS_MIN_PLAYERS: 0 (any size) unless set; lowering it lists every window a
     else process.env.UVS_MIN_PLAYERS = old;
   }
   const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-uvs-'));
-  const file = path.join(dir, 'tournaments-uvs.json');
+  const opts = { dir: path.join(dir, 'uvs'), legacyFile: path.join(dir, 'none.json'), topdeckRows: async () => [] };
   try {
     const now = () => Date.UTC(2026, 10, 23);
     const small = event(5, { name: 'Tiny Cup', starting_player_count: 4, start_datetime: '2025-08-02T10:00:00Z', tournament_phases: [{ order_in_phases: 1, rounds: [round(555, 2)] }] });
     const api = fakeApi([small], { 555: STANDINGS });
-    const run = (min) => refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 500, min, log: () => {} });
+    const run = (min) => refreshUvs({ fetchImpl: api.fetchImpl, ...opts, now, gapMs: 0, requestCap: 500, min, log: () => {} });
     await run(16);
-    assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).tournaments), []);
+    assert.deepEqual(Object.keys(readStore(opts.dir).tournaments), []);
     await run(0); // the July/August windows had settled, but are listed again for the smaller events
-    assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).tournaments), ['uvs-5']);
+    assert.deepEqual(Object.keys(readStore(opts.dir).tournaments), ['uvs-5']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
