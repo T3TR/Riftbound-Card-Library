@@ -11,7 +11,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { router } from '../tabs/router.js';
 
-const SCOPES = { collection: { section: '.collection-section', bar: '.collection-bar' } };
+const SCOPES = { collection: { section: '.collection-section', bar: '.collection-section .page-bar' } };
 const scope = computed(() => SCOPES[router.activeTabId.value] ?? null);
 // Pages without the buttons: the Meta Breakdown (short sections) and the deck builder
 const HIDDEN = (tab, sub) => (tab === 'meta' && sub === 'breakdown') || (tab === 'library' && sub === 'decks');
