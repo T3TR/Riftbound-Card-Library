@@ -173,7 +173,9 @@ test('mergeSources: TopDeck tagged and kept, UVS added unless TopDeck has it or 
   assert.equal(rows[1].source, 'uvs');
   assert.deepEqual(rows[1].top.map((s) => [s.standing, s.leader, s.hasDeck]), [[1, 'Kennen, Heart of the Tempest', false], [2, 'Jinx, Loose Cannon', false], [3, null, false]]);
   assert.equal(standingRows(merged, 'uvs-2').standings.length, 3);
-  assert.deepEqual(metaDecks(merged).map((d) => d.tid), ['td1']); // card stats stay decklist-only
+  // Every player with a legend counts for the legends tables; only TopDeck's has cards
+  const meta = metaDecks(merged);
+  assert.deepEqual(meta.map((d) => [d.tid, d.standing, Boolean(d.cards)]), [['td1', 1, true], ['uvs-2', 1, false], ['uvs-2', 2, false]]);
   // Either source missing
   assert.deepEqual(Object.keys(mergeSources(null, uvs).tournaments).sort(), ['uvs-1227032', 'uvs-2']);
   assert.deepEqual(Object.keys(mergeSources(topdeck, null).tournaments), ['td1']);

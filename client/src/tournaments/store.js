@@ -3,7 +3,8 @@
 // after the first paint, so opening either page doesn't wait for the download.
 //
 //   list   GET /api/tournaments: { enabled, fetchedAt, refreshing, tournaments } (each top 8)
-//   decks  GET /api/tournaments/decklists: { decks } (every published decklist, ~8 MB of JSON)
+//   decks  GET /api/tournaments/decklists: { decks } (every player with a known legend, and the
+//          decklist when published, ~9 MB of JSON)
 //
 // Both are kept in shallowRefs and frozen: they're read-only data, so Vue never makes the
 // thousands of rows reactive.
