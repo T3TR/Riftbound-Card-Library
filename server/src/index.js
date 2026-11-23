@@ -7,6 +7,7 @@ import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.j
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
 import { deckRows, getTopdeckKey, listRows, loadTournaments, metaDecks, refreshTournaments, standingRows } from './sources/topdeck.js';
+import { loadUvs, mergeSources, refreshUvs, uvsEnabled } from './sources/uvs.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,9 +34,12 @@ const PRICES_ENABLED = Boolean(getApiKey());
 if (!PRICES_ENABLED) console.log('Prices: no POKEWALLET_API_KEY set (see .env.example), so prices are off.');
 let prices = PRICES_ENABLED ? await loadPrices().catch((err) => (console.error('Could not read prices:', err.message), null)) : null;
 
-// Tournaments (optional): TopDeck.gg results, cached in data/tournaments.json.
-const TOURNAMENTS_ENABLED = Boolean(getTopdeckKey());
-if (!TOURNAMENTS_ENABLED) console.log('Tournaments: no TOPDECK_API_KEY set (see .env.example), so tournaments are off.');
+// Tournaments: TopDeck.gg results (needs TOPDECK_API_KEY), cached in data/tournaments.json, and
+// UVS Games results (no key; UVS_ENABLED=false turns them off), cached in data/tournaments-uvs.json.
+const TOPDECK_ENABLED = Boolean(getTopdeckKey());
+const UVS_ENABLED = uvsEnabled();
+const TOURNAMENTS_ENABLED = TOPDECK_ENABLED || UVS_ENABLED;
+if (!TOPDECK_ENABLED) console.log(`Tournaments: no TOPDECK_API_KEY set (see .env.example), so TopDeck results are off${UVS_ENABLED ? '' : ', and so are tournaments (UVS_ENABLED=false)'}.`);
 
 // API bodies are serialised and compressed once per (re)load, not per request.
 function buildBodies(c) {
@@ -50,7 +54,7 @@ function buildBodies(c) {
   const meta = {
     ...c.meta,
     prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
-    tournaments: { enabled: TOURNAMENTS_ENABLED },
+    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED },
     dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
     nextRefreshAt,
     refreshIntervalMinutes: REFRESH_INTERVAL_MS / 60000,
@@ -196,26 +200,40 @@ app.use('/api/collection', collectionRouter()); // data/collection.json
 let tournamentsBody = null; // rebuilt after each refresh
 let metaDecksBody = null; // the same
 let tournamentRefresh = null;
-async function tournamentsPayload() {
-  if (!TOURNAMENTS_ENABLED) return prepareJson({ enabled: false, tournaments: [] });
-  const cache = await loadTournaments();
-  return prepareJson({ enabled: true, fetchedAt: cache.fetchedAt, refreshing: Boolean(tournamentRefresh), tournaments: listRows(cache) });
+let tournamentCache = null; // both sources merged (UVS events TopDeck also has left out); rebuilt after each refresh
+// A source whose cache can't be read counts as empty, so one never hides the other
+const readSource = (on, load, name) => (on ? load().catch((err) => (console.error(`Could not read ${name} tournaments:`, err.message), null)) : null);
+function loadAllTournaments() {
+  tournamentCache ??= Promise.all([readSource(TOPDECK_ENABLED, loadTournaments, 'TopDeck'), readSource(UVS_ENABLED, loadUvs, 'UVS')]).then(([td, uvs]) => mergeSources(td, uvs));
+  return tournamentCache;
 }
-function runTournamentRefresh() {
-  if (!TOURNAMENTS_ENABLED || tournamentRefresh) return tournamentRefresh;
+function invalidateTournaments() {
   tournamentsBody = null;
   metaDecksBody = null;
-  tournamentRefresh = refreshTournaments()
+  tournamentCache = null;
+}
+async function tournamentsPayload() {
+  if (!TOURNAMENTS_ENABLED) return prepareJson({ enabled: false, tournaments: [] });
+  const cache = await loadAllTournaments();
+  return prepareJson({ enabled: true, fetchedAt: cache.fetchedAt, refreshing: Boolean(tournamentRefresh), tournaments: listRows(cache) });
+}
+// Both sources refresh side by side; one failing is logged and keeps its cached data, and each
+// one's results show as soon as it's done (a UVS backfill run can take a while)
+const refreshSource = (name, run) =>
+  run()
     .then((r) => {
-      if (r.status === 'error') console.error('Tournament refresh failed:', r.message);
+      if (r.status === 'error') console.error(`Tournament refresh (${name}) failed:`, r.message);
       return r;
     })
-    .catch((err) => console.error('Tournament refresh failed:', err.message))
-    .finally(() => {
-      tournamentRefresh = null;
-      tournamentsBody = null;
-      metaDecksBody = null;
-    });
+    .catch((err) => console.error(`Tournament refresh (${name}) failed:`, err.message))
+    .finally(invalidateTournaments);
+function runTournamentRefresh() {
+  if (!TOURNAMENTS_ENABLED || tournamentRefresh) return tournamentRefresh;
+  invalidateTournaments();
+  tournamentRefresh = Promise.all([TOPDECK_ENABLED && refreshSource('TopDeck', () => refreshTournaments()), UVS_ENABLED && refreshSource('UVS', () => refreshUvs())]).finally(() => {
+    tournamentRefresh = null;
+    invalidateTournaments();
+  });
   return tournamentRefresh;
 }
 app.get('/api/tournaments', async (req, res, next) => {
@@ -230,7 +248,7 @@ app.get('/api/tournaments', async (req, res, next) => {
 // card for its price)
 app.get('/api/tournaments/decklists', async (req, res, next) => {
   try {
-    metaDecksBody ??= prepareJson({ decks: TOURNAMENTS_ENABLED ? metaDecks(await loadTournaments()) : [] });
+    metaDecksBody ??= prepareJson({ decks: TOURNAMENTS_ENABLED ? metaDecks(await loadAllTournaments()) : [] });
     sendPrepared(req, res, metaDecksBody);
   } catch (err) {
     next(err);
@@ -239,7 +257,7 @@ app.get('/api/tournaments/decklists', async (req, res, next) => {
 // Every player's place, name, record and legend (the Tournaments page's Show top 32 / Show all)
 app.get('/api/tournaments/:tid/standings', async (req, res, next) => {
   try {
-    const rows = standingRows(await loadTournaments(), req.params.tid);
+    const rows = standingRows(await loadAllTournaments(), req.params.tid);
     if (!rows) return res.status(404).json({ error: 'Tournament not found' });
     res.json(rows);
   } catch (err) {
@@ -248,7 +266,7 @@ app.get('/api/tournaments/:tid/standings', async (req, res, next) => {
 });
 app.get('/api/tournaments/:tid/decks', async (req, res, next) => {
   try {
-    const decks = deckRows(await loadTournaments(), req.params.tid);
+    const decks = deckRows(await loadAllTournaments(), req.params.tid);
     if (!decks) return res.status(404).json({ error: 'Tournament not found' });
     res.json(decks);
   } catch (err) {
@@ -256,12 +274,13 @@ app.get('/api/tournaments/:tid/decks', async (req, res, next) => {
   }
 });
 app.post('/api/tournaments/refresh', (req, res) => {
-  if (!TOURNAMENTS_ENABLED) return res.status(400).json({ error: 'Add TOPDECK_API_KEY to .env to load tournaments' });
+  if (!TOURNAMENTS_ENABLED) return res.status(400).json({ error: 'Add TOPDECK_API_KEY to .env (or remove UVS_ENABLED=false) to load tournaments' });
   runTournamentRefresh();
   tournamentsBody = null;
   res.status(202).json({ refreshing: true });
 });
-// TOURNAMENT_REFRESH_MINUTES (default 360): TopDeck allows 5 searches a minute, and results change slowly
+// TOURNAMENT_REFRESH_MINUTES (default 360): TopDeck allows 5 searches a minute, UVS is paced at about
+// one request a second, and results change slowly
 const TOURNAMENT_REFRESH_MS = (Number(process.env.TOURNAMENT_REFRESH_MINUTES) || 360) * 60 * 1000;
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

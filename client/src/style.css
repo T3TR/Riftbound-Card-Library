@@ -1250,7 +1250,7 @@ input {
   border-radius: 3px;
 }
 .base-tag {
-  margin-left: 6px;
+  margin-right: 6px;
   padding: 0 6px;
   border: 1px solid var(--accent);
   border-radius: 999px;
@@ -2491,6 +2491,17 @@ input {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.t-source {
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  vertical-align: 1px;
 }
 .t-name small {
   overflow: hidden;

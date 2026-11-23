@@ -171,7 +171,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
       <p v-if="state.error" class="error">{{ state.error }}</p>
       <p v-else-if="state.loading" class="status">Loading tournaments…</p>
       <p v-else-if="!state.tournaments.length" class="status">
-        {{ state.refreshing ? 'Fetching tournaments from TopDeck. The first time takes a few minutes (TopDeck allows 5 searches a minute).' : 'No tournaments yet.' }}
+        {{ state.refreshing ? 'Fetching tournaments. The first time takes a few minutes.' : 'No tournaments yet.' }}
       </p>
       <p v-else-if="!results.length" class="status">No tournaments match. Try a longer time range{{ withoutDecks ? '' : ', or Show no decklist' }}.</p>
 
@@ -200,7 +200,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </span>
             <span role="cell" class="t-name">
               <span class="t-title">{{ t.name }}</span>
-              <small>{{ place(t) }}</small>
+              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); no decklists">UVS</span>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
               <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->

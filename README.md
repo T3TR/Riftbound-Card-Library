@@ -25,6 +25,7 @@ Settings in `.env` (git ignores it; every one is optional):
 | --- | --- |
 | `POKEWALLET_API_KEY` | Card prices (TCGplayer, Cardmarket) from [PokéWallet](https://pokewallet.io). Without it, no prices are shown. |
 | `TOPDECK_API_KEY` | Tournament results from [TopDeck.gg](https://topdeck.gg/developers) (free key). Without it, Tournaments and Meta Breakdown explain how to add one. |
+| `UVS_ENABLED` | UVS Games results (public, no key) are on by default; `false` turns them off. `UVS_MIN_PLAYERS` (default `16`) is the smallest event kept, `UVS_MAX_REQUESTS` (default `600`) caps one refresh. |
 | `REFRESH_INTERVAL_MINUTES` | How often the running server refreshes cards and prices (default `180`). |
 | `TOURNAMENT_REFRESH_MINUTES` | How often it refreshes tournaments (default `360`). |
 | `CARD_SOURCE` | Card source for syncs: `riot` (default, Riot's gallery) or `riftcodex` (the old API, no longer updated). |
@@ -104,7 +105,8 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 
 ### Tournaments
 
-- Riftbound Constructed results from TopDeck.gg, newest first: date, country flag, name, winner (legend and domains)
+- Riftbound Constructed results from TopDeck.gg and UVS Games (Riot's Riftbound Gaming Network, tagged **UVS**; results
+  and legends only, no decklists, so they show under **Show no decklist**), newest first: date, country flag, name, winner (legend and domains)
   and players.
 - Search by legend, place or name. Time: **1 month** (default), **6 months**, **All time**. By default only events
   with published decklists show; **Show no decklist** shows the rest.
@@ -114,7 +116,8 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   9-0-2").
 - **Refresh** fetches new results, from the newest cached tournament onward (one search, usually). The server also
   refreshes on its own. TopDeck only gives a player's legend with a published decklist, so places without one show
-  no legend.
+  no legend. UVS events that TopDeck also has are left out. The first UVS refreshes backfill to July 2025 a few weeks
+  at a time (`npm run tournaments:uvs` runs one now).
 
 ### Meta Breakdown
 
@@ -137,6 +140,7 @@ Everything the app keeps lives in `data/`, which git ignores:
 | `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. |
 | `prices.json` | Cached prices from PokéWallet. |
 | `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
+| `tournaments-uvs.json` | Cached UVS Games results: every player's standing and legend, and how far back the sync has got. |
 | `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
 | `collection.json` | Your collection, pet cards and showcase settings. |
@@ -159,7 +163,7 @@ Open pages pick up new data by themselves.
 - **Cards:** Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
   [riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`).
 - **Prices:** [PokéWallet](https://pokewallet.io): TCGplayer market price (USD) and Cardmarket low price (EUR).
-- **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg.
+- **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg; [UVS Games](https://locator.riftbound.uvsgames.com): results from the Riftbound Gaming Network.
 - **Flags:** [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT).
 
 RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not
