@@ -11,6 +11,7 @@ import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTour
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
+import PageBar from '../components/PageBar.vue';
 
 const state = ref({ loading: true, enabled: true, error: null, fetchedAt: null, refreshing: false, tournaments: [] });
 let poll = 0;
@@ -138,9 +139,27 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
 </script>
 
 <template>
-  <main class="container tournaments-page">
+  <PageBar title="Tournaments" class="tournaments-bar">
+    <template v-if="state.loading || state.enabled">
+      <input v-model="query" type="search" class="search" placeholder="Search a legend or a place…" aria-label="Search tournaments by legend or region" />
+      <div class="segmented" role="group" aria-label="Time">
+        <button v-for="r in RANGES" :key="r.value" type="button" :class="{ active: range === r.value }" :aria-pressed="range === r.value" @click="range = r.value">
+          {{ r.label }}
+        </button>
+      </div>
+      <button type="button" :class="['toggle-button', { active: withoutDecks }]" :aria-pressed="withoutDecks ? 'true' : 'false'" title="Also list tournaments where no top-8 player published a decklist" @click="withoutDecks = !withoutDecks">
+        Show no decklist
+      </button>
+      <span class="collection-count" role="status"><b>{{ results.length.toLocaleString() }}</b> tournaments</span>
+      <span class="tournaments-updated">
+        <template v-if="state.refreshing">Updating from TopDeck…</template>
+        <template v-else>Updated {{ updated }}</template>
+        <button type="button" class="link-button" :disabled="state.refreshing" @click="refresh">Refresh</button>
+      </span>
+    </template>
+  </PageBar>
 
-    <h1 v-if="!state.loading && !state.enabled" class="item-title">Tournaments</h1>
+  <main class="container tournaments-page">
     <div v-if="!state.loading && !state.enabled" class="tournaments-setup">
       <p><b>Tournament results come from TopDeck.gg.</b> To load them, add your free TopDeck API key to the <code>.env</code> file:</p>
       <pre>TOPDECK_API_KEY=your-key-here</pre>
@@ -148,24 +167,6 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
     </div>
 
     <template v-else>
-      <div class="tournaments-bar">
-        <h1 class="item-title tournaments-title">Tournaments</h1>
-        <input v-model="query" type="search" class="search" placeholder="Search a legend or a place…" aria-label="Search tournaments by legend or region" />
-        <div class="segmented" role="group" aria-label="Time">
-          <button v-for="r in RANGES" :key="r.value" type="button" :class="{ active: range === r.value }" :aria-pressed="range === r.value" @click="range = r.value">
-            {{ r.label }}
-          </button>
-        </div>
-        <button type="button" :class="['toggle-button', { active: withoutDecks }]" :aria-pressed="withoutDecks ? 'true' : 'false'" title="Also list tournaments where no top-8 player published a decklist" @click="withoutDecks = !withoutDecks">
-          Show no decklist
-        </button>
-        <span class="collection-count" role="status"><b>{{ results.length.toLocaleString() }}</b> tournaments</span>
-        <span class="tournaments-updated">
-          <template v-if="state.refreshing">Updating from TopDeck…</template>
-          <template v-else>Updated {{ updated }}</template>
-          <button type="button" class="link-button" :disabled="state.refreshing" @click="refresh">Refresh</button>
-        </span>
-      </div>
 
       <p v-if="state.error" class="error">{{ state.error }}</p>
       <p v-else-if="state.loading" class="status">Loading tournaments…</p>
