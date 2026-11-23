@@ -9,7 +9,8 @@
 //       the standings after a round: the last round of the last phase is the final one.
 // No rate-limit headers are sent, so requests go one at a time about a second apart, with a
 // back-off on 429 and 5xx, and everything is cached in data/tournaments-uvs.json.
-//   - Kept: finished Constructed events with at least UVS_MIN_PLAYERS (16) players.
+//   - Kept: finished Constructed events of any size (UVS_MIN_PLAYERS, default 0, sets a minimum),
+//     with rounds played: no fewer than 2 players, and standings (learn-to-play events have none).
 //   - Events are listed in 7-day windows, newest first. A window is fetched again until it was
 //     last listed REFRESH_DAYS after it ended (stores close events late), so the first run
 //     starts at today and goes back; each run stops after UVS_MAX_REQUESTS requests and the
@@ -37,7 +38,10 @@ const MAX_RETRIES = 3;
 const CACHE_VERSION = 1;
 
 export const uvsEnabled = () => !/^(0|false|no|off)$/i.test(process.env.UVS_ENABLED?.trim() ?? '');
-export const minPlayers = () => Number(process.env.UVS_MIN_PLAYERS) || 16;
+export const minPlayers = () => {
+  const n = Number(process.env.UVS_MIN_PLAYERS);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+};
 export const maxRequests = () => Number(process.env.UVS_MAX_REQUESTS) || 600;
 
 // ---------------------------------------------------------------------------------------
@@ -84,14 +88,14 @@ export function topCutOf(event) {
   return 0;
 }
 
-const TEAM = /\b(\dv\d|teams?|trios|duos|free[- ]for[- ]all|ffa)\b/i;
+const TEAM = /\b([2-9]v[2-9]|teams?|trios|duos|free[- ]for[- ]all|ffa)\b/i;
 
-/** Whether a listed event is one we keep: finished, Constructed, big enough, not a test or team event. */
+/** Whether a listed event is one we keep: finished, Constructed, with games played (2+ players, rounds), big enough, not a test or team event. */
 export function qualifies(event, min = minPlayers()) {
   return (
     Boolean(event) &&
     /^constructed$/i.test(event.gameplay_format?.name ?? '') &&
-    (num(event.starting_player_count) ?? 0) >= min &&
+    (num(event.starting_player_count) ?? 0) >= Math.max(2, min) &&
     (event.settings?.event_lifecycle_status ?? 'EVENT_FINISHED') === 'EVENT_FINISHED' &&
     !event.is_test_event &&
     !event.settings?.is_team_event &&
@@ -288,6 +292,9 @@ export async function refreshUvs({
   min = minPlayers(),
 } = {}) {
   const cache = await loadUvs(file);
+  // A lower minimum than last time: list every window again for the smaller events
+  if (min < (cache.minPlayers ?? Infinity)) cache.windows = {};
+  cache.minPlayers = min;
   let requests = 0;
   let added = 0;
   let listed = 0;

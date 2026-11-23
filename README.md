@@ -25,7 +25,7 @@ Settings in `.env` (git ignores it; every one is optional):
 | --- | --- |
 | `POKEWALLET_API_KEY` | Card prices (TCGplayer, Cardmarket) from [PokéWallet](https://pokewallet.io). Without it, no prices are shown. |
 | `TOPDECK_API_KEY` | Tournament results from [TopDeck.gg](https://topdeck.gg/developers) (free key). Without it, Tournaments and Meta Breakdown explain how to add one. |
-| `UVS_ENABLED` | UVS Games results (public, no key) are on by default; `false` turns them off. `UVS_MIN_PLAYERS` (default `16`) is the smallest event kept, `UVS_MAX_REQUESTS` (default `600`) caps one refresh. |
+| `UVS_ENABLED` | UVS Games results (public, no key) are on by default; `false` turns them off. `UVS_MIN_PLAYERS` (default `0`: any size) is the smallest event kept, `UVS_MAX_REQUESTS` (default `600`) caps one refresh. |
 | `REFRESH_INTERVAL_MINUTES` | How often the running server refreshes cards and prices (default `180`). |
 | `TOURNAMENT_REFRESH_MINUTES` | How often it refreshes tournaments (default `360`). |
 | `CARD_SOURCE` | Card source for syncs: `riot` (default, Riot's gallery) or `riftcodex` (the old API, no longer updated). |

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { listRows, metaDecks, standingRows } from '../src/sources/topdeck.js';
-import { dueWindows, endDateOf, isDuplicate, lastRound, mergeSources, normalizeEvent, normalizeName, qualifies, refreshUvs, similarNames, topCutOf, windows } from '../src/sources/uvs.js';
+import { dueWindows, endDateOf, isDuplicate, lastRound, mergeSources, minPlayers, normalizeEvent, normalizeName, qualifies, refreshUvs, similarNames, topCutOf, windows } from '../src/sources/uvs.js';
 
 const DAY = 86400;
 const round = (id, n, extra = {}) => ({ id, round_number: n, status: 'COMPLETE', ...extra });
@@ -109,8 +109,14 @@ test('kept: finished Constructed events with enough players, not team, test or m
   assert.equal(qualifies(event(1, { settings: { event_lifecycle_status: 'EVENT_IN_PROGRESS' } }), 16), false);
   assert.equal(qualifies(event(1, { name: '2v2 Team Constructed Sunday 1:00pm' }), 16), false);
   assert.equal(qualifies(event(1, { name: 'Constructed Free For All Saturday' }), 16), false);
+  assert.equal(qualifies(event(1, { name: 'Thursday Evening Nexus Nights - 1v1' }), 16), true); // 1v1 is the normal kind
   assert.equal(qualifies(event(1, { settings: { event_lifecycle_status: 'EVENT_FINISHED', maximum_number_of_players_in_match: 4 } }), 16), false);
   assert.equal(qualifies(event(1, { tournament_phases: [] }), 16), false);
+  // Any size by default, as long as games were played
+  assert.equal(qualifies(event(1, { starting_player_count: 2 })), true);
+  assert.equal(qualifies(event(1, { starting_player_count: 1 })), false);
+  assert.equal(qualifies(event(1, { starting_player_count: 0 })), false);
+  assert.equal(qualifies(event(1, { starting_player_count: 6, finished_without_rounds_played: true })), false);
 });
 
 test('names compare without case, punctuation, accents or filler words', () => {
@@ -281,6 +287,35 @@ test('refresh: an API error stops the run without throwing and keeps what was ca
     };
     const r2 = await refreshUvs({ fetchImpl: down.fetchImpl, file, now, gapMs: 0, requestCap: 50, min: 16, log: () => {} });
     assert.equal(r2.status, 'error');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('UVS_MIN_PLAYERS: 0 (any size) unless set; lowering it lists every window again', async () => {
+  const old = process.env.UVS_MIN_PLAYERS;
+  try {
+    delete process.env.UVS_MIN_PLAYERS;
+    assert.equal(minPlayers(), 0);
+    process.env.UVS_MIN_PLAYERS = '32';
+    assert.equal(minPlayers(), 32);
+    process.env.UVS_MIN_PLAYERS = 'lots';
+    assert.equal(minPlayers(), 0);
+  } finally {
+    if (old === undefined) delete process.env.UVS_MIN_PLAYERS;
+    else process.env.UVS_MIN_PLAYERS = old;
+  }
+  const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-uvs-'));
+  const file = path.join(dir, 'tournaments-uvs.json');
+  try {
+    const now = () => Date.UTC(2026, 10, 23);
+    const small = event(5, { name: 'Tiny Cup', starting_player_count: 4, start_datetime: '2025-08-02T10:00:00Z', tournament_phases: [{ order_in_phases: 1, rounds: [round(555, 2)] }] });
+    const api = fakeApi([small], { 555: STANDINGS });
+    const run = (min) => refreshUvs({ fetchImpl: api.fetchImpl, file, now, gapMs: 0, requestCap: 500, min, log: () => {} });
+    await run(16);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).tournaments), []);
+    await run(0); // the July/August windows had settled, but are listed again for the smaller events
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).tournaments), ['uvs-5']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
