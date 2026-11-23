@@ -452,20 +452,26 @@ const selected = ref(null);
         :add-button="false"
         preview
         secondary
-        :tile-title="tileTitle"
         @select="onTileClick"
         @secondary="onTileSecondary"
       >
-        <!-- Owned tiles: remove all (the bin, top right, on hover) -->
+        <!-- On hover, top right: remove all (the bin, owned tiles only) and, under it, card information.
+             No click-help tooltip here: on hover only the enlarged image shows -->
         <template #overlay="{ card }">
+          <span class="tile-controls">
+            <button v-if="entryQty(card)" type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil, card._lang)">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button type="button" class="tile-ctl info" title="Card information" :aria-label="`Card information: ${card.name}`" @click="selected = card" @contextmenu.prevent>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="4.2" r="1.2" fill="currentColor" />
+                <path d="M8 7v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </button>
+          </span>
           <template v-if="entryQty(card)">
-            <span class="tile-controls">
-              <button type="button" class="tile-ctl remove" title="Remove all copies" :aria-label="`Remove all ${card.name}`" @click="confirming = entryKey(card.id, card._foil, card._lang)">
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                  <path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </span>
             <span v-if="confirming === entryKey(card.id, card._foil, card._lang)" class="tile-confirm" role="alertdialog" :aria-label="`Remove all ${card.name}?`">
               <span>Remove all {{ entryQty(card) }}?</span>
               <button type="button" class="tile-confirm-yes" @click="removeAll(card)">Remove</button>
