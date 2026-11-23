@@ -1,6 +1,10 @@
 <script setup>
+// The card details: a floating window over the page, sized to its content. Left to right:
+// the card image; the name (with how many you own and of which finishes and printings),
+// the card's fields, its text and the other printings; then the TCGplayer and Cardmarket
+// prices (when prices are on). On narrow screens the three stack.
 import { collectionStore } from '../stores/collection.js';
-import { ownedByCard, ownedLabel } from '../library/collection.js';
+import { ownedByCard, ownedLabel, ownedTreatments } from '../library/collection.js';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
 import { printingCodes } from '../filters/printings.js';
@@ -21,6 +25,8 @@ const emit = defineEmits(['close', 'select']);
 // "— N owned": copies in the collection across every printing of this card
 const ownedMap = computed(() => ownedByCard(collectionStore.state.data ?? { entries: [] }, cardStore.lookup.value));
 const owned = computed(() => ownedLabel(props.card, ownedMap.value));
+// "2× REG  1× FOIL  1× OVN": the copies owned of each finish and printing
+const treatments = computed(() => ownedTreatments(props.card, ownedMap.value));
 collectionStore.init();
 
 // "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown)
@@ -81,12 +87,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <div class="detail-backdrop" @click.self="emit('close')">
-    <aside class="detail-panel" role="dialog" aria-modal="true" :aria-label="card.name">
+  <div class="detail-backdrop island-backdrop" @click.self="emit('close')">
+    <div :class="['detail-panel', 'detail-island', card.orientation, { 'no-prices': !pricesOn }]" role="dialog" aria-modal="true" :aria-label="card.name">
       <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
-      <img :src="card.media?.image_url" :alt="card.name" :class="['detail-img', card.orientation]" />
+
+      <div class="detail-media">
+        <img :src="card.media?.image_url" :alt="card.name" :class="['detail-img', card.orientation]" />
+      </div>
+
       <div class="detail-body">
-        <h2>{{ card.name }} <span class="detail-owned" :title="owned.title || undefined">{{ owned.text }}</span></h2>
+        <header class="detail-head">
+          <h2 class="detail-title">{{ card.name }}</h2>
+          <span class="detail-owned" :title="owned.title || undefined">{{ owned.text }}</span>
+          <span v-if="treatments.length" class="owned-treatments" aria-label="Owned copies by finish and printing">
+            <span v-for="t in treatments" :key="t.codes.join(' ')" class="owned-treatment">
+              {{ t.qty }}×<span v-for="code in t.codes" :key="code" :class="['treatment-badge', code.toLowerCase()]">{{ code }}</span>
+            </span>
+          </span>
+        </header>
         <p v-if="legality.banned" class="banned-line">Banned</p>
         <dl class="detail-fields">
           <template v-for="field in fields" :key="field.label">
@@ -102,23 +120,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </dl>
         <CardText v-if="card.text?.rich || card.text?.plain" :rich="card.text.rich" :plain="card.text.plain" />
         <p v-if="card.text?.flavour" class="flavour">{{ card.text.flavour }}</p>
-
-        <div v-if="pricesOn" class="market-links">
-          <a
-            v-for="m in markets"
-            :key="m.id"
-            :href="m.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="market-link"
-            :title="m.price ? `${m.label} ${m.kind} price${m.finish ? ` (${m.finish})` : ''} - opens ${m.label}` : `Search ${m.label}`"
-          >
-            <img :src="m.logo" alt="" width="20" height="20" />
-            <span class="market-name">{{ m.label }} <small>{{ m.kind }}</small></span>
-            <span class="market-price">{{ m.price ?? 'Search' }}</span>
-          </a>
-          <p v-if="pricesDate" class="market-note">Prices updated {{ pricesDate }}</p>
-        </div>
 
         <section v-if="printings.length > 1" class="printings">
           <h3>Printings ({{ printings.length }})</h3>
@@ -149,6 +150,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           </ul>
         </section>
       </div>
-    </aside>
+
+      <!-- Prices: TCGplayer, then Cardmarket, each a link to buy; the update date below -->
+      <aside v-if="pricesOn" class="detail-prices" aria-label="Prices">
+        <h3>Prices</h3>
+        <div class="market-links">
+          <a
+            v-for="m in markets"
+            :key="m.id"
+            :href="m.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="market-link"
+            :title="m.price ? `${m.label} ${m.kind} price${m.finish ? ` (${m.finish})` : ''} - opens ${m.label}` : `Search ${m.label}`"
+          >
+            <img :src="m.logo" alt="" width="20" height="20" />
+            <span class="market-name">{{ m.label }} <small>{{ m.kind }}</small></span>
+            <span class="market-price">{{ m.price ?? 'Search' }}</span>
+          </a>
+        </div>
+        <p v-if="pricesDate" class="market-note">Prices updated {{ pricesDate }}</p>
+      </aside>
+    </div>
   </div>
 </template>

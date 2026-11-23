@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
-import { deckOwned, ownedByCard, ownedLabel } from './collection.js';
+import { deckOwned, ownedByCard, ownedLabel, ownedTreatments } from './collection.js';
 
 let n = 0;
 const card = (name, meta = {}, type = 'Unit') =>
@@ -33,6 +33,15 @@ describe('owned cards', () => {
     expect(l.title.split('\n')).toHaveLength(2);
     expect(ownedLabel(rune, owned)).toEqual({ text: '— 4 owned', title: '', total: 4 }); // one printing: no tooltip
     expect(ownedLabel(other, owned).text).toBe('— 0 owned');
+  });
+  it('lists the owned treatments: REG and FOIL for the base printing, the codes for variants', () => {
+    const c = { entries: [{ id: 'o1', qty: 2 }, { id: 'o1', qty: 1, foil: true }, { id: 'o2', qty: 1, foil: true }] };
+    expect(ownedTreatments(cleave, ownedByCard(c, lookup))).toEqual([
+      { codes: ['REG'], qty: 2 },
+      { codes: ['FOIL'], qty: 1 },
+      { codes: ['ALT'], qty: 1 },
+    ]);
+    expect(ownedTreatments(other, owned)).toEqual([]);
   });
   it('counts a deck\'s owned copies by card, capped at what the deck needs', () => {
     const deck = { legend: 'o4', champion: null, battlefields: [], runes: Array(6).fill('o3'), main: ['o1', 'o1', 'o1', 'o5'], sideboard: ['o2', 'o2', 'o2'] };
