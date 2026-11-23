@@ -170,7 +170,8 @@ export function dueWindows(cache, nowSec, { full = false } = {}) {
   return historyDone ? recent : [...missing.filter(([s]) => s < from), ...recent];
 }
 
-const withoutDeck = ({ decklist, deckObj, ...s }) => ({ ...s, hasDeck: Boolean(decklist || deckObj) });
+// The legend is the source's, else the one in the decklist (as in metaDecks)
+const withoutDeck = ({ decklist, deckObj, ...s }) => ({ ...s, leader: s.leader ?? legendOf({ decklist, deckObj }), hasDeck: Boolean(decklist || deckObj) });
 
 /** The list the page gets: each tournament's top 8, no decklists (fetched per tournament), newest first. */
 export function listRows(cache) {
@@ -277,23 +278,27 @@ export function allCards({ deckObj, decklist } = {}) {
 }
 
 /**
- * Every published deck, top 8 or not, for the meta breakdown, compact (its legend is TopDeck's,
- * else the one in the list; decks with neither are left out):
- * [{ tid, standing, leader, top8, wins, losses, draws, champion, cards: { name: copies },
- *    battlefields: [names], all: { name: copies } }]
+ * Every player with a known legend, top 8 or not, for the meta breakdown, compact: its legend is
+ * the source's, else the one in its list; players with neither are left out.
+ *   [{ tid, standing, leader, top8, wins, losses, draws }]
+ * and, for those with a published decklist, also { champion, cards: { name: copies },
+ * battlefields: [names], all: { name: copies } }
  * (`top8`: in the top 8, or the top cut if smaller; `cards`: champion and main deck;
- * `all`: every section, for the deck's price).
+ * `all`: every section, for the deck's price). The legends tables count every row; the card
+ * stats only those with `cards`.
  */
 export function metaDecks(cache) {
   const out = [];
   for (const t of Object.values(cache.tournaments ?? {})) {
     const cut = t.topCut > 0 ? Math.min(t.topCut, TOP) : TOP;
     for (const s of standingsOf(t)) {
-      if (!(s.deckObj || s.decklist)) continue;
-      const leader = s.leader ?? legendOf(s);
-      const cards = playedCards(s);
-      if (!leader || !Object.keys(cards).length) continue;
-      out.push({ tid: t.tid, standing: s.standing, leader, top8: s.standing <= cut, wins: s.wins, losses: s.losses, draws: s.draws, champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+      const hasList = Boolean(s.deckObj || s.decklist);
+      const leader = s.leader ?? (hasList ? legendOf(s) : null);
+      if (!leader) continue;
+      const row = { tid: t.tid, standing: s.standing, leader, top8: s.standing <= cut, wins: s.wins, losses: s.losses, draws: s.draws };
+      const cards = hasList ? playedCards(s) : {};
+      if (Object.keys(cards).length) Object.assign(row, { champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+      out.push(row);
     }
   }
   return out;

@@ -1,8 +1,8 @@
 <script setup>
 // The Meta Breakdown page (#/meta/breakdown), for a period (1 month, 6 months, all time).
 // From the top: the legends in the top 8 (top-8 places and wins) beside a bar chart of their
-// domains; every legend played in the period (all players, not just the top 8: top-8
-// places, wins, meta share and average deck price); then for each domain the 10 cards most
+// domains; every legend played in the period (every player with a known legend, decklist or
+// not: win rate, wins, meta share and average deck price); then for each domain the 10 cards most
 // decks run (champion and main deck), in a row that scrolls sideways. Click a legend for
 // its most played cards and battlefields, a card for its details.
 import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
@@ -66,7 +66,7 @@ function analyse(r) {
     allTable: legendTable(deckList),
     costs: legendCosts(deckList, decks, cardsByName.value),
     cards: topCards(deckList, decks, cardsByName.value),
-    top8Decks: deckList.filter((e) => e.top8).length,
+    top8Decks: deckList.filter((e) => e.top8 && e.hasDeck).length,
   };
 }
 const analysis = computed(() => {
