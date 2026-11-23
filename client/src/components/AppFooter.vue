@@ -55,7 +55,9 @@ const offlineNote = computed(() => {
         <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a><template v-if="pricesUpdated">, updated {{ pricesUpdated }}</template>.
       </p>
       <p v-if="meta?.tournaments?.enabled" class="footer-credit">
-        Tournament data by <a href="https://topdeck.gg" target="_blank" rel="noopener noreferrer">TopDeck.gg</a>.
+        Tournament data by
+        <template v-if="meta.tournaments.topdeck !== false"><a href="https://topdeck.gg" target="_blank" rel="noopener noreferrer">TopDeck.gg</a><template v-if="meta.tournaments.uvs"> and </template></template>
+        <a v-if="meta.tournaments.uvs" href="https://locator.riftbound.uvsgames.com" target="_blank" rel="noopener noreferrer">UVS Games</a>.
         Chinese card images from <a href="https://openrift.app" target="_blank" rel="noopener noreferrer">OpenRift</a>.
       </p>
       <p class="footer-credit">
