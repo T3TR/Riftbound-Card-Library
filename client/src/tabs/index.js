@@ -9,12 +9,14 @@ import { defineAsyncComponent } from 'vue';
 import CardsView from '../views/CardsView.vue';
 
 // Loaded the first time the tab opens, so the Cards tab's first paint stays small.
+const DeckBuilderView = defineAsyncComponent(() => import('../views/DeckBuilderView.vue'));
 const LibraryView = defineAsyncComponent(() => import('../views/LibraryView.vue'));
 const CollectionView = defineAsyncComponent(() => import('../views/CollectionView.vue'));
 const MetaView = defineAsyncComponent(() => import('../views/MetaView.vue'));
 
 export const TABS = [
   { id: 'cards', label: 'Card Gallery', component: CardsView },
+  { id: 'builder', label: 'Deck Builder', component: DeckBuilderView }, // #/builder/decks, /synergies, /combos
   { id: 'library', label: 'Decks and Card Groups', component: LibraryView }, // #/library/decks, /combos, /synergies
   { id: 'collection', label: 'Collection', component: CollectionView },
   // Tournaments (#/meta/tournaments) and Meta Breakdown (#/meta/breakdown)

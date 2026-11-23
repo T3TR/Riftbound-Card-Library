@@ -8,5 +8,11 @@ export function touchRow(list, saved, summary = () => ({})) {
 }
 
 /** What the server's list shows for each kind (server/src/library.js deckSummary / groupSummary). */
-export const deckRowSummary = (d) => ({ cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0) });
-export const groupRowSummary = (g) => ({ cardCount: g.cards?.length ?? 0 });
+const deckIds = (d) => [d.legend, d.champion, ...(d.battlefields ?? []), ...(d.runes ?? []), ...(d.main ?? []), ...(d.sideboard ?? [])].filter(Boolean);
+export const deckRowSummary = (d) => ({
+  legend: d.legend ?? null,
+  tags: d.tags ?? [],
+  cards: [...new Set(deckIds(d))],
+  cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0),
+});
+export const groupRowSummary = (g) => ({ cards: [...new Set(g.cards ?? [])], cardCount: g.cards?.length ?? 0 });

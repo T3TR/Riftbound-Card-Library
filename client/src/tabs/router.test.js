@@ -50,7 +50,7 @@ describe('Tournaments and Meta Breakdown routes', () => {
     expect(redirectHash('#/cards')).toBe('#/cards');
   });
   it('keeps Card Gallery first (the default page)', () => {
-    expect(TABS.map((t) => t.id)).toEqual(['cards', 'library', 'collection', 'meta']);
+    expect(TABS.map((t) => t.id)).toEqual(['cards', 'builder', 'library', 'collection', 'meta']);
     expect(DEFAULT_TAB).toBe('cards');
   });
 });

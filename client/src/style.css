@@ -3789,6 +3789,86 @@ a.price-label:focus-visible {
   font: inherit;
 }
 
+/* --- Deck Builder (#/builder): My Decks, My Synergies, My Combos as tournament-style tables --- */
+.builder-tabs a {
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.builder-tabs a:hover {
+  color: var(--text);
+}
+.builder-tabs a.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+.builder-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.builder-bar .search {
+  flex: 0 1 320px;
+  min-width: 180px;
+}
+.builder-page {
+  padding-top: 16px;
+}
+.b-table .t-head,
+.b-table .t-main {
+  grid-template-columns: minmax(0, 2fr) 130px 120px 120px 96px;
+}
+.b-table.with-tags .t-head,
+.b-table.with-tags .t-main {
+  grid-template-columns: minmax(0, 2fr) 130px minmax(0, 1.2fr) 120px 120px 96px;
+}
+.b-table .t-main > * {
+  grid-area: auto;
+}
+.b-domains {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.b-domains .glyph {
+  width: 20px;
+  height: 20px;
+}
+.b-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.b-tag {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.b-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.b-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.b-delete.confirming {
+  background: var(--banned-bg);
+  border-color: var(--banned-bg);
+  color: #fff;
+}
+.b-table .muted {
+  color: var(--muted);
+}
+
 /* ---- Card details: a floating window, sized to its content ---- */
 /* Three columns: the image, the name / fields / text / printings, then the prices */
 .island-backdrop {
