@@ -1,8 +1,9 @@
 // The Library: saved decks and groups, one JSON file each (git-ignored with the rest
 // of data/):
-//   data/decks/<id>.json   { "name", "legend", "champion", "battlefields": [], "runes": [], "main": [], "sideboard": [] }
-//   data/groups/<id>.json  { "name", "type": "combo" | "synergy", "cards": [] }
-// Only a name and card ids. Copies repeat the id; ids are printing ids, so the chosen
+//   data/decks/<id>.json   { "name", "tags": [], "legend", "champion", "battlefields": [], "runes": [], "main": [], "sideboard": [], "createdAt" }
+//   data/groups/<id>.json  { "name", "type": "combo" | "synergy", "cards": [], "createdAt" }
+// Only a name, a deck's own tags and card ids, plus when it was created (files saved
+// before createdAt existed use the file's creation time). Copies repeat the id; ids are printing ids, so the chosen
 // printing (alternate art, overnumbered, signature) is kept. A deck groups its ids by
 // section because the same unit can be the chosen champion or a main-deck card, and
 // any card can be in the sideboard. Card details come from the card data in the client.
@@ -25,6 +26,7 @@ export const GROUP_LIMIT = 60;
 const ID_RE = /^[a-z0-9][a-z0-9*-]{0,63}$/i; // card ids, e.g. "ogn-301*-298"
 const FILE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/; // file names: slugs only
 const MAX_NAME = 100;
+export const TAG_LIMITS = { count: 20, length: 30 };
 
 export class LibraryError extends Error {
   constructor(message, status = 400) {
@@ -64,11 +66,30 @@ function checkList(v, field, limit) {
   return [...list];
 }
 
+/** A deck's own labels ("Aggro", "Testing"): trimmed, no blanks, no repeats (ignoring case). */
+function checkTags(v) {
+  const list = v ?? [];
+  if (!Array.isArray(list)) throw new LibraryError('tags must be a list');
+  const seen = new Set();
+  const tags = [];
+  for (const t of list) {
+    if (typeof t !== 'string') throw new LibraryError('Bad tag');
+    const tag = t.trim();
+    if (tag.length > TAG_LIMITS.length) throw new LibraryError(`A tag is at most ${TAG_LIMITS.length} characters`);
+    if (!tag || seen.has(tag.toLowerCase())) continue;
+    seen.add(tag.toLowerCase());
+    tags.push(tag);
+  }
+  if (tags.length > TAG_LIMITS.count) throw new LibraryError(`At most ${TAG_LIMITS.count} tags`);
+  return tags;
+}
+
 /** A clean deck from untrusted input: only the known fields, checked. */
 export function validateDeck(input) {
   const name = checkName(input);
   return {
     name,
+    tags: checkTags(input.tags),
     legend: checkId(input.legend ?? null, 'legend'),
     champion: checkId(input.champion ?? null, 'champion'),
     battlefields: checkList(input.battlefields, 'battlefields', DECK_LIMITS.battlefields),
@@ -103,8 +124,12 @@ export function validateGroup(input) {
   return { name, type, cards };
 }
 
-const deckSummary = (d) => ({ legend: d.legend, cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0) });
-const groupSummary = (g) => ({ type: groupType(g.type), cardCount: g.cards.length });
+// The lists carry each item's distinct card ids, so the Deck Builder's lists can show domains
+// and find the decks, combos and synergies that hold a card without opening each one.
+const deckIds = (d) => [d.legend, d.champion, ...(d.battlefields ?? []), ...(d.runes ?? []), ...(d.main ?? []), ...(d.sideboard ?? [])].filter(Boolean);
+const deckSummary = (d) => ({ legend: d.legend, tags: d.tags ?? [], cards: [...new Set(deckIds(d))], cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0) });
+const groupSummary = (g) => ({ type: groupType(g.type), cards: [...new Set(g.cards)], cardCount: g.cards.length });
+const isDate = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
 
 // --- storage ----------------------------------------------------------------------------------
 
@@ -118,16 +143,20 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
     try {
       const f = file(id);
       const [text, info] = await Promise.all([readFile(f, 'utf8'), stat(f)]);
-      return { id, ...normalize(JSON.parse(text)), updatedAt: info.mtime.toISOString() };
+      const { createdAt, ...item } = JSON.parse(text);
+      // Older files have no createdAt: the file's own creation time (each save replaces the
+      // file, so that is the last save before createdAt was kept)
+      const born = info.birthtimeMs > 0 && info.birthtimeMs < info.mtimeMs ? info.birthtime : info.mtime;
+      return { id, ...normalize(item), createdAt: isDate(createdAt) ? createdAt : born.toISOString(), updatedAt: info.mtime.toISOString() };
     } catch (err) {
       if (err.code === 'ENOENT') throw new LibraryError('Not found', 404);
       throw err;
     }
   };
-  const write = async (id, item) => {
+  const write = async (id, item, createdAt) => {
     await mkdir(dir, { recursive: true });
     const f = file(id);
-    await writeFile(`${f}.tmp`, JSON.stringify(item, null, 2), 'utf8');
+    await writeFile(`${f}.tmp`, JSON.stringify({ ...item, createdAt }, null, 2), 'utf8');
     await rename(`${f}.tmp`, f); // swap in only once fully written
     return read(id);
   };
@@ -142,7 +171,7 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
       const items = await Promise.all(names.map((n) => read(n.slice(0, -5)).catch(() => null)));
       return items
         .filter(Boolean)
-        .map((x) => ({ id: x.id, name: x.name, updatedAt: x.updatedAt, ...summary(x) }))
+        .map((x) => ({ id: x.id, name: x.name, createdAt: x.createdAt, updatedAt: x.updatedAt, ...summary(x) }))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     },
     get: read,
@@ -152,11 +181,11 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
       const taken = new Set((await this.list()).map((x) => x.id));
       let id = base;
       for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
-      return write(id, item);
+      return write(id, item, new Date().toISOString());
     },
     async update(id, input) {
-      await read(id); // must exist
-      return write(id, validate(input)); // renaming keeps the id
+      const old = await read(id); // must exist
+      return write(id, validate(input), old.createdAt); // renaming keeps the id
     },
     async remove(id) {
       try {

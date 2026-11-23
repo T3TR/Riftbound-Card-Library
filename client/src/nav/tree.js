@@ -2,6 +2,7 @@
 //
 //   RBDB
 //   ├─ Card Gallery           #/cards
+//   ├─ Deck Builder           #/builder/decks (My Decks, My Synergies, My Combos)
 //   ├─ Decks                  a searchable list: + Add new, then the decks   #/library/decks/<id>
 //   ├─ Card Groups
 //   │  ├─ Combos              (stored type "combo")                          #/library/combos/<id>
@@ -18,6 +19,7 @@ export const NAV = {
   label: 'Riftbound Database',
   children: [
     { id: 'cards', label: 'Card Gallery', href: '#/cards' },
+    { id: 'builder', label: 'Deck Builder', href: '#/builder/decks' },
     { id: 'decks', label: 'Decks', list: 'decks', noun: 'deck' },
     {
       id: 'groups',

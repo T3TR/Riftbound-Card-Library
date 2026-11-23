@@ -27,10 +27,10 @@ const SINGLE = new Set(['legend', 'champion']);
 /** Sections shown as one tile per card with a copy count. */
 export const GROUPED = new Set(['runes', 'main', 'sideboard']);
 
-export const emptyDeck = (name = 'New deck') => ({ name, legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] });
+export const emptyDeck = (name = 'New deck') => ({ name, tags: [], legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] });
 
 /** A deck from storage with every section present (decks saved before runes existed). */
-export const withSections = (deck) => ({ ...emptyDeck(deck.name), ...deck, runes: deck.runes ?? [] });
+export const withSections = (deck) => ({ ...emptyDeck(deck.name), ...deck, runes: deck.runes ?? [], tags: deck.tags ?? [] });
 
 /** A section's ids as a list (the single slots give [] or [id]). */
 export const idsOf = (deck, section) => (SINGLE.has(section) ? (deck[section] ? [deck[section]] : []) : deck[section] ?? []);

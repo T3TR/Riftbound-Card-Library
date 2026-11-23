@@ -200,7 +200,7 @@ export const deckStore = createCollection('decks', {
   noun: 'deck',
   empty: emptyDeck,
   normalize: withSections,
-  fields: ['name', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'],
+  fields: ['name', 'tags', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'],
   summary: deckRowSummary,
 });
 

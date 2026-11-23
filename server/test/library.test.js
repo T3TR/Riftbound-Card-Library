@@ -30,8 +30,8 @@ test('slugs for file names', () => {
 });
 
 test('validateDeck keeps only the name and card ids, and enforces section limits', () => {
-  assert.deepEqual(validateDeck({ ...jinx, extra: 'dropped', name: '  Jinx  ' }), { ...jinx, name: 'Jinx' });
-  assert.deepEqual(validateDeck({ name: 'Empty' }), { name: 'Empty', legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] });
+  assert.deepEqual(validateDeck({ ...jinx, extra: 'dropped', name: '  Jinx  ' }), { ...jinx, tags: [], name: 'Jinx' });
+  assert.deepEqual(validateDeck({ name: 'Empty' }), { name: 'Empty', tags: [], legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] });
   assert.throws(() => validateDeck({ name: '' }), LibraryError);
   assert.throws(() => validateDeck({ name: 'x', main: 'ogn-001' }), /list of card ids/);
   // Sections may be overfilled while building (flagged in the app), up to a storage cap
@@ -97,21 +97,31 @@ test('deck store: create, list, get, rename (same id), delete; old decks without
     const b = await store.create(jinx);
     assert.equal(b.id, 'jinx-loose-cannon-2'); // names may repeat; files don't clash
 
-    // On disk: only the name and the card ids
-    assert.deepEqual(JSON.parse(readFileSync(path.join(dir, 'jinx-loose-cannon.json'), 'utf8')), jinx);
+    // On disk: only the name, tags, card ids and when it was created
+    const { createdAt, ...onDisk } = JSON.parse(readFileSync(path.join(dir, 'jinx-loose-cannon.json'), 'utf8'));
+    assert.deepEqual(onDisk, { ...jinx, tags: [] });
+    assert.equal(a.createdAt, createdAt);
 
     const renamed = await store.update(a.id, { ...jinx, name: 'Jinx tempo', main: [...jinx.main, 'ogn-003-298'] });
     assert.equal(renamed.id, a.id);
     assert.equal(renamed.name, 'Jinx tempo');
+    assert.equal(renamed.createdAt, a.createdAt); // saving keeps when it was created
 
     const list = await store.list();
     assert.deepEqual(list.map((d) => d.id).sort(), ['jinx-loose-cannon', 'jinx-loose-cannon-2']);
-    assert.equal(list.find((d) => d.id === a.id).cardCount, 5); // 4 main + champion
+    const row = list.find((d) => d.id === a.id);
+    assert.equal(row.cardCount, 5); // 4 main + champion
+    assert.equal(row.createdAt, a.createdAt);
+    assert.deepEqual(row.tags, []);
+    // Every distinct card id, for the Deck Builder's card search and domains
+    const ids = [jinx.legend, jinx.champion, ...jinx.battlefields, ...jinx.runes, ...jinx.main, ...jinx.sideboard, 'ogn-003-298'].filter(Boolean);
+    assert.deepEqual([...row.cards].sort(), [...new Set(ids)].sort());
 
     // A deck saved before runes existed
     const { runes, ...old } = jinx;
     writeFileSync(path.join(dir, 'old.json'), JSON.stringify(old));
     assert.deepEqual((await store.get('old')).runes, []);
+    assert.ok(!Number.isNaN(Date.parse((await store.get('old')).createdAt))); // no createdAt: the file's time
 
     await store.remove(b.id);
     await assert.rejects(store.get(b.id), (e) => e.status === 404);
@@ -165,4 +175,11 @@ test('HTTP routes for decks and groups', async () => {
     server.close();
     done();
   }
+});
+
+test('deck tags: trimmed, no blanks or repeats, limited', () => {
+  assert.deepEqual(validateDeck({ name: 'x', tags: [' Aggro ', 'aggro', '', 'Testing'] }).tags, ['Aggro', 'Testing']);
+  assert.throws(() => validateDeck({ name: 'x', tags: 'Aggro' }), /tags must be a list/);
+  assert.throws(() => validateDeck({ name: 'x', tags: ['a'.repeat(31)] }), /at most 30/);
+  assert.throws(() => validateDeck({ name: 'x', tags: Array.from({ length: 21 }, (_, i) => `t${i}`) }), /At most 20 tags/);
 });
