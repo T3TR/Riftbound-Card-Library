@@ -11,6 +11,7 @@
 import { matchesSearch } from '../filters/searchQuery.js';
 import domainFilter from '../filters/domain.js';
 import setFilter from '../filters/set.js';
+import { BADGE_ORDER, badgeCodes } from '../filters/printings.js';
 
 export const MAX_SHOWCASE = 50;
 // priceMarket: the market the collection's Min price filter and price sort use ('usd' TCGplayer, 'eur' Cardmarket)
@@ -287,6 +288,33 @@ export function ownedLabel(card, owned) {
       ? o.printings.map((p) => `${p.qty} × ${p.card.public_code ?? p.id}${p.card._n.isBase ? '' : ` (${printingKinds(p.card).join(', ')})`}${p.foil ? ' foil' : ''}`).join('\n')
       : '';
   return { text, title, total: o?.total ?? 0 };
+}
+
+/**
+ * The card detail's owned treatments: how many copies of each finish and printing, e.g.
+ * [{ codes: ['REG'], qty: 2 }, { codes: ['FOIL'], qty: 1 }, { codes: ['OVN'], qty: 1 }].
+ * A base printing counts as REG or FOIL; a variant printing (always foil) by its codes
+ * (SIG, OVN, ALT, PRM), with FOIL / REG added only when that printing is owned in both.
+ * Order: REG, FOIL, then the variants in badge order.
+ */
+export function ownedTreatments(card, owned) {
+  const o = card ? owned.get(card._n.printingKey) : null;
+  if (!o) return [];
+  const byPrinting = new Map();
+  for (const p of o.printings) byPrinting.set(p.id, [...(byPrinting.get(p.id) ?? []), p.foil]);
+  const groups = new Map();
+  for (const p of o.printings) {
+    const codes = badgeCodes(p.card);
+    const both = new Set(byPrinting.get(p.id)).size > 1;
+    const finish = p.foil ? 'FOIL' : 'REG';
+    const label = codes.length ? (both ? [...codes, finish] : codes) : [finish];
+    const key = label.join(' ');
+    const g = groups.get(key) ?? { codes: label, qty: 0 };
+    g.qty += p.qty;
+    groups.set(key, g);
+  }
+  const rank = (g) => (g.codes[0] === 'REG' ? -2 : g.codes[0] === 'FOIL' ? -1 : BADGE_ORDER.indexOf(g.codes[0]));
+  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.codes.length - b.codes.length);
 }
 
 /**
