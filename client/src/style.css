@@ -398,16 +398,29 @@ input {
   background: var(--surface);
   border-left: 1px solid var(--border);
 }
+/* Every popup's close button: an × in a circle, as far from the top as from the side */
 .detail-close {
   position: absolute;
-  top: 8px;
+  top: 12px;
   right: 12px;
-  border: 0;
-  background: none;
-  font-size: 1.75rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
   color: var(--muted);
+}
+.detail-close:hover,
+.detail-close:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
 }
 .detail-img {
   display: block;
@@ -3929,8 +3942,8 @@ a.price-label:focus-visible {
   width: 460px;
 }
 .detail-island .detail-close {
-  top: 10px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
 }
 .detail-island .detail-body {
   min-width: 0;
@@ -4246,7 +4259,8 @@ a.price-label:focus-visible {
 }
 .dv-prices {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   white-space: nowrap;
@@ -4257,15 +4271,21 @@ a.price-label:focus-visible {
   padding-top: 12px;
 }
 .dv-root .variant-labels {
+  top: auto;
+  bottom: 6px;
   left: 50%;
   transform: translateX(-50%);
 }
 .dv-name {
   cursor: default;
 }
-.dv-root .dv-close {
-  position: static;
-  flex: none;
+.dv-prices .cost-price,
+.dv-prices .cost-sep,
+.dv-prices .cost-sep + .cost-price {
+  margin-left: 0;
+}
+.dv-head {
+  padding-right: 44px; /* room for the close button */
 }
 .dv-subtitle {
   margin: 0;
@@ -4276,7 +4296,7 @@ a.price-label:focus-visible {
 /* Sizes scale with the window (so nothing runs off screen) and follow from the legend's width:
    the quadrants are as tall as its image, a battlefield fills one quadrant */
 .dv-top {
-  --hero-w: clamp(140px, calc((100vw - 260px) / 4), 250px);
+  --hero-w: clamp(120px, calc((min(100vw, 1200px) - 350px) / 4), 230px);
   --card-h: calc(var(--hero-w) * 1039 / 744);
   --quad-gap: 10px;
   --quad-h: calc((var(--card-h) - var(--quad-gap)) / 2);
@@ -4299,35 +4319,36 @@ a.price-label:focus-visible {
 .dv-hero .deck-modal-cards {
   grid-template-columns: 1fr;
 }
-/* Runes: a pile as big as a 120px card; rune cards the main deck's size, the most copies at the
-   top left, the fewest at the bottom right */
-.dv-rune-stack {
-  --pile-w: 120px;
-  --rune-w: 96px;
-  position: relative;
-  width: var(--pile-w);
-  aspect-ratio: 744 / 1039;
-}
-.dv-rune {
-  position: absolute;
-  top: calc((100% - var(--rune-w) * 1039 / 744) * var(--at));
-  left: calc((var(--pile-w) - var(--rune-w)) * var(--at));
-  width: var(--rune-w);
-}
-.dv-rune .deck-tile-card {
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
-}
-/* Quadrants: battlefield 1 | stats and curve / battlefield 2 | battlefield 3 */
-.dv-quads {
+/* Beside the legend and champion: battlefield 1 | runes | curve, battlefield 2 | battlefield 3 |
+   stats; two rows as tall as the legend's image */
+.dv-grid {
   display: grid;
-  grid-template-columns: repeat(2, var(--quad-w));
-  grid-template-rows: repeat(2, var(--quad-h));
+  flex: 1;
+  grid-template-columns: var(--quad-w) var(--quad-w) minmax(220px, 1fr);
+  grid-template-rows: auto var(--quad-h) var(--quad-h);
   grid-template-areas:
-    'bf1 stats'
-    'bf2 bf3';
-  gap: var(--quad-gap);
+    'hbf hrunes .'
+    'bf1 runes curve'
+    'bf2 bf3 stats';
+  column-gap: var(--quad-gap);
+  row-gap: var(--quad-gap);
+  min-width: 0;
+}
+.dv-grid-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 calc(8px - var(--quad-gap));
+  font-size: 0.95rem;
+}
+.dv-head-bf {
+  grid-area: hbf;
+}
+.dv-head-runes {
+  grid-area: hrunes;
 }
 .dv-quad {
+  position: relative;
   min-width: 0;
   min-height: 0;
 }
@@ -4340,20 +4361,58 @@ a.price-label:focus-visible {
 .dv-bf-3 {
   grid-area: bf3;
 }
-.dv-stats-quad {
-  display: grid;
+.dv-runes {
+  grid-area: runes;
+}
+.dv-grid .dv-curve {
+  grid-area: curve;
+}
+.dv-grid .dv-stats {
   grid-area: stats;
-  grid-template-columns: minmax(86px, 0.8fr) minmax(0, 1.2fr);
-  gap: 6px;
+}
+/* A battlefield's role, centred on its left edge */
+.dv-bf-role {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  z-index: 2;
+  transform: translateY(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Runes: a pile as tall as a battlefield; the most copies at the top left, the fewest at the
+   bottom right */
+.dv-rune-stack {
+  --pile-h: var(--quad-h);
+  --pile-w: calc(var(--pile-h) * 744 / 1039);
+  --rune-w: calc(var(--pile-w) * 0.8);
+  position: relative;
+  width: var(--pile-w);
+  height: var(--pile-h);
+}
+.dv-rune {
+  position: absolute;
+  top: calc((var(--pile-h) - var(--rune-w) * 1039 / 744) * var(--at));
+  left: calc((var(--pile-w) - var(--rune-w)) * var(--at));
+  width: var(--rune-w);
+}
+.dv-rune .deck-tile-card {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
 }
 .dv-bf-extra {
-  grid-template-columns: repeat(auto-fill, var(--quad-w));
-  margin-top: var(--quad-gap);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 /* Average energy and card types: compact, coloured and titled like the energy curve */
 .dv-stats {
   display: grid;
   align-content: start;
+  overflow: hidden;
   gap: 6px;
   padding: 8px 10px 6px;
   border: 1px solid var(--border);
@@ -4407,7 +4466,11 @@ a.price-label:focus-visible {
 .dv-curve .deck-curve-head {
   white-space: nowrap;
 }
+.dv-curve .deck-curve-plot {
+  min-height: 40px;
+}
 .dv-curve .deck-power {
+  flex-shrink: 0;
   font-size: 0.75rem;
 }
 .dv-curve .deck-power-list {
@@ -4416,5 +4479,14 @@ a.price-label:focus-visible {
 @media (max-width: 900px) {
   .dv-top {
     flex-wrap: wrap;
+  }
+  .dv-grid {
+    grid-template-columns: var(--quad-w) var(--quad-w);
+    grid-template-areas:
+      'hbf hrunes'
+      'bf1 runes'
+      'bf2 bf3'
+      'curve stats';
+    grid-template-rows: auto var(--quad-h) var(--quad-h) auto;
   }
 }
