@@ -29,8 +29,10 @@ const H = ref(150);
 let observer = null;
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
-    W.value = Math.max(200, Math.round(entry.contentRect.width));
-    H.value = Math.max(100, Math.round(entry.contentRect.height));
+    // The box's own size, not a minimum: a viewBox larger than the box would be shrunk to fit
+    // and centred, leaving empty space either side of the bars
+    W.value = Math.max(80, Math.round(entry.contentRect.width));
+    H.value = Math.max(50, Math.round(entry.contentRect.height));
   });
   observer.observe(plot.value);
 });
@@ -42,7 +44,9 @@ const GAP = 2; // surface gap between stacked segments
 const PLOT = computed(() => H.value - TOP - BOTTOM);
 const shown = computed(() => (props.trim ? trimBars(curve.value.bars) : curve.value.bars));
 const SLOT = computed(() => W.value / Math.max(1, shown.value.length));
-const BAR = computed(() => Math.min(28, Math.round(SLOT.value * 0.62)));
+// Bars fill their slots, whatever the width: a small gap between them, never wide empty gaps
+const BAR_GAP = computed(() => Math.min(12, Math.max(4, Math.round(SLOT.value * 0.18))));
+const BAR = computed(() => Math.max(4, SLOT.value - BAR_GAP.value));
 
 const scale = computed(() => Math.max(4, curve.value.max)); // a few cards don't fill the height
 const unit = computed(() => PLOT.value / scale.value);
@@ -115,7 +119,7 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
 
     <!-- Power costs: the power symbols the main deck + champion need, per domain -->
     <div v-if="curve.domains.length" class="deck-power">
-      <span v-if="!compact" class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">Power costs:</span>
+      <span class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">{{ compact ? 'Power costs' : 'Power costs:' }}</span>
       <ul v-if="power.length" class="deck-power-list">
         <li v-for="(p, i) in power" :key="p.key">
           <span v-if="i && !compact" class="deck-power-sep" aria-hidden="true">·</span>

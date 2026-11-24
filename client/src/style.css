@@ -613,6 +613,13 @@ input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A section's header (its title, and any note under it), then a line: Meta Breakdown panels,
+   Showcase and Pet cards, the card details' name, deck views and decklist popups */
+.section-head {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
 .page-bar .page-title {
   font-size: calc(var(--page-title-size) / var(--filter-scale));
 }
@@ -2245,7 +2252,6 @@ input {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
 }
 .panel-head h2 {
   margin: 0;
@@ -2676,7 +2682,6 @@ input {
 .deck-modal-head {
   display: grid;
   gap: 6px;
-  margin-bottom: 12px;
   padding-right: 40px;
 }
 .deck-modal-head h2 {
@@ -2845,8 +2850,13 @@ input {
   margin: 0 0 4px;
   font-size: var(--section-title-size);
 }
-.breakdown-panel > .deck-note {
-  margin: 0 0 12px;
+.breakdown-panel .section-head .deck-note {
+  margin: 0;
+}
+/* The first domain's own line would double the header's */
+.section-head + .breakdown-domain {
+  padding-top: 0;
+  border-top: 0;
 }
 .domain-chart {
   margin: 0;
@@ -3954,7 +3964,7 @@ a.price-label:focus-visible {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 12px;
-  margin: 0 32px 14px 0; /* clear of the close button */
+  padding-right: 32px; /* clear of the close button */
 }
 .detail-island .detail-title {
   margin: 0;
@@ -4301,6 +4311,7 @@ a.price-label:focus-visible {
   --quad-gap: 10px;
   --quad-h: calc((var(--card-h) - var(--quad-gap)) / 2);
   --quad-w: calc(var(--quad-h) * 1039 / 744);
+  --pile-w: calc(var(--quad-h) * 744 / 1039); /* the rune pile: one portrait card as tall as a quadrant */
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -4321,18 +4332,27 @@ a.price-label:focus-visible {
 }
 /* Beside the legend and champion: battlefield 1 | runes | curve, battlefield 2 | battlefield 3 |
    stats; two rows as tall as the legend's image */
+/* Four columns: battlefield 1 and 2 | the rune pile | the rest of battlefield 3's width | the
+   rest of the row. The curve starts right after the pile (or after battlefield 1 when the deck
+   has no runes) and runs to the edge */
 .dv-grid {
   display: grid;
   flex: 1;
-  grid-template-columns: var(--quad-w) var(--quad-w) minmax(220px, 1fr);
+  grid-template-columns: var(--quad-w) var(--pile-w) calc(var(--quad-w) - var(--pile-w) - var(--quad-gap)) minmax(160px, 1fr);
   grid-template-rows: auto var(--quad-h) var(--quad-h);
   grid-template-areas:
-    'hbf hrunes .'
-    'bf1 runes curve'
-    'bf2 bf3 stats';
+    'hbf hrunes hrunes .'
+    'bf1 runes curve curve'
+    'bf2 bf3 bf3 stats';
   column-gap: var(--quad-gap);
   row-gap: var(--quad-gap);
   min-width: 0;
+}
+.dv-grid.no-runes {
+  grid-template-areas:
+    'hbf . . .'
+    'bf1 curve curve curve'
+    'bf2 bf3 bf3 stats';
 }
 .dv-grid-head {
   display: flex;
@@ -4390,7 +4410,6 @@ a.price-label:focus-visible {
    bottom right */
 .dv-rune-stack {
   --pile-h: var(--quad-h);
-  --pile-w: calc(var(--pile-h) * 744 / 1039);
   --rune-w: calc(var(--pile-w) * 0.8);
   position: relative;
   width: var(--pile-w);
@@ -4480,7 +4499,8 @@ a.price-label:focus-visible {
   .dv-top {
     flex-wrap: wrap;
   }
-  .dv-grid {
+  .dv-grid,
+  .dv-grid.no-runes {
     grid-template-columns: var(--quad-w) var(--quad-w);
     grid-template-areas:
       'hbf hrunes'

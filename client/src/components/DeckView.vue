@@ -99,36 +99,39 @@ defineExpose({ renaming });
 
 <template>
   <div class="dv-root">
-    <header class="dv-head">
-      <div class="dv-title">
-        <span v-if="domains.length" class="dv-domains" :aria-label="domains.join(', ')">
-          <template v-for="d in domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
-        </span>
-        <input
-          v-if="renaming"
-          ref="input"
-          v-model="draft"
-          class="quick-name-input"
-          maxlength="100"
-          aria-label="Deck name"
-          @keydown.enter.prevent="finishRename(true)"
-          @keydown.esc.stop.prevent="finishRename(false)"
-          @blur="finishRename(true)"
-        />
-        <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" v-on="previewOn" @click="startRename">{{ title }}</button></h2>
-        <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
-        <span v-if="tags.length" class="quick-tags">
-          <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
-        </span>
-      </div>
-      <div v-if="pricesOn" class="dv-prices cost" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
-        <span class="cost-price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ whole(formatUsd, totals.usd) }}</span>
-        <span class="cost-sep" aria-hidden="true">/</span>
-        <span class="cost-price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ whole(formatEur, totals.eur) }}</span>
-      </div>
-      <button v-if="closable" type="button" class="detail-close dv-close" aria-label="Close" @click="emit('close')">×</button>
-    </header>
-    <p v-if="subtitle" class="deck-note dv-subtitle">{{ subtitle }}</p>
+    <!-- The header and its note, with a line beneath (like every section header) -->
+    <div class="section-head dv-headline">
+      <header class="dv-head">
+        <div class="dv-title">
+          <span v-if="domains.length" class="dv-domains" :aria-label="domains.join(', ')">
+            <template v-for="d in domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
+          </span>
+          <input
+            v-if="renaming"
+            ref="input"
+            v-model="draft"
+            class="quick-name-input"
+            maxlength="100"
+            aria-label="Deck name"
+            @keydown.enter.prevent="finishRename(true)"
+            @keydown.esc.stop.prevent="finishRename(false)"
+            @blur="finishRename(true)"
+          />
+          <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" v-on="previewOn" @click="startRename">{{ title }}</button></h2>
+          <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
+          <span v-if="tags.length" class="quick-tags">
+            <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
+          </span>
+        </div>
+        <div v-if="pricesOn" class="dv-prices cost" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
+          <span class="cost-price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ whole(formatUsd, totals.usd) }}</span>
+          <span class="cost-sep" aria-hidden="true">/</span>
+          <span class="cost-price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ whole(formatEur, totals.eur) }}</span>
+        </div>
+        <button v-if="closable" type="button" class="detail-close dv-close" aria-label="Close" @click="emit('close')">×</button>
+      </header>
+      <p v-if="subtitle" class="deck-note dv-subtitle">{{ subtitle }}</p>
+    </div>
 
     <div v-if="showActions" class="deck-modal-actions dv-actions">
       <button v-if="editable" type="button" class="deck-button" title="Open in the deck builder" @click="emit('edit')">Edit</button>
@@ -161,7 +164,7 @@ defineExpose({ renaming });
       <!-- Beside them, as tall as the legend's image (tops and bottoms level with it):
            battlefield 1 | runes        | energy curve and power costs
            battlefield 2 | battlefield 3 | average energy and card types -->
-      <div class="dv-grid">
+      <div :class="['dv-grid', { 'no-runes': !runes }]">
         <h3 class="dv-grid-head dv-head-bf">Battlefields <span class="deck-count">{{ sections.battlefields?.count ?? 0 }}</span></h3>
         <h3 v-if="runes" class="dv-grid-head dv-head-runes">{{ runes.label }} <span class="deck-count">{{ runes.count }}</span></h3>
         <div v-for="(b, i) in battlefields.slice(0, 3)" :key="`${b.id}-${i}`" :class="['dv-quad', 'dv-bf', `dv-bf-${i + 1}`]">
