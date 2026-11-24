@@ -4,7 +4,8 @@
 //
 //   list({ range, nodecks, q, offset, limit })  the Tournaments page: newest first, a page at a time
 //   meta({ range })                             the Meta Breakdown: top-cut legends per tournament
-//   decklists({ range })                        the Meta Breakdown: every published decklist
+//   decklists({ range })                        the Meta Breakdown: every player with a known legend
+//                                               (both sources; card lists only TopDeck's)
 //   standings(tid), decks(tid)                  one tournament
 //
 // Ranges are the page's: '1m' (31 days), '6m' (183 days), 'all'. A UVS event TopDeck also has
@@ -13,7 +14,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { deckRows, listRows, loadTournaments, metaDecks, standingRows } from './sources/topdeck.js';
-import { LEGACY_FILE, UVS_DIR, duplicateCheck, endOf, metaRow, monthOf, plain, readMonth, readMonthList, readMonthMeta, readMonthSearch, readUvsIndex, searchText } from './sources/uvsStore.js';
+import { LEGACY_FILE, UVS_DIR, duplicateCheck, endOf, metaRow, monthOf, plain, readMonth, readMonthList, readMonthMeta, readMonthPlayers, readMonthSearch, readUvsIndex, searchText } from './sources/uvsStore.js';
 
 const DAY = 86400;
 export const RANGE_DAYS = { '1m': 31, '6m': 183, all: null };
@@ -55,6 +56,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
   const monthLists = new Map(); // month -> list rows (deduped), most recently used last
   const monthMetas = new Map();
   const monthSearches = new Map();
+  const monthPlayers = new Map();
   let lastMonth = null; // { m, data }: the full month the last standings came from
 
   function invalidate() {
@@ -64,6 +66,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
     monthLists.clear();
     monthMetas.clear();
     monthSearches.clear();
+    monthPlayers.clear();
     lastMonth = null;
   }
 
@@ -90,6 +93,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
     monthLists.clear();
     monthMetas.clear();
     monthSearches.clear();
+    monthPlayers.clear();
     lastMonth = null;
     uvsIndex = await readUvsIndex(uvsDir, legacyFile).catch((err) => (console.error('Could not read UVS tournaments:', err.message), null));
     indexStamp = stamp ?? (await stat(path.join(uvsDir, 'index.json')).then((s) => s.mtimeMs, () => null));
@@ -111,6 +115,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
   }
   const uvsList = (m) => cached(monthLists, m, readMonthList);
   const uvsMeta = (m) => cached(monthMetas, m, readMonthMeta);
+  const uvsPlayers = (m) => cached(monthPlayers, m, readMonthPlayers);
   // Search rows are small (~150 bytes an event): every month's are kept once read
   const uvsSearch = (m) =>
     cached(monthSearches, m, async (month, dir) => (await readMonthSearch(month, dir)).map((r) => ({ ...r, startDate: r.s, endDate: r.e, name: r.n, players: r.p })), Infinity);
@@ -181,13 +186,30 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
     return out.sort(newest);
   }
 
-  /** Every published decklist in the range (TopDeck's: UVS has none). */
+  /**
+   * Every player with a known legend in the range, from both sources: [{ tid, standing, leader,
+   * top8, wins, losses, draws }], plus the card fields (cards, champion, battlefields, all) for
+   * published decklists, which only TopDeck has. The same tournaments as meta(), so the Meta
+   * Breakdown's All legends counts the same top-8 places and wins as its Legends in the top 8.
+   */
   async function decklists({ range = '1m', nowSec = Date.now() / 1000 } = {}) {
     const since = sinceOf(range, nowSec);
     const { cache } = await topdeck();
-    if (!cache) return [];
-    const inRange = new Set(Object.values(cache.tournaments ?? {}).filter((t) => endOf(t) >= since).map((t) => t.tid));
-    return metaDecks(cache).filter((d) => inRange.has(d.tid));
+    const index = await uvs();
+    const out = [];
+    if (cache) {
+      const inRange = new Set(Object.values(cache.tournaments ?? {}).filter((t) => endOf(t) >= since).map((t) => t.tid));
+      for (const d of metaDecks(cache)) if (inRange.has(d.tid)) out.push(d);
+    }
+    for (const m of await monthsIn(since)) {
+      if (!index?.months?.[m]) continue;
+      for (const t of await uvsPlayers(m)) {
+        if (endOf(t) < since) continue;
+        const cut = topCutOf(t);
+        for (const [standing, leader, wins, losses, draws] of t.rows) out.push({ tid: t.tid, standing, leader, top8: standing <= cut, wins, losses, draws });
+      }
+    }
+    return out;
   }
 
   async function uvsTournament(tid) {

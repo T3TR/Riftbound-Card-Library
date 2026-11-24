@@ -2,7 +2,7 @@
 // (tournamentService.js): the month split, moving the old single file in, range filtering,
 // paging, search, the Meta Breakdown's rows and the one-sync-at-a-time lock. No network.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -69,13 +69,15 @@ test('the store keeps a file per month, with list and meta summaries, and only a
     const months = [...new Set(rows.map((r) => monthOf(r.endDate)))];
     assert.equal(months.length, 10);
     for (const m of months) {
-      for (const kind of ['', '.list', '.meta', '.search']) assert.ok(existsSync(path.join(dir, `${m}${kind}.json`)));
+      for (const kind of ['', '.list', '.meta', '.search', '.players']) assert.ok(existsSync(path.join(dir, `${m}${kind}.json`)));
     }
     const index = JSON.parse(readFileSync(path.join(dir, 'index.json'), 'utf8'));
     assert.equal(index.events['3'], monthOf(rows[2].endDate));
     assert.deepEqual(Object.keys(index.months).sort(), [...months].sort());
     assert.equal(index.months[months[0]].count, 1);
     assert.equal(index.months[months[1]].meta, 0); // no legend: no meta row
+    assert.equal(index.months[months[1]].players, 0); // nor a players row
+    assert.deepEqual(JSON.parse(readFileSync(path.join(dir, `${months[0]}.players.json`), 'utf8'))[0].rows, [[1, 'Kennen, Heart of the Tempest', 3, 1, 0]]);
     // The list summary has the top 8 without decklists
     const list = JSON.parse(readFileSync(path.join(dir, `${months[0]}.list.json`), 'utf8'));
     assert.equal(list[0].top.length, 8);
@@ -223,7 +225,7 @@ test('UVS events TopDeck also has are left out of the list and the breakdown', a
   }
 });
 
-test('meta and decklists: the range only; top-cut legends; UVS has no decklists', async () => {
+test('meta and decklists: the range only; top-cut legends; UVS players without decklists', async () => {
   const dir = tmp();
   try {
     await storeWith(dir, [uvsRow(1, 3), uvsRow(2, 50), uvsRow(3, 4, { leader: null })]);
@@ -235,7 +237,10 @@ test('meta and decklists: the range only; top-cut legends; UVS has no decklists'
     assert.equal(meta[1].top.length, 8);
     assert.deepEqual((await svc.meta({ range: 'all', nowSec: NOW })).map((t) => t.tid), ['td-a', 'uvs-1', 'uvs-2', 'td-b']);
     const decks = await svc.decklists({ range: '1m', nowSec: NOW });
-    assert.ok(decks.length > 0 && decks.every((d) => d.tid === 'td-a'));
+    // TopDeck's decklists, and UVS's players with a legend (results only: no card fields)
+    assert.ok(decks.filter((d) => d.tid === 'td-a').length > 0 && decks.filter((d) => d.tid === 'td-a').every((d) => d.cards));
+    assert.deepEqual(decks.filter((d) => d.tid.startsWith('uvs-')), [{ tid: 'uvs-1', standing: 1, leader: 'Kennen, Heart of the Tempest', top8: true, wins: 3, losses: 1, draws: 0 }]);
+    assert.equal(new Set(decks.map((d) => d.tid)).size, 2); // the range only
     assert.equal((await svc.decklists({ range: 'all', nowSec: NOW })).filter((d) => d.tid === 'td-b').length, 10);
     // One tournament's standings and decks, from either source
     assert.equal((await svc.standings('uvs-2')).standings.length, 10);
@@ -313,4 +318,32 @@ test('duplicateCheck gives the same answers as isDuplicate, comparing only rows 
   // Search rows carry what the check and the search need
   const s = searchRow(uvsRow(7, 1, { name: 'Café Cup' }));
   assert.deepEqual([s.tid, s.n, s.p, s.h], ['uvs-7', 'Café Cup', 10, 'cafe cup germany kennen heart of the tempest']);
+});
+
+test('decklists: every UVS player with a legend, as meta counts them, even below the top cut; old months without a players file', async () => {
+  const dir = tmp();
+  try {
+    // uvs-1: legends in 1st and 12th (12th is outside the top 8); uvs-2: a legend only in 10th, so no meta row
+    const one = uvsRow(1, 3, { players: 12 });
+    one.standings[11].leader = 'Jinx, Loose Cannon';
+    const two = uvsRow(2, 4, { players: 12, leader: null });
+    two.standings[9].leader = 'Ahri, Nine-Tailed Fox';
+    await storeWith(dir, [one, two]);
+    const svc = createTournamentService({ loadTopdeck: async () => null, uvsDir: dir });
+    const meta = await svc.meta({ range: '1m', nowSec: NOW });
+    assert.deepEqual(meta.map((t) => t.tid), ['uvs-1']);
+    const rows = (await svc.decklists({ range: '1m', nowSec: NOW })).map((d) => [d.tid, d.standing, d.leader, d.top8]);
+    assert.deepEqual(rows.sort(), [
+      ['uvs-1', 1, 'Kennen, Heart of the Tempest', true],
+      ['uvs-1', 12, 'Jinx, Loose Cannon', false],
+      ['uvs-2', 10, 'Ahri, Nine-Tailed Fox', false],
+    ]);
+    // A month written before the players files: made from the full month instead
+    const m = monthOf(one.endDate);
+    unlinkSync(path.join(dir, `${m}.players.json`));
+    const fresh = createTournamentService({ loadTopdeck: async () => null, uvsDir: dir });
+    assert.equal((await fresh.decklists({ range: '1m', nowSec: NOW })).length, 3);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -72,6 +72,7 @@ function analyse(r) {
     costs: legendCosts(deckList, decks, cardsByName.value),
     cards: topCards(deckList, decks, cardsByName.value),
     top8Decks: deckList.filter((e) => e.top8 && e.hasDeck).length,
+    players: deckList.length,
   };
 }
 const analysis = computed(() => {
@@ -89,6 +90,7 @@ const allTable = computed(() => analysis.value.allTable);
 const costs = computed(() => analysis.value.costs);
 const cards = computed(() => analysis.value.cards);
 const top8Decks = computed(() => analysis.value.top8Decks);
+const players = computed(() => analysis.value.players);
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const allColumns = computed(() => (pricesOn.value ? ALL_TABLE.columns : ALL_TABLE.columns.filter((c) => c !== 'price')));
 const rangeLabel = computed(() => RANGES.find((r) => r.value === range.value)?.label.toLowerCase());
@@ -104,9 +106,10 @@ const selected = ref(null);
         {{ r.label }}
       </button>
     </div>
+    <!-- Tournaments and players: both sources. Decklists: only TopDeck publishes them (UVS has results only) -->
     <span v-if="!state.loading && state.enabled && !state.error" class="collection-count" role="status">
-      From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments, <b>{{ cards.deckCount.toLocaleString() }}</b> decklists
-      ({{ top8Decks.toLocaleString() }} in the top 8)
+      From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments and <b>{{ players.toLocaleString() }}</b> players with a known legend;
+      <span title="Card lists come from TopDeck.gg only: UVS Games results have no decklists"><b>{{ cards.deckCount.toLocaleString() }}</b> decklists ({{ top8Decks.toLocaleString() }} in the top 8)</span>
     </span>
   </PageBar>
 
