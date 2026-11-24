@@ -4,9 +4,9 @@
 //
 //   [domains] Name [tags]                     [TCGplayer] $ / [Cardmarket] €  [×]
 //   [Edit] [Copy list] [Duplicate | Add to decks] [Delete]
-//   Legend | Champion (large) | Runes (a pile) | Battlefield 1 | Average energy + curve
-//                                               | Battlefield 2 | Battlefield 3
-//   (the four quadrants as tall as the legend's image, their tops and bottoms level with it)
+//   Legend | Champion (large) | Battlefield 1 (Blind Pick) | Runes                     | Energy curve
+//                             | Battlefield 2 (Going 1st)  | Battlefield 3 (Going 2nd) | Average energy, types
+//   (the two rows as tall as the legend's image, their top and bottom level with it)
 //   Main deck
 //   Sideboard
 //
@@ -63,6 +63,8 @@ const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–'; // as the Meta 
 const hasCurve = computed(() => stats.value.counted > 0);
 const top = computed(() => ['legend', 'champion'].map((id) => sections.value[id]).filter(Boolean));
 // The battlefields one by one, in the deck's order (1st top left, 2nd and 3rd along the bottom)
+// The battlefields' roles, in the order they were added
+const BF_ROLES = ['Blind Pick', 'Going 1st', 'Going 2nd'];
 const battlefields = computed(() => (sections.value.battlefields?.rows ?? []).flatMap((r) => Array.from({ length: r.qty }, () => r)));
 // Runes: a pile the size of the legend's card, the most copies at the top left and the fewest at
 // the bottom right (any others in between, along the diagonal)
@@ -156,48 +158,51 @@ defineExpose({ renaming });
       <!-- Then the rune pile, and four quadrants as tall as the legend's image:
            battlefield 1 | average energy + curve
            battlefield 2 | battlefield 3 -->
-      <section v-if="runes" class="deck-modal-section dv-section runes">
-        <h3>{{ runes.label }} <span class="deck-count">{{ runes.count }}</span></h3>
-        <div class="dv-rune-stack">
-          <div v-for="r in runes.rows" :key="r.id" class="dv-rune" :style="r.style">
-            <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
-            <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+      <!-- Beside them, as tall as the legend's image (tops and bottoms level with it):
+           battlefield 1 | runes        | energy curve and power costs
+           battlefield 2 | battlefield 3 | average energy and card types -->
+      <div class="dv-grid">
+        <h3 class="dv-grid-head dv-head-bf">Battlefields <span class="deck-count">{{ sections.battlefields?.count ?? 0 }}</span></h3>
+        <h3 v-if="runes" class="dv-grid-head dv-head-runes">{{ runes.label }} <span class="deck-count">{{ runes.count }}</span></h3>
+        <div v-for="(b, i) in battlefields.slice(0, 3)" :key="`${b.id}-${i}`" :class="['dv-quad', 'dv-bf', `dv-bf-${i + 1}`]">
+          <DeckTile v-if="b.card" :card="b.card" :id="b.id" :label="`${b.name} (${BF_ROLES[i]}): details`" preview @open="emit('open', b.card)" />
+          <span v-else class="deck-modal-text">{{ b.name }}</span>
+          <span class="dv-bf-role">{{ BF_ROLES[i] }}</span>
+        </div>
+        <div v-if="runes" class="dv-quad dv-runes">
+          <div class="dv-rune-stack">
+            <div v-for="r in runes.rows" :key="r.id" class="dv-rune" :style="r.style">
+              <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
+              <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+            </div>
           </div>
         </div>
-      </section>
-      <section class="deck-modal-section dv-section dv-quads-section">
-        <h3>Battlefields <span class="deck-count">{{ sections.battlefields?.count ?? 0 }}</span></h3>
-        <div class="dv-quads">
-          <div v-for="(b, i) in battlefields.slice(0, 3)" :key="`${b.id}-${i}`" :class="['dv-quad', `dv-bf-${i + 1}`]">
-            <DeckTile v-if="b.card" :card="b.card" :id="b.id" :label="`${b.name}: details`" preview @open="emit('open', b.card)" />
-            <span v-else class="deck-modal-text">{{ b.name }}</span>
+        <DeckCurve v-if="hasCurve" class="dv-quad dv-curve" :deck="deck" :lookup="lookup" trim compact />
+        <aside v-if="hasCurve" class="dv-quad dv-stats" aria-label="Card types">
+          <div class="dv-average">
+            <span class="dv-stat-label">Average energy</span>
+            <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
           </div>
-          <div v-if="hasCurve" class="dv-quad dv-stats-quad">
-            <aside class="dv-stats" aria-label="Card types">
-              <div class="dv-average">
-                <span class="dv-stat-label">Average energy</span>
-                <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
-              </div>
-              <ul class="dv-types">
-                <li v-for="t in stats.types" :key="t.type">
-                  <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
-                  <span>{{ t.label }}</span>
-                  <b>{{ t.count }}</b>
-                </li>
-              </ul>
-            </aside>
-            <DeckCurve class="dv-curve" :deck="deck" :lookup="lookup" trim compact />
-          </div>
-        </div>
-        <!-- More than three (an overfilled deck): the rest underneath -->
-        <div v-if="battlefields.length > 3" class="deck-modal-cards dv-bf-extra">
-          <template v-for="(b, i) in battlefields.slice(3)" :key="`${b.id}-x${i}`">
-            <DeckTile v-if="b.card" :card="b.card" :id="b.id" :label="`${b.name}: details`" preview @open="emit('open', b.card)" />
-            <span v-else class="deck-modal-text">{{ b.name }}</span>
-          </template>
-        </div>
-      </section>
+          <ul class="dv-types">
+            <li v-for="t in stats.types" :key="t.type">
+              <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
+              <span>{{ t.label }}</span>
+              <b>{{ t.count }}</b>
+            </li>
+          </ul>
+        </aside>
+      </div>
     </div>
+    <!-- More than three battlefields (an overfilled deck): the rest on a row of their own -->
+    <section v-if="battlefields.length > 3" class="deck-modal-section">
+      <h3>More battlefields</h3>
+      <div class="deck-modal-cards dv-bf-extra">
+        <template v-for="(b, i) in battlefields.slice(3)" :key="`${b.id}-x${i}`">
+          <DeckTile v-if="b.card" :card="b.card" :id="b.id" :label="`${b.name}: details`" preview @open="emit('open', b.card)" />
+          <span v-else class="deck-modal-text">{{ b.name }}</span>
+        </template>
+      </div>
+    </section>
 
     <section v-for="s in rest" :key="s.id" :class="['deck-modal-section', s.id]">
       <h3>{{ s.label }} <span class="deck-count">{{ s.count }}</span></h3>
