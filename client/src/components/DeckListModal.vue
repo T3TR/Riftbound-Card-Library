@@ -3,7 +3,8 @@
 // Battlefields, Runes, Main deck, Sideboard) with our card images where the names
 // match, names as text where they don't, Copy list, and Add to decks (a copy in our
 // Library named after the legend and the record, e.g. "Riven, The Exile 9-0-2").
-// Click a card for its details (the Card Gallery's panel), stacked above the popup.
+// Hover a card for a larger image (the deck builder's preview); click it for its details
+// (the Card Gallery's panel), stacked above the popup.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { deckLayout, deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
 import { cardStore } from '../stores/cards.js';
@@ -104,7 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             <h3>{{ s.label }} <span class="deck-count">{{ total(s) }}</span></h3>
             <div class="deck-modal-cards">
               <template v-for="r in s.rows" :key="r.name">
-                <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" @open="selected = r.card" />
+                <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" preview @open="selected = r.card" />
                 <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
               </template>
             </div>
@@ -114,7 +115,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <h3>{{ s.label }} <span class="deck-count">{{ total(s) }}</span></h3>
           <div class="deck-modal-cards">
             <template v-for="r in s.rows" :key="r.name">
-              <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" @open="selected = r.card" />
+              <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" preview @open="selected = r.card" />
               <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
             </template>
           </div>
