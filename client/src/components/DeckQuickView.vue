@@ -1,18 +1,18 @@
 <script setup>
-// The Deck Builder's quick view: a saved deck in a popup, like a tournament decklist. Click the
-// name to rename it; the deck's tags sit beside it. Copy list copies the text list; Duplicate
-// saves a copy named with the next Roman numeral ("Ornn" -> "Ornn I" -> "Ornn II").
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+// The Deck Builder's quick view: a saved deck in a popup (DeckView). Click the name to rename it;
+// Edit opens the deck builder, Copy list copies the text list, Duplicate saves a copy named with
+// the next Roman numeral ("Ornn" -> "Ornn I" -> "Ornn II"), Delete asks first (the page does).
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { deckStore } from '../stores/library.js';
 import { deckText, withSections } from '../library/deck.js';
 import { duplicateName } from '../builder/deckView.js';
-import DeckSections from './DeckSections.vue';
+import DeckView from './DeckView.vue';
 
 const props = defineProps({
   deckId: { type: String, required: true },
 });
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'delete']); // delete: { id, name }
 
 const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 const lookup = computed(() => cardStore.lookup.value);
@@ -36,27 +36,11 @@ async function load() {
   }
 }
 
-// --- rename: click the name ---------------------------------------------------------------------
-const renaming = ref(false);
-const draft = ref('');
-const input = ref(null);
-async function startRename() {
-  draft.value = deck.value.name;
-  renaming.value = true;
-  await nextTick();
-  input.value?.select();
-}
-async function finishRename(keep) {
-  if (!renaming.value) return;
-  renaming.value = false;
-  const name = draft.value.trim();
-  if (!keep || !name || name === deck.value.name) return;
+async function rename(name) {
   const r = await deckStore.editById(props.deckId, (d) => ({ item: { ...d, name } }));
   if (r.error) say(r.error);
   else deck.value = { ...deck.value, name };
 }
-
-// --- Copy list and Duplicate ---------------------------------------------------------------------------
 async function copy() {
   try {
     await navigator.clipboard.writeText(deckText(deck.value, lookup.value));
@@ -83,9 +67,11 @@ async function duplicate() {
     duplicating.value = false;
   }
 }
+const edit = () => (window.location.hash = `#/builder/decks/${encodeURIComponent(props.deckId)}`);
 
+const view = ref(null);
 const selected = ref(null); // the card whose details are open
-const onKey = (e) => e.key === 'Escape' && !selected.value && !renaming.value && emit('close');
+const onKey = (e) => e.key === 'Escape' && !e.defaultPrevented && !selected.value && !view.value?.renaming && emit('close');
 const panel = ref(null);
 onMounted(() => {
   load();
@@ -101,36 +87,31 @@ onBeforeUnmount(() => {
 <template>
   <div class="detail-backdrop deck-modal-backdrop" @click.self="emit('close')">
     <div ref="panel" class="deck-modal" role="dialog" aria-modal="true" :aria-label="deck ? `${deck.name}: quick view` : 'Quick view'" tabindex="-1">
-      <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
-      <p v-if="error" class="error">{{ error }}</p>
-      <p v-else-if="!deck" class="status">Loading…</p>
-      <template v-else>
-        <header class="deck-modal-head">
-          <div class="deck-modal-title">
-            <input
-              v-if="renaming"
-              ref="input"
-              v-model="draft"
-              class="quick-name-input"
-              maxlength="100"
-              aria-label="Deck name"
-              @keydown.enter.prevent="finishRename(true)"
-              @keydown.esc.stop.prevent="finishRename(false)"
-              @blur="finishRename(true)"
-            />
-            <h2 v-else><button type="button" class="quick-name" title="Click to rename" @click="startRename">{{ deck.name }}</button></h2>
-            <span v-if="deck.tags.length" class="quick-tags">
-              <span v-for="t in deck.tags" :key="t" class="b-tag">{{ t }}</span>
-            </span>
-          </div>
-          <div class="deck-modal-actions">
-            <button type="button" class="deck-button" @click="copy">Copy list</button>
-            <button type="button" class="deck-button" :disabled="duplicating" title="Save a copy of this deck" @click="duplicate">{{ duplicating ? 'Duplicating…' : 'Duplicate' }}</button>
-            <span v-if="notice" class="deck-note" role="status">{{ notice }}</span>
-          </div>
-        </header>
-        <DeckSections :deck="deck" :lookup="lookup" @open="selected = $event" />
+      <template v-if="!deck">
+        <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
+        <p v-if="error" class="error">{{ error }}</p>
+        <p v-else class="status">Loading…</p>
       </template>
+      <DeckView
+        v-else
+        ref="view"
+        :deck="deck"
+        :lookup="lookup"
+        renamable
+        closable
+        editable
+        deletable
+        duplicate-title="Save a copy of this deck"
+        :duplicate-busy="duplicating"
+        :notice="notice"
+        @rename="rename"
+        @edit="edit"
+        @copy="copy"
+        @duplicate="duplicate"
+        @delete="emit('delete', { id: deckId, name: deck.name })"
+        @close="emit('close')"
+        @open="selected = $event"
+      />
     </div>
     <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
   </div>

@@ -71,6 +71,7 @@ async function confirmDelete() {
   const store = kind.value.id === 'decks' ? deckStore : groupStore;
   await store.remove(row.id);
   if (store.state.status === 'error') error.value = store.state.error;
+  else if (quickView.value === row.id) quickView.value = null;
   deleting.value = false;
   confirming.value = null;
 }
@@ -107,7 +108,6 @@ watch(kind, () => (confirming.value = null));
     <div v-else :class="['t-table', 'b-table', { 'with-tags': kind.id === 'decks' }]" role="table" :aria-label="kind.label">
       <div class="t-head" role="row">
         <span role="columnheader">Name</span>
-        <span role="columnheader">Domains</span>
         <span v-if="kind.id === 'decks'" role="columnheader">Tags</span>
         <span role="columnheader">Updated</span>
         <span role="columnheader">Created</span>
@@ -117,6 +117,9 @@ watch(kind, () => (confirming.value = null));
         <div class="t-main" role="row" tabindex="0" :title="`Open ${row.name}`" @click="openRow(row)" @keydown.enter.self.prevent="openRow(row)">
           <span role="cell" class="t-name">
             <span class="b-name-line">
+              <span v-if="row.domains.length" class="b-domains" :aria-label="row.domains.join(', ')">
+                <template v-for="d in row.domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
+              </span>
               <span class="t-title">{{ row.name }}</span>
               <button
                 v-if="kind.id === 'decks'"
@@ -134,13 +137,6 @@ watch(kind, () => (confirming.value = null));
               </button>
             </span>
             <small v-if="row.matched.length">Includes {{ row.matched.join(', ') }}</small>
-          </span>
-          <span role="cell" class="b-domains">
-            <template v-for="d in row.domains" :key="d">
-              <GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" />
-              <span v-else>{{ d }}</span>
-            </template>
-            <span v-if="!row.domains.length" class="muted">–</span>
           </span>
           <span v-if="kind.id === 'decks'" role="cell" class="b-tags">
             <span v-for="t in row.tags" :key="t" class="b-tag">{{ t }}</span>
@@ -164,7 +160,7 @@ watch(kind, () => (confirming.value = null));
       </div>
     </div>
 
-    <DeckQuickView v-if="quickView" :deck-id="quickView" @close="quickView = null" />
+    <DeckQuickView v-if="quickView" :deck-id="quickView" @close="quickView = null" @delete="confirming = $event" />
     <ConfirmModal
       v-if="confirming"
       :message="`Delete the ${kind.noun} “${confirming.name}”? This can't be undone.`"

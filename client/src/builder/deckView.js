@@ -1,25 +1,56 @@
-// The Deck Builder's read-only deck view (the quick view popup and, for now, the deck page)
-// and Duplicate's names (unit-tested in deckView.test.js).
-import { GROUPED, SECTIONS, groupIds, idsOf, listName } from '../library/deck.js';
+// The shared deck view (DeckView.vue: the Deck Builder's quick view and deck page, and the
+// tournament decklist popup): sections, domains, card-type counts and average energy, and
+// Duplicate's names (unit-tested in deckView.test.js).
+import { GROUPED, SECTIONS, allIds, groupIds, idsOf, listName } from '../library/deck.js';
+import { DOMAIN_ORDER } from '../filters/normalize.js';
 
-/** The sections in the top row (side by side); the others get a row each. */
-export const TOP_ROW = ['legend', 'champion', 'battlefields', 'runes'];
+const section = (deck, lookup, s) => {
+  const ids = idsOf(deck ?? {}, s.id);
+  if (!ids.length) return null;
+  const rows = groupIds(ids).map(({ id, qty }) => {
+    const card = lookup.get(id) ?? null;
+    return { id, qty, card, name: card ? listName(card) : `Unknown card (${id})` };
+  });
+  if (GROUPED.has(s.id)) rows.sort((a, b) => a.name.localeCompare(b.name));
+  return { id: s.id, label: s.label, count: ids.length, rows };
+};
 
 /**
- * A saved deck as display sections, empty ones left out:
- * { top: [section], rows: [section] }, section = { id, label, count, rows: [{ id, qty, name, card }] }.
+ * A saved deck as display sections by id (null when empty):
+ * { legend, champion, battlefields, runes, main, sideboard }, each { id, label, count, rows: [{ id, qty, name, card }] }.
  */
 export function deckSections(deck, lookup) {
-  const sections = SECTIONS.map((s) => {
-    const ids = idsOf(deck ?? {}, s.id);
-    const rows = groupIds(ids).map(({ id, qty }) => {
-      const card = lookup.get(id) ?? null;
-      return { id, qty, card, name: card ? listName(card) : `Unknown card (${id})` };
-    });
-    if (GROUPED.has(s.id)) rows.sort((a, b) => a.name.localeCompare(b.name));
-    return { id: s.id, label: s.label, count: ids.length, rows };
-  }).filter((s) => s.rows.length);
-  return { top: sections.filter((s) => TOP_ROW.includes(s.id)), rows: sections.filter((s) => !TOP_ROW.includes(s.id)) };
+  return Object.fromEntries(SECTIONS.map((s) => [s.id, section(deck, lookup, s)]));
+}
+
+const DOMAINS = DOMAIN_ORDER.filter((d) => d !== 'Colorless');
+
+/** The deck's domains: its legend's, else those of its cards; never Colorless. */
+export function deckDomains(deck, lookup) {
+  const legend = deck?.legend ? lookup.get(deck.legend) : null;
+  const cards = legend ? [legend] : allIds(deck ?? {}).map((id) => lookup.get(id)).filter(Boolean);
+  const found = new Set(cards.flatMap((c) => c._n?.domains ?? []));
+  return DOMAINS.filter((d) => found.has(d));
+}
+
+export const TYPE_ROWS = [
+  { type: 'Unit', label: 'Units' },
+  { type: 'Spell', label: 'Spells' },
+  { type: 'Gear', label: 'Gear' },
+];
+
+/**
+ * The main deck plus the champion (never the sideboard, legend, battlefields or runes):
+ * how many Units (the champion included), Spells and Gear, and the average energy cost of
+ * the cards that have one.
+ * @returns {{ types: [{ type, label, count }], average: number|null, counted: number }}
+ */
+export function deckStats(deck, lookup) {
+  const cards = [...idsOf(deck ?? {}, 'champion'), ...(deck?.main ?? [])].map((id) => lookup.get(id)).filter(Boolean);
+  const types = TYPE_ROWS.map((t) => ({ ...t, count: cards.filter((c) => c._n?.type === t.type).length }));
+  const costs = cards.map((c) => c._n?.energy).filter((e) => e !== null && e !== undefined && e !== '' && !Number.isNaN(Number(e))).map(Number);
+  const average = costs.length ? Math.round((costs.reduce((a, b) => a + b, 0) / costs.length) * 100) / 100 : null;
+  return { types, average, counted: cards.length };
 }
 
 // --- Roman numerals for Duplicate -------------------------------------------------------------

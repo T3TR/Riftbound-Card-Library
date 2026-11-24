@@ -4,13 +4,15 @@
 // colours. Hover a segment for its cost, domain and cards; a hidden table has the same
 // data for screen readers.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { DOMAIN_COLORS, energyCurve, powerCosts } from '../library/curve.js';
+import { DOMAIN_COLORS, energyCurve, powerCosts, trimBars } from '../library/curve.js';
 import { glyphStore } from '../stores/glyphs.js';
 import GlyphIcon from './GlyphIcon.vue';
 
 const props = defineProps({
   deck: { type: Object, required: true },
   lookup: { type: Map, required: true },
+  /** Only the costs from the deck's cheapest to its dearest card (gaps inside kept) */
+  trim: { type: Boolean, default: false },
 });
 
 const uid = `curve-${Math.random().toString(36).slice(2, 8)}`;
@@ -36,14 +38,15 @@ const TOP = 16; // room for the count labels
 const BOTTOM = 18; // room for the cost labels
 const GAP = 2; // surface gap between stacked segments
 const PLOT = computed(() => H.value - TOP - BOTTOM);
-const SLOT = computed(() => W.value / 13);
+const shown = computed(() => (props.trim ? trimBars(curve.value.bars) : curve.value.bars));
+const SLOT = computed(() => W.value / Math.max(1, shown.value.length));
 const BAR = computed(() => Math.min(28, Math.round(SLOT.value * 0.62)));
 
 const scale = computed(() => Math.max(4, curve.value.max)); // a few cards don't fill the height
 const unit = computed(() => PLOT.value / scale.value);
 
 const bars = computed(() =>
-  curve.value.bars.map((b, i) => {
+  shown.value.map((b, i) => {
     const x = i * SLOT.value + (SLOT.value - BAR.value) / 2;
     let y = TOP + PLOT.value;
     const segments = b.segments.map((s) => {
@@ -51,7 +54,7 @@ const bars = computed(() =>
       y -= h;
       return { ...s, x, y, h: Math.max(0, h - GAP), fill: fillFor(s) };
     });
-    return { ...b, x, top: TOP + PLOT.value - b.total * unit.value, segments };
+    return { ...b, i, x, top: TOP + PLOT.value - b.total * unit.value, segments };
   }),
 );
 
@@ -93,7 +96,7 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
       <line :x1="0" :x2="W" :y1="TOP + PLOT + 0.5" :y2="TOP + PLOT + 0.5" class="deck-curve-axis" />
       <g v-for="b in bars" :key="b.energy">
         <!-- hit area: the whole column -->
-        <rect :x="b.energy * SLOT" :y="0" :width="SLOT" :height="TOP + PLOT" fill="transparent">
+        <rect :x="b.i * SLOT" :y="0" :width="SLOT" :height="TOP + PLOT" fill="transparent">
           <title>{{ barTip(b) }}</title>
         </rect>
         <g :clip-path="`url(#${uid}-clip-${b.energy})`">

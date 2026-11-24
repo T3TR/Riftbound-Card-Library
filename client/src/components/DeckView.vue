@@ -1,0 +1,172 @@
+<script setup>
+// One deck, laid out the same wherever a full decklist is shown (the Deck Builder's quick view
+// and deck page, the tournament decklist popup; not the Meta Breakdown, which has no full lists):
+//
+//   [domains] Name [tags]                         TCGplayer $  Cardmarket €  [×]
+//   [Edit] [Copy list] [Duplicate | Add to decks] [Delete]
+//   Legend | Champion | Runes (small)    Energy curve       Average energy
+//   Battlefields (as wide as the row)    + power costs      Units / Spells / Gear
+//   Main deck
+//   Sideboard
+//
+// The name can be renamed by clicking it only where `renamable` is set (the Deck Builder).
+// The curve, the average and the type counts use the main deck and the champion, never the
+// sideboard. Hover a card for a larger image; click it for its details (`open`).
+import { computed, nextTick, ref } from 'vue';
+import { cardStore } from '../stores/cards.js';
+import { glyphStore } from '../stores/glyphs.js';
+import { deckTotals } from '../library/deck.js';
+import { formatEur, formatUsd } from '../prices.js';
+import { deckDomains, deckSections, deckStats } from '../builder/deckView.js';
+import DeckCurve from './DeckCurve.vue';
+import DeckTile from './DeckTile.vue';
+import GlyphIcon from './GlyphIcon.vue';
+
+const props = defineProps({
+  deck: { type: Object, required: true }, // { name, tags, legend, champion, battlefields, runes, main, sideboard }
+  lookup: { type: Map, required: true },
+  name: { type: String, default: '' }, // the title (defaults to deck.name)
+  subtitle: { type: String, default: '' },
+  renamable: { type: Boolean, default: false },
+  closable: { type: Boolean, default: false },
+  editable: { type: Boolean, default: false }, // show Edit
+  deletable: { type: Boolean, default: false }, // show Delete
+  duplicateLabel: { type: String, default: 'Duplicate' }, // "Add to decks" for tournament decks
+  duplicateTitle: { type: String, default: '' },
+  duplicateBusy: { type: Boolean, default: false },
+  duplicateDisabled: { type: Boolean, default: false },
+  showActions: { type: Boolean, default: true },
+  missing: { type: Array, default: () => [] }, // card names we couldn't match (tournament decks)
+  notice: { type: String, default: '' },
+});
+const emit = defineEmits(['rename', 'edit', 'copy', 'duplicate', 'delete', 'close', 'open']);
+
+const title = computed(() => props.name || props.deck.name || 'Deck');
+const tags = computed(() => props.deck.tags ?? []);
+const sections = computed(() => deckSections(props.deck, props.lookup));
+const domains = computed(() => deckDomains(props.deck, props.lookup));
+const stats = computed(() => deckStats(props.deck, props.lookup));
+const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
+const totals = computed(() => deckTotals(props.deck, props.lookup));
+const hasCurve = computed(() => stats.value.counted > 0);
+const top = computed(() => ['legend', 'champion', 'runes'].map((id) => sections.value[id]).filter(Boolean));
+const rest = computed(() => ['main', 'sideboard'].map((id) => sections.value[id]).filter(Boolean));
+
+// --- rename: click the name (only where renamable) -----------------------------------------------
+const renaming = ref(false);
+const draft = ref('');
+const input = ref(null);
+async function startRename() {
+  if (!props.renamable) return;
+  draft.value = title.value;
+  renaming.value = true;
+  await nextTick();
+  input.value?.select();
+}
+function finishRename(keep) {
+  if (!renaming.value) return;
+  renaming.value = false;
+  const next = draft.value.trim();
+  if (keep && next && next !== title.value) emit('rename', next);
+}
+defineExpose({ renaming });
+</script>
+
+<template>
+  <div class="deck-view">
+    <header class="dv-head">
+      <div class="dv-title">
+        <span v-if="domains.length" class="dv-domains" :aria-label="domains.join(', ')">
+          <template v-for="d in domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
+        </span>
+        <input
+          v-if="renaming"
+          ref="input"
+          v-model="draft"
+          class="quick-name-input"
+          maxlength="100"
+          aria-label="Deck name"
+          @keydown.enter.prevent="finishRename(true)"
+          @keydown.esc.stop.prevent="finishRename(false)"
+          @blur="finishRename(true)"
+        />
+        <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" @click="startRename">{{ title }}</button></h2>
+        <h2 v-else>{{ title }}</h2>
+        <span v-if="tags.length" class="quick-tags">
+          <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
+        </span>
+      </div>
+      <div v-if="pricesOn" class="dv-prices" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
+        <span class="dv-price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ formatUsd(totals.usd) ?? '–' }}</span>
+        <span class="dv-price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ formatEur(totals.eur) ?? '–' }}</span>
+      </div>
+      <button v-if="closable" type="button" class="detail-close dv-close" aria-label="Close" @click="emit('close')">×</button>
+    </header>
+    <p v-if="subtitle" class="deck-note dv-subtitle">{{ subtitle }}</p>
+
+    <div v-if="showActions" class="deck-modal-actions dv-actions">
+      <button v-if="editable" type="button" class="deck-button" title="Open in the deck builder" @click="emit('edit')">Edit</button>
+      <button type="button" class="deck-button" @click="emit('copy')">Copy list</button>
+      <button type="button" class="deck-button" :disabled="duplicateDisabled || duplicateBusy" :title="duplicateTitle" @click="emit('duplicate')">
+        {{ duplicateBusy ? `${duplicateLabel}…` : duplicateLabel }}
+      </button>
+      <button v-if="deletable" type="button" class="deck-button danger" @click="emit('delete')">Delete</button>
+      <slot name="actions" />
+      <span v-if="notice" class="deck-note" role="status">{{ notice }}</span>
+    </div>
+
+    <p v-if="!top.length && !sections.battlefields && !rest.length" class="status">This deck has no cards yet.</p>
+    <div v-else class="dv-top">
+      <div class="dv-core">
+        <div class="dv-core-row">
+          <section v-for="s in top" :key="s.id" :class="['deck-modal-section', 'dv-section', s.id]">
+            <h3>{{ s.label }} <span class="deck-count">{{ s.count }}</span></h3>
+            <div class="deck-modal-cards">
+              <template v-for="r in s.rows" :key="r.id">
+                <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
+                <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+              </template>
+            </div>
+          </section>
+        </div>
+        <section v-if="sections.battlefields" class="deck-modal-section dv-section battlefields">
+          <h3>{{ sections.battlefields.label }} <span class="deck-count">{{ sections.battlefields.count }}</span></h3>
+          <div class="deck-modal-cards">
+            <template v-for="r in sections.battlefields.rows" :key="r.id">
+              <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
+              <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+            </template>
+          </div>
+        </section>
+      </div>
+      <DeckCurve v-if="hasCurve" class="dv-curve" :deck="deck" :lookup="lookup" trim />
+      <aside v-if="hasCurve" class="dv-stats" aria-label="Card types">
+        <div class="dv-average">
+          <span class="dv-stat-label">Average energy</span>
+          <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
+        </div>
+        <ul class="dv-types">
+          <li v-for="t in stats.types" :key="t.type">
+            <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
+            <span>{{ t.label }}</span>
+            <b>{{ t.count }}</b>
+          </li>
+        </ul>
+      </aside>
+    </div>
+
+    <section v-for="s in rest" :key="s.id" :class="['deck-modal-section', s.id]">
+      <h3>{{ s.label }} <span class="deck-count">{{ s.count }}</span></h3>
+      <div class="deck-modal-cards">
+        <template v-for="r in s.rows" :key="r.id">
+          <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
+          <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+        </template>
+      </div>
+    </section>
+    <section v-if="missing.length" class="deck-modal-section">
+      <h3>Not in our card data</h3>
+      <p class="deck-note">{{ missing.join(', ') }}</p>
+    </section>
+  </div>
+</template>

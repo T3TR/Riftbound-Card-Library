@@ -1,16 +1,16 @@
 <script setup>
-// A tournament decklist in a popup: the deck's sections (Legend, Champion,
-// Battlefields, Runes, Main deck, Sideboard) with our card images where the names
-// match, names as text where they don't, Copy list, and Add to decks (a copy in our
+// A tournament decklist in a popup, in the shared deck view (DeckView: the legend's domains and
+// name, the tournament, place and player under it, prices, the cards, the energy curve and the
+// card types). Names that match none of our cards are listed apart. Copy list, and Add to decks (a copy in our
 // Library named after the legend and the record, e.g. "Riven, The Exile 9-0-2").
 // Hover a card for a larger image (the deck builder's preview); click it for its details
 // (the Card Gallery's panel), stacked above the popup.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
-import { deckLayout, deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
+import { deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
 import { cardStore } from '../stores/cards.js';
 import { deckStore } from '../stores/library.js';
 import { itemHref } from '../nav/tree.js';
-import DeckTile from './DeckTile.vue';
+import DeckView from './DeckView.vue';
 import LegendLabel from './LegendLabel.vue';
 
 const props = defineProps({
@@ -23,7 +23,10 @@ const emit = defineEmits(['close', 'added']); // added: { text, href }
 
 const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 const deck = computed(() => parseDeck(props.entry, props.cardIndex));
-const layout = computed(() => deckLayout(deck.value));
+// As one of our decks (matched cards), for the shared deck view; unmatched names listed apart
+const leaderCard = computed(() => leaderInfo(props.entry.leader, props.legendIndex)[0]?.card ?? null);
+const library = computed(() => (deck.value?.sections ? toLibraryDeck(deck.value, leaderCard.value) : { deck: {}, missing: [] }));
+const subtitle = computed(() => [props.tournament, ordinal(props.entry.standing), props.entry.name].filter(Boolean).join(' · '));
 const selected = ref(null); // the card whose details are open
 const host = (url) => {
   try {
@@ -32,7 +35,6 @@ const host = (url) => {
     return 'the deck site';
   }
 };
-const total = (s) => s.rows.reduce((n, r) => n + r.qty, 0);
 const copied = ref('');
 async function copy() {
   try {
@@ -50,8 +52,7 @@ async function addToDecks() {
   try {
     await deckStore.refreshList();
     const name = uniqueName(tournamentDeckName(props.entry), deckStore.state.list.map((d) => d.name));
-    const leaderCard = leaderInfo(props.entry.leader, props.legendIndex)[0]?.card ?? null;
-    const { deck: slots, missing } = toLibraryDeck(deck.value, leaderCard);
+    const { deck: slots, missing } = library.value;
     const created = await deckStore.create(name, slots);
     if (!created) throw new Error(deckStore.state.error ?? 'the deck could not be saved');
     emit('added', {
@@ -76,54 +77,37 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 <template>
   <div class="detail-backdrop deck-modal-backdrop" @click.self="emit('close')">
     <div ref="panel" class="deck-modal" role="dialog" aria-modal="true" :aria-label="`${entry.name}'s deck`" tabindex="-1">
-      <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
-      <header class="deck-modal-head">
-        <!-- The legend (its domains and name) is the title; the tournament, place and player sit beside it -->
-        <div class="deck-modal-title">
-          <h2><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
-          <p class="deck-note">{{ tournament }} · {{ ordinal(entry.standing) }} · {{ entry.name }}</p>
-        </div>
-        <div v-if="deck" class="deck-modal-actions">
-          <button v-if="deck.sections" type="button" class="deck-button" @click="copy">{{ copied || 'Copy list' }}</button>
-          <button
-            type="button"
-            class="deck-button"
-            :disabled="!deck.sections || adding"
-            :title="deck.sections ? 'Save a copy in your decks' : 'Only a link was published, so there are no cards to copy'"
-            @click="addToDecks"
-          >
-            {{ adding ? 'Adding…' : 'Add to decks' }}
-          </button>
-          <a v-if="deck.source" :href="deck.source" target="_blank" rel="noopener noreferrer">View on {{ host(deck.source) }}</a>
-        </div>
-      </header>
-
-      <p v-if="!deck" class="status">No decklist published.</p>
-      <p v-else-if="deck.url" class="status">
-        The decklist is a link: <a :href="deck.url" target="_blank" rel="noopener noreferrer">{{ deck.url }}</a>
-      </p>
-      <template v-else>
-        <div class="deck-modal-top">
-          <section v-for="s in layout.top" :key="s.id" :class="['deck-modal-section', s.id]">
-            <h3>{{ s.label }} <span class="deck-count">{{ total(s) }}</span></h3>
-            <div class="deck-modal-cards">
-              <template v-for="r in s.rows" :key="r.name">
-                <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" preview @open="selected = r.card" />
-                <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
-              </template>
-            </div>
-          </section>
-        </div>
-        <section v-for="s in layout.rows" :key="s.label" :class="['deck-modal-section', s.id]">
-          <h3>{{ s.label }} <span class="deck-count">{{ total(s) }}</span></h3>
-          <div class="deck-modal-cards">
-            <template v-for="r in s.rows" :key="r.name">
-              <DeckTile v-if="r.card" :card="r.card" :id="r.card.id" :qty="r.qty" :label="`${r.qty} ${r.card.name}: details`" preview @open="selected = r.card" />
-              <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
-            </template>
-          </div>
-        </section>
+      <template v-if="!deck || deck.url">
+        <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
+        <h2 class="dv-fallback-title"><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
+        <p class="deck-note">{{ subtitle }}</p>
+        <p v-if="!deck" class="status">No decklist published.</p>
+        <p v-else class="status">
+          The decklist is a link: <a :href="deck.url" target="_blank" rel="noopener noreferrer">{{ deck.url }}</a>
+        </p>
       </template>
+      <!-- The shared deck view: no rename, Edit or Delete here; Duplicate is Add to decks -->
+      <DeckView
+        v-else
+        :deck="library.deck"
+        :lookup="cardStore.lookup.value"
+        :name="entry.leader || 'Tournament deck'"
+        :subtitle="subtitle"
+        :missing="library.missing"
+        closable
+        duplicate-label="Add to decks"
+        duplicate-title="Save a copy in your decks"
+        :duplicate-busy="adding"
+        :notice="copied"
+        @copy="copy"
+        @duplicate="addToDecks"
+        @close="emit('close')"
+        @open="selected = $event"
+      >
+        <template #actions>
+          <a v-if="deck.source" :href="deck.source" target="_blank" rel="noopener noreferrer">View on {{ host(deck.source) }}</a>
+        </template>
+      </DeckView>
     </div>
     <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
   </div>
