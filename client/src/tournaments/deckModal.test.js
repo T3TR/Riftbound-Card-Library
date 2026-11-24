@@ -20,3 +20,11 @@ describe('decklist popup cards', () => {
     expect(tile).toMatch(/@mouseleave="preview && hoverPreview\.leave\(\)"/);
   });
 });
+
+describe('decklist popup header', () => {
+  it('the legend is the title, with the tournament, place and player beside it', () => {
+    expect(modal).toMatch(/<div class="deck-modal-title">\s*<h2><LegendLabel [^>]*\/><\/h2>\s*<p class="deck-note">\{\{ tournament \}\} · \{\{ ordinal\(entry\.standing\) \}\} · \{\{ entry\.name \}\}<\/p>\s*<\/div>/);
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.deck-modal-title \{\s*display: flex;/);
+  });
+});

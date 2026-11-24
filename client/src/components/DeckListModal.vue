@@ -78,8 +78,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <div ref="panel" class="deck-modal" role="dialog" aria-modal="true" :aria-label="`${entry.name}'s deck`" tabindex="-1">
       <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
       <header class="deck-modal-head">
-        <p class="deck-note">{{ tournament }} · {{ ordinal(entry.standing) }} · {{ entry.name }}</p>
-        <h2><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
+        <!-- The legend (its domains and name) is the title; the tournament, place and player sit beside it -->
+        <div class="deck-modal-title">
+          <h2><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
+          <p class="deck-note">{{ tournament }} · {{ ordinal(entry.standing) }} · {{ entry.name }}</p>
+        </div>
         <div v-if="deck" class="deck-modal-actions">
           <button v-if="deck.sections" type="button" class="deck-button" @click="copy">{{ copied || 'Copy list' }}</button>
           <button
