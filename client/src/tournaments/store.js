@@ -1,6 +1,7 @@
 // Tournament data, shared by the Tournaments page and the Meta Breakdown (both stay alive
 // between page switches), fetched per time range so a page never downloads more than it shows.
-// The app prefetches the default range when the browser is idle after the first paint.
+// The app prefetches the default range's list when the browser is idle after the first paint,
+// and the Meta Breakdown's data for every range a little later (breakdownCache.js).
 //
 //   list   GET /api/tournaments?range&nodecks&q&offset: { enabled, fetchedAt, refreshing,
 //          total, offset, limit, tournaments } (each with its top 8; a page of rows, newest first)
@@ -57,11 +58,9 @@ const loadMeta = (range = DEFAULT_RANGE) => load(`/api/tournaments/meta?range=${
 /** Every player with a known legend in a range, with the decklist when published (the Meta Breakdown). */
 const loadDecks = (range = DEFAULT_RANGE) => load(`/api/tournaments/decklists?range=${rangeOf(range)}`).then((body) => body.decks ?? []);
 
-/** Load the default range in the background (ignoring errors: the pages report them when opened). */
+/** Load the default range's list in the background (ignoring errors: the page reports them when opened). */
 function prefetch() {
   loadList().catch(() => {});
-  loadMeta().catch(() => {});
-  loadDecks().catch(() => {});
 }
 
 export const tournamentStore = { loadList, loadMeta, loadDecks, prefetch };

@@ -8,8 +8,9 @@
 import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch } from 'vue';
 import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
-import { DEFAULT_RANGE, RANGES, cardIndex, legendIndex, rangeOf } from '../tournaments/tournaments.js';
-import { ALL_TABLE, DOMAINS, TOP8_TABLE, deckEntries, domainCardTip, domainCounts, shareOfDecks, legendCosts, legendTable, topCards, topEntries } from '../tournaments/breakdown.js';
+import { DEFAULT_RANGE, RANGES, rangeOf } from '../tournaments/tournaments.js';
+import { ALL_TABLE, DOMAINS, TOP8_TABLE, domainCardTip, shareOfDecks } from '../tournaments/breakdown.js';
+import { analysisFor, indexesOf } from '../tournaments/breakdownCache.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import { glyphStore } from '../stores/glyphs.js';
 import DomainChart from '../components/DomainChart.vue';
@@ -21,8 +22,8 @@ import PageBar from '../components/PageBar.vue';
 
 const CardDetail = defineAsyncComponent(() => import('../components/CardDetail.vue'));
 
-// The data comes from the shared tournament store, for the selected range (the default one is
-// prefetched at app start; each range is fetched once): the tournaments' top-cut legends and
+// The data comes from the shared tournament store, for the selected range (every range is
+// preloaded in the background after start-up; each is fetched once): the tournaments' top-cut legends and
 // the published decklists
 const error = ref(null);
 const data = shallowRef(null); // { range, list, decks }
@@ -52,35 +53,11 @@ onActivated(() => writeRange(range.value));
 onDeactivated(() => writeQuery('range', null));
 onBeforeUnmount(() => writeQuery('range', null));
 
-const legends = computed(() => legendIndex(cardStore.cards.value));
-const cardsByName = computed(() => cardIndex(cardStore.cards.value));
-// Everything a period shows, worked out once per period and kept until the data changes, so
-// switching between 1 month, 6 months and all time again is instant
-let memo = { inputs: [], periods: new Map() };
-function analyse(r) {
-  const { tournaments, decks } = state.value;
-  // The top 8 (the first table and the chart) and every published decklist (the rest of the page)
-  const entries = topEntries(tournaments, r, legends.value);
-  const deckList = deckEntries(tournaments, decks, r, legends.value);
-  return {
-    entries,
-    deckList,
-    tournamentCount: new Set([...entries, ...deckList].map((e) => e.tid)).size,
-    domains: domainCounts(entries),
-    topTable: legendTable(entries),
-    allTable: legendTable(deckList),
-    costs: legendCosts(deckList, decks, cardsByName.value),
-    cards: topCards(deckList, decks, cardsByName.value),
-    top8Decks: deckList.filter((e) => e.top8 && e.hasDeck).length,
-    players: deckList.length,
-  };
-}
-const analysis = computed(() => {
-  const inputs = [state.value.tournaments, state.value.decks, legends.value, cardsByName.value];
-  if (inputs.some((x, i) => x !== memo.inputs[i])) memo = { inputs, periods: new Map() };
-  if (!memo.periods.has(range.value)) memo.periods.set(range.value, analyse(range.value));
-  return memo.periods.get(range.value);
-});
+// Indexes and each period's numbers are kept in breakdownCache.js (the app works them out in
+// the background after start-up), so opening the page or switching periods is instant
+const legends = computed(() => indexesOf(cardStore.cards.value).legends);
+const cardsByName = computed(() => indexesOf(cardStore.cards.value).byName);
+const analysis = computed(() => analysisFor({ range: range.value, tournaments: state.value.tournaments, decks: state.value.decks, cards: cardStore.cards.value }));
 const entries = computed(() => analysis.value.entries);
 const deckList = computed(() => analysis.value.deckList);
 const tournamentCount = computed(() => analysis.value.tournamentCount);
