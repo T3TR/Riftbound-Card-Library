@@ -249,9 +249,9 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </span>
             <span role="cell" class="t-winner">
               <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->
-              <span v-if="t.top[0] && !(t.top[0].leader && t.top[0].hasDeck)" class="t-legend plain"><LegendLabel :leader="t.top[0].leader" :index="legends" /></span>
+              <span v-if="t.top[0] && !(t.top[0].leader && t.top[0].hasDeck)" class="t-legend plain"><LegendLabel preview :leader="t.top[0].leader" :index="legends" /></span>
               <button v-else-if="t.top[0]" type="button" class="t-legend" :title="`${t.top[0].name}'s deck`" @click.stop="openDeck(t, t.top[0].standing)">
-                <LegendLabel :leader="t.top[0].leader" :index="legends" />
+                <LegendLabel preview :leader="t.top[0].leader" :index="legends" />
               </button>
             </span>
             <span role="cell" class="num t-players">{{ t.players }}</span>
@@ -268,9 +268,9 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
                 <span class="t-place">{{ ordinal(s.standing) }}</span>
                 <span class="t-player">{{ s.name }}</span>
                 <button v-if="s.leader && s.hasDeck" type="button" class="t-legend" :title="`${s.name}'s deck`" @click="openDeck(t, s.standing)">
-                  <LegendLabel :leader="s.leader" :index="legends" />
+                  <LegendLabel preview :leader="s.leader" :index="legends" />
                 </button>
-                <span v-else class="t-legend plain" :title="s.hasDeck ? 'No legend given' : 'No decklist published'"><LegendLabel :leader="s.leader" :index="legends" /></span>
+                <span v-else class="t-legend plain" :title="s.hasDeck ? 'No legend given' : 'No decklist published'"><LegendLabel preview :leader="s.leader" :index="legends" /></span>
                 <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
               </li>
             </ol>

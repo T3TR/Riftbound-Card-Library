@@ -18,6 +18,7 @@ import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
 import { router } from '../tabs/router.js';
 import { itemHref } from '../nav/tree.js';
+import { hoverPreview } from '../library/hoverPreview.js';
 import { LIST_DOMAINS, LIST_KINDS, countLabel, filterRows, fullDate, kindOf, listRows, shortDate } from '../builder/lists.js';
 
 const kind = computed(() => kindOf(router.activeSub.value));
@@ -56,7 +57,11 @@ function clearFilters() {
 
 // --- rows ------------------------------------------------------------------------------------
 // Decks open on the new deck page; synergies and combos in Card Groups for now
-const openRow = (row) => (window.location.hash = kind.value.id === 'decks' ? `#/builder/decks/${encodeURIComponent(row.id)}` : itemHref(kind.value.id, row.id));
+const openRow = (row) => (hoverPreview.leave(), window.location.hash = kind.value.id === 'decks' ? `#/builder/decks/${encodeURIComponent(row.id)}` : itemHref(kind.value.id, row.id));
+
+// Hovering a deck's name shows its legend (as the Meta Breakdown's legend names do)
+const at = (e) => ({ x: e.clientX, y: e.clientY });
+const previewLegend = (row, e) => row.legend && hoverPreview.enter(row.legend, at(e), e.currentTarget);
 
 const quickView = ref(null); // the deck id in the quick view
 watch(openDeckId, () => (quickView.value = null));
@@ -120,7 +125,7 @@ watch(kind, () => (confirming.value = null));
               <span v-if="row.domains.length" class="b-domains" :aria-label="row.domains.join(', ')">
                 <template v-for="d in row.domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
               </span>
-              <span class="t-title">{{ row.name }}</span>
+              <span class="t-title" @mouseenter="previewLegend(row, $event)" @mousemove="hoverPreview.move(at($event))" @mouseleave="hoverPreview.leave()">{{ row.name }}</span>
               <button
                 v-if="kind.id === 'decks'"
                 type="button"

@@ -4,8 +4,8 @@
 //
 //   [domains] Name [tags]                         TCGplayer $  Cardmarket €  [×]
 //   [Edit] [Copy list] [Duplicate | Add to decks] [Delete]
-//   Legend | Champion | Runes (small)    Energy curve       Average energy
-//   Battlefields (as wide as the row)    + power costs      Units / Spells / Gear
+//   Legend | Champion | Runes (a pile)   Average energy        Energy curve
+//   Battlefields (as wide as the row)    Units / Spells / Gear + power costs
 //   Main deck
 //   Sideboard
 //
@@ -13,6 +13,7 @@
 // The curve, the average and the type counts use the main deck and the champion, never the
 // sideboard. Hover a card for a larger image; click it for its details (`open`).
 import { computed, nextTick, ref } from 'vue';
+import { hoverPreview } from '../library/hoverPreview.js';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { deckTotals } from '../library/deck.js';
@@ -42,6 +43,15 @@ const props = defineProps({
 const emit = defineEmits(['rename', 'edit', 'copy', 'duplicate', 'delete', 'close', 'open']);
 
 const title = computed(() => props.name || props.deck.name || 'Deck');
+// Hovering the name shows the legend's card (as the Meta Breakdown's legend names do)
+const legendCard = computed(() => (props.deck.legend ? props.lookup.get(props.deck.legend) ?? null : null));
+const at = (e) => ({ x: e.clientX, y: e.clientY });
+const previewOn = {
+  mouseenter: (e) => legendCard.value && hoverPreview.enter(legendCard.value, at(e), e.currentTarget),
+  mousemove: (e) => hoverPreview.move(at(e)),
+  mouseleave: () => hoverPreview.leave(),
+  mousedown: () => hoverPreview.leave(),
+};
 const tags = computed(() => props.deck.tags ?? []);
 const sections = computed(() => deckSections(props.deck, props.lookup));
 const domains = computed(() => deckDomains(props.deck, props.lookup));
@@ -49,7 +59,16 @@ const stats = computed(() => deckStats(props.deck, props.lookup));
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const totals = computed(() => deckTotals(props.deck, props.lookup));
 const hasCurve = computed(() => stats.value.counted > 0);
-const top = computed(() => ['legend', 'champion', 'runes'].map((id) => sections.value[id]).filter(Boolean));
+const top = computed(() => ['legend', 'champion'].map((id) => sections.value[id]).filter(Boolean));
+// Runes: a pile the size of the legend's card, the most copies at the top left and the fewest at
+// the bottom right (any others in between, along the diagonal)
+const runes = computed(() => {
+  const s = sections.value.runes;
+  if (!s) return null;
+  const rows = [...s.rows].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
+  const step = rows.length > 1 ? 1 / (rows.length - 1) : 0;
+  return { ...s, rows: rows.map((r, i) => ({ ...r, style: { '--at': i * step, zIndex: i + 1 } })) };
+});
 const rest = computed(() => ['main', 'sideboard'].map((id) => sections.value[id]).filter(Boolean));
 
 // --- rename: click the name (only where renamable) -----------------------------------------------
@@ -73,7 +92,7 @@ defineExpose({ renaming });
 </script>
 
 <template>
-  <div class="deck-view">
+  <div class="dv-root">
     <header class="dv-head">
       <div class="dv-title">
         <span v-if="domains.length" class="dv-domains" :aria-label="domains.join(', ')">
@@ -90,8 +109,8 @@ defineExpose({ renaming });
           @keydown.esc.stop.prevent="finishRename(false)"
           @blur="finishRename(true)"
         />
-        <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" @click="startRename">{{ title }}</button></h2>
-        <h2 v-else>{{ title }}</h2>
+        <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" v-on="previewOn" @click="startRename">{{ title }}</button></h2>
+        <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
         <span v-if="tags.length" class="quick-tags">
           <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
         </span>
@@ -128,6 +147,15 @@ defineExpose({ renaming });
               </template>
             </div>
           </section>
+          <section v-if="runes" class="deck-modal-section dv-section runes">
+            <h3>{{ runes.label }} <span class="deck-count">{{ runes.count }}</span></h3>
+            <div class="dv-rune-stack">
+              <div v-for="r in runes.rows" :key="r.id" class="dv-rune" :style="r.style">
+                <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
+                <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+              </div>
+            </div>
+          </section>
         </div>
         <section v-if="sections.battlefields" class="deck-modal-section dv-section battlefields">
           <h3>{{ sections.battlefields.label }} <span class="deck-count">{{ sections.battlefields.count }}</span></h3>
@@ -139,7 +167,6 @@ defineExpose({ renaming });
           </div>
         </section>
       </div>
-      <DeckCurve v-if="hasCurve" class="dv-curve" :deck="deck" :lookup="lookup" trim />
       <aside v-if="hasCurve" class="dv-stats" aria-label="Card types">
         <div class="dv-average">
           <span class="dv-stat-label">Average energy</span>
@@ -153,6 +180,7 @@ defineExpose({ renaming });
           </li>
         </ul>
       </aside>
+      <DeckCurve v-if="hasCurve" class="dv-curve" :deck="deck" :lookup="lookup" trim />
     </div>
 
     <section v-for="s in rest" :key="s.id" :class="['deck-modal-section', s.id]">

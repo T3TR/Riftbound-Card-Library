@@ -4255,8 +4255,23 @@ a.price-label:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
 }
-.deck-view .dv-close {
+/* No dead space above the header; the copy count centred along the card's top */
+.deck-modal:has(> .dv-root) {
+  padding-top: 12px;
+}
+.dv-root .variant-labels {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dv-name {
+  cursor: default;
+}
+.dv-root .dv-close {
   position: static;
   flex: none;
 }
@@ -4268,7 +4283,7 @@ a.price-label:focus-visible {
 }
 .dv-top {
   display: grid;
-  grid-template-columns: max-content minmax(260px, 1fr) max-content;
+  grid-template-columns: max-content max-content minmax(260px, 1fr);
   align-items: start;
   gap: 18px;
   margin-bottom: 14px;
@@ -4291,10 +4306,23 @@ a.price-label:focus-visible {
 .dv-core-row .champion .deck-modal-cards {
   grid-template-columns: 120px;
 }
-/* Runes: small tiles beside the champion */
-.dv-core-row .runes .deck-modal-cards {
-  grid-template-columns: repeat(2, 58px);
-  gap: 6px;
+/* Runes: a pile as big as the legend's card; rune cards the main deck's size, the most copies
+   at the top left, the fewest at the bottom right */
+.dv-rune-stack {
+  --pile-w: 120px;
+  --rune-w: 96px;
+  position: relative;
+  width: var(--pile-w);
+  aspect-ratio: 744 / 1039;
+}
+.dv-rune {
+  position: absolute;
+  top: calc((100% - var(--rune-w) * 1039 / 744) * var(--at));
+  left: calc((var(--pile-w) - var(--rune-w)) * var(--at));
+  width: var(--rune-w);
+}
+.dv-rune .deck-tile-card {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
 }
 /* Battlefields span the Legend | Champion | Runes row */
 .dv-core .battlefields .deck-modal-cards {
