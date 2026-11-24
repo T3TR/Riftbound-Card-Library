@@ -58,6 +58,9 @@ describe('tournament store', () => {
     expect(src('views/TournamentsView.vue')).toMatch(/tournamentStore\.loadList\(p, \{ force \}\)/);
     expect(src('views/TournamentsView.vue')).toMatch(/range: range\.value, withoutDecks: withoutDecks\.value/);
     expect(src('App.vue')).toMatch(/whenIdle\(\(\) => \{\s*tournamentStore\.prefetch\(\);/);
+    // The Meta Breakdown: every range in the background once the cards are in, into the cache the page reads
+    expect(src('App.vue')).toMatch(/whenIdle\(\(\) => preloadBreakdown\(\{ loadMeta: tournamentStore\.loadMeta, loadDecks: tournamentStore\.loadDecks, cards: \(\) => cards\.value \}\)\)/);
+    expect(src('views/BreakdownView.vue')).toMatch(/analysisFor\(\{ range: range\.value, tournaments: state\.value\.tournaments, decks: state\.value\.decks, cards: cardStore\.cards\.value \}\)/);
   });
 });
 

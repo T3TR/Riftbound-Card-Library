@@ -1,8 +1,9 @@
 <script setup>
 import HoverPreview from './components/HoverPreview.vue';
-import { onBeforeUnmount, onMounted } from 'vue';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { cardStore } from './stores/cards.js';
 import { tournamentStore } from './tournaments/store.js';
+import { preloadBreakdown } from './tournaments/breakdownCache.js';
 import { glyphStore } from './stores/glyphs.js';
 import { router } from './tabs/router.js';
 import SideNav from './components/SideNav.vue';
@@ -29,6 +30,18 @@ onMounted(() => {
     import('./views/TournamentsView.vue');
     import('./views/BreakdownView.vue');
   });
+  // Once the cards are in (the Card Gallery is showing), the Meta Breakdown's data and numbers
+  // for 1 month, 6 months and all time, one at a time with pauses, so opening it is instant
+  let started = false;
+  watch(
+    () => cards.value.length,
+    (n) => {
+      if (!n || started) return;
+      started = true;
+      whenIdle(() => preloadBreakdown({ loadMeta: tournamentStore.loadMeta, loadDecks: tournamentStore.loadDecks, cards: () => cards.value }));
+    },
+    { immediate: true },
+  );
   glyphStore.loadGlyphs();
   updateTimer = setInterval(cardStore.checkForUpdates, UPDATE_CHECK_MS);
   document.addEventListener('visibilitychange', onVisible);
