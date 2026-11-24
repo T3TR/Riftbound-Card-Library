@@ -13,6 +13,8 @@ const props = defineProps({
   lookup: { type: Map, required: true },
   /** Only the costs from the deck's cheapest to its dearest card (gaps inside kept) */
   trim: { type: Boolean, default: false },
+  /** Small box (the deck view's quadrant): power costs as counts and icons only */
+  compact: { type: Boolean, default: false },
 });
 
 const uid = `curve-${Math.random().toString(36).slice(2, 8)}`;
@@ -113,14 +115,14 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
 
     <!-- Power costs: the power symbols the main deck + champion need, per domain -->
     <div v-if="curve.domains.length" class="deck-power">
-      <span class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">Power costs:</span>
+      <span v-if="!compact" class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">Power costs:</span>
       <ul v-if="power.length" class="deck-power-list">
         <li v-for="(p, i) in power" :key="p.key">
-          <span v-if="i" class="deck-power-sep" aria-hidden="true">·</span>
+          <span v-if="i && !compact" class="deck-power-sep" aria-hidden="true">·</span>
           <b>{{ p.count }}</b>
           <template v-if="p.domains.length">
             <GlyphIcon v-for="d in p.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />
-            {{ p.domains.join(' / ') }}
+            <template v-if="!compact">{{ p.domains.join(' / ') }}</template>
           </template>
           <template v-else>Any</template>
         </li>
