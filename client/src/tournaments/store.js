@@ -54,7 +54,7 @@ async function loadList(params = {}, { force = false } = {}) {
 /** The Meta Breakdown's tournaments (top-cut legends) for a range. */
 const loadMeta = (range = DEFAULT_RANGE) => load(`/api/tournaments/meta?range=${rangeOf(range)}`);
 
-/** Every published decklist in a range (the Meta Breakdown). */
+/** Every player with a known legend in a range, with the decklist when published (the Meta Breakdown). */
 const loadDecks = (range = DEFAULT_RANGE) => load(`/api/tournaments/decklists?range=${rangeOf(range)}`).then((body) => body.decks ?? []);
 
 /** Load the default range in the background (ignoring errors: the pages report them when opened). */

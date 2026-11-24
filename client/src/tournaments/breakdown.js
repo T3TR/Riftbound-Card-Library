@@ -64,8 +64,11 @@ export function deckEntries(tournaments, decks, range, legendIdx, nowSec = Date.
   const info = new Map(); // leader -> { legends, domains }, worked out once
   const out = [];
   for (const f of decks) {
+    if (!f.leader) continue;
+    // A tournament missing from the list has no legend in its top cut (a UVS event whose
+    // legends are further down): the server sent it for the range, with whether it made the cut
     const t = inPeriod.get(f.tid);
-    if (!t || !f.leader) continue;
+    if (!t && typeof f.top8 !== 'boolean') continue;
     let li = info.get(f.leader);
     if (!li) {
       const legends = leaderInfo(f.leader, legendIdx);
@@ -78,7 +81,7 @@ export function deckEntries(tournaments, decks, range, legendIdx, nowSec = Date.
       leader: f.leader,
       legends: li.legends,
       domains: li.domains,
-      top8: f.standing <= topCutOf(t),
+      top8: t ? f.standing <= topCutOf(t) : f.top8,
       hasDeck: Boolean(f.cards),
       record: { wins: Number(f.wins) || 0, losses: Number(f.losses) || 0, draws: Number(f.draws) || 0 },
     });

@@ -11,6 +11,8 @@
 //                               that have any
 //   data/uvs/2026-11.search.json  a small row per event (dates, name, players, search text), so
 //                               a search of every month needn't read the list rows
+//   data/uvs/2026-11.players.json  every player with a known legend, a row per event (the Meta
+//                               Breakdown's All legends: place, legend and record)
 //
 // Every file is written atomically (a .tmp, then renamed), months before the index, so the
 // index never names a month that isn't on disk. Only the months a refresh touches are read or
@@ -50,6 +52,17 @@ export function metaRow(t) {
   if (!hasDecks && !top.some((s) => s.leader)) return null;
   // name and players: for the duplicate check against TopDeck when served
   return { tid: t.tid, source: t.source, name: t.name, players: t.players ?? standings.length, startDate: t.startDate ?? null, endDate: t.endDate ?? null, topCut: t.topCut ?? 0, top };
+}
+
+/**
+ * A tournament's players with a known legend, for the Meta Breakdown's All legends, or null when
+ * none has one: { tid, name, players, startDate, endDate, topCut, rows: [[standing, leader, wins, losses, draws]] }.
+ * (name and players: for the duplicate check against TopDeck when served.)
+ */
+export function playersRow(t) {
+  const rows = (t.standings ?? []).filter((s) => s.leader).map((s) => [s.standing, s.leader, Number(s.wins) || 0, Number(s.losses) || 0, Number(s.draws) || 0]);
+  if (!rows.length) return null;
+  return { tid: t.tid, name: t.name, players: t.players ?? t.standings.length, startDate: t.startDate ?? null, endDate: t.endDate ?? null, topCut: t.topCut ?? 0, rows };
 }
 
 const newest = (a, b) => endOf(b) - endOf(a) || (a.tid < b.tid ? -1 : a.tid > b.tid ? 1 : 0);
@@ -98,12 +111,12 @@ export function duplicateCheck(topdeckRows = []) {
   };
 }
 
-/** The month summaries (list, meta and search rows) of a month's tournaments, without TopDeck's duplicates. */
+/** The month summaries (list, meta, search and players rows) of a month's tournaments, without TopDeck's duplicates. */
 export function summarise(tournaments, topdeckRows = []) {
   const dup = duplicateCheck(topdeckRows);
   const rows = Object.values(tournaments).filter((t) => t.standings?.length && !dup(t));
   rows.sort(newest);
-  return { list: rows.map(listRow), meta: rows.map(metaRow).filter(Boolean), search: rows.map(searchRow) };
+  return { list: rows.map(listRow), meta: rows.map(metaRow).filter(Boolean), search: rows.map(searchRow), players: rows.map(playersRow).filter(Boolean) };
 }
 
 /**
@@ -137,12 +150,13 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     if (!data) return;
     // Duplicates are checked against TopDeck rows around the month's dates
     const rows = await tdRows();
-    const { list, meta, search } = summarise(data.tournaments, rows);
+    const { list, meta, search, players } = summarise(data.tournaments, rows);
     await writeJson(monthFile(m), data);
     await writeJson(monthFile(m, '.list'), list);
     await writeJson(monthFile(m, '.meta'), meta);
     await writeJson(monthFile(m, '.search'), search);
-    index.months[m] = { count: list.length, meta: meta.length, tournaments: Object.keys(data.tournaments).length, updatedAt: new Date().toISOString() };
+    await writeJson(monthFile(m, '.players'), players);
+    index.months[m] = { count: list.length, meta: meta.length, players: players.length, tournaments: Object.keys(data.tournaments).length, updatedAt: new Date().toISOString() };
     dirty.delete(m);
   }
 
@@ -239,5 +253,13 @@ export const readMonthMeta = (m, dir = UVS_DIR) => readJson(path.join(dir, `${m}
 export async function readMonthSearch(m, dir = UVS_DIR) {
   const rows = await readJson(path.join(dir, `${m}.search.json`), null);
   return rows ?? (await readMonthList(m, dir)).map(searchRow);
+}
+/**
+ * A month's players rows (written since the players files were added; else made from the full
+ * month, which the next refresh of that month replaces with the file).
+ */
+export async function readMonthPlayers(m, dir = UVS_DIR) {
+  const rows = await readJson(path.join(dir, `${m}.players.json`), null);
+  return rows ?? Object.values((await readMonth(m, dir)).tournaments ?? {}).filter((t) => t.standings?.length).map(playersRow).filter(Boolean);
 }
 export const readMonth = (m, dir = UVS_DIR) => readJson(path.join(dir, `${m}.json`), { tournaments: {} });

@@ -142,6 +142,10 @@ describe('meta breakdown', () => {
     for (const r of table) expect(r.wins).toBe(top.find((t) => t.leader === r.leader).wins);
     // The card stats use only the decklists
     expect(topCards(all, rows, index).deckCount).toBe(1);
+    // A player of a tournament the list hasn't got (no legend in its top cut): the server's top8 counts
+    const lower = deckEntries(tournaments, [{ tid: 'uvs-9', standing: 12, leader: 'Ahri, Nine-Tailed Fox', top8: false, wins: 2, losses: 3, draws: 0 }], '1m', legends, now);
+    expect(lower.map((e) => [e.tid, e.top8, e.hasDeck])).toEqual([['uvs-9', false, false]]);
+    expect(deckEntries(tournaments, [{ tid: 'gone', standing: 1, leader: 'Ahri, Nine-Tailed Fox' }], '1m', legends, now)).toEqual([]);
     expect(legendBreakdown('Ahri, Nine-Tailed Fox', all, rows, index).decks).toBe(0);
   });
   it('finds each domain\'s most played cards: by decks, then copies; Colorless left out', () => {

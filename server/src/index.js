@@ -272,8 +272,9 @@ app.get('/api/tournaments/meta', async (req, res, next) => {
     next(err);
   }
 });
-// The Meta Breakdown's decks in the range: every published deck (its record, champion and main
-// deck, and every card for its price)
+// The Meta Breakdown's players in the range: every player with a known legend in both sources
+// (place, legend and record), and for a published deck (TopDeck only) its champion, main deck
+// and every card for its price
 app.get('/api/tournaments/decklists', async (req, res, next) => {
   try {
     const range = rangeParam(req);
