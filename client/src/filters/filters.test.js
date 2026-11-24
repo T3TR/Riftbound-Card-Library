@@ -82,17 +82,24 @@ describe('domain', () => {
   const cards = prep([legend, demolitionist, rebel]); // Fury+Chaos, Fury, Chaos
   const run = (values, mode) => names(cards.filter((c) => domain.test(c, { values, mode })));
 
-  it('includes: every selected domain, others allowed', () => {
-    expect(run(['Fury'], 'includes')).toEqual(['Jinx - Loose Cannon', 'Jinx - Demolitionist']);
-    expect(run(['Fury', 'Chaos'], 'includes')).toEqual(['Jinx - Loose Cannon']);
+  it('and/or: any selected domain (one, the other, or both)', () => {
+    expect(run(['Fury'], 'or')).toEqual(['Jinx - Loose Cannon', 'Jinx - Demolitionist']);
+    expect(run(['Fury', 'Chaos'], 'or')).toEqual(['Jinx - Loose Cannon', 'Jinx - Demolitionist', 'Jinx - Rebel']);
+  });
+  it("an old saved 'includes' (or no mode) counts as and/or", () => {
+    expect(run(['Fury', 'Chaos'], 'includes')).toEqual(['Jinx - Loose Cannon', 'Jinx - Demolitionist', 'Jinx - Rebel']);
+    expect(run(['Chaos'], undefined)).toEqual(['Jinx - Loose Cannon', 'Jinx - Rebel']);
+    expect(valuesToQuery(values({ domain: { values: ['Fury'], mode: 'includes' } })).toString()).toBe('domain=Fury');
+    expect(activeChips(values({ domain: { values: ['Fury'], mode: 'includes' } }))[0].label).toBe('Domain: Fury');
   });
   it('exactly: only the selected domains', () => {
     expect(run(['Fury'], 'exact')).toEqual(['Jinx - Demolitionist']);
     expect(run(['Chaos', 'Fury'], 'exact')).toEqual(['Jinx - Loose Cannon']);
   });
-  it('defaults to includes, with only includes and exactly offered', () => {
-    expect(domain.defaultValue().mode).toBe('includes');
-    expect(domain.modes.map((m) => m.label)).toEqual(['Includes', 'Exactly']);
+  it('defaults to and/or, with only and/or and exactly offered', () => {
+    expect(domain.defaultValue().mode).toBe('or');
+    expect(domain.modes.map((m) => m.label)).toEqual(['And/Or', 'Exactly']);
+    expect(valuesFromQuery(new URLSearchParams('domain=Fury&domainMode=includes')).domain).toEqual({ values: ['Fury'], mode: 'or' });
     expect(domain.control).toBe('icons');
   });
 });
@@ -301,14 +308,14 @@ describe('combined filters', () => {
   });
 
   it('leaves default values out of the URL', () => {
-    expect(valuesToQuery(values({ domain: { values: ['Fury'], mode: 'includes' } })).toString()).toBe('domain=Fury');
+    expect(valuesToQuery(values({ domain: { values: ['Fury'], mode: 'or' } })).toString()).toBe('domain=Fury');
     expect(valuesToQuery(values()).toString()).toBe('');
   });
 
   it('makes one chip per selected value', () => {
-    const chips = activeChips(values({ domain: { values: ['Fury', 'Chaos'], mode: 'includes' } }));
+    const chips = activeChips(values({ domain: { values: ['Fury', 'Chaos'], mode: 'or' } }));
     expect(chips.map((c) => c.label)).toEqual(['Domain: Fury', 'Domain: Chaos']);
-    expect(chips[0].value).toEqual({ values: ['Chaos'], mode: 'includes' });
+    expect(chips[0].value).toEqual({ values: ['Chaos'], mode: 'or' });
     expect(activeChips(values({ domain: { values: ['Fury'], mode: 'exact' } }))[0].label).toBe('Domain (Exactly): Fury');
     expect(activeChips(values({ printings: { ...printings.defaultValue(), showAlt: true } }))[0].label).toBe('Showing: ALT');
   });
@@ -376,7 +383,9 @@ describe('with Riot scraper data', () => {
 
   it('domain, type, supertype, stats, keywords and tags work on the new data', () => {
     const run = (v) => names(applyFilters(riotCards, values(v)));
-    expect(run({ domain: { values: ['Fury', 'Chaos'], mode: 'includes' } })).toEqual(['Jinx - Loose Cannon', 'Annie - Dark Child (Starter)']);
+    expect(run({ domain: { values: ['Fury', 'Chaos'], mode: 'exact' } })).toEqual(['Jinx - Loose Cannon', 'Annie - Dark Child (Starter)']);
+    // And/Or: the Fury/Chaos cards, and the mono-Fury and mono-Chaos ones too
+    expect(run({ domain: { values: ['Fury', 'Chaos'], mode: 'or' } })).toEqual(expect.arrayContaining(['Jinx - Loose Cannon', 'Annie - Dark Child (Starter)', 'Jinx - Rebel', 'Boots of Swiftness']));
     expect(run({ domain: { values: ['Chaos'], mode: 'exact' } })).toEqual(['Jinx - Rebel', 'Boots of Swiftness']);
     expect(run({ type: { values: ['Legend'], mode: 'any' }, text: { query: 'jinx', nameOnly: false } })).toEqual(['Jinx - Loose Cannon']);
     expect(run({ supertype: { values: ['Champion'], mode: 'any' }, energy: { op: 'gte', n: 5 } })).toEqual(['Jinx - Rebel', 'Annie - Fiery', 'Jax - Unmatched']);

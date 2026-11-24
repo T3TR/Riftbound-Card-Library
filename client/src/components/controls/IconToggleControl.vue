@@ -17,15 +17,15 @@ function toggle(v) {
 }
 const urlFor = (o) => (o.glyphCode ? glyphStore.getGlyph(o.glyphCode)?.url : null);
 
-// One button cycles the match modes (Includes -> Exactly -> Includes).
+// One button cycles the match modes (And/Or -> Exactly -> And/Or).
 const MODE_HELP = {
-  includes: 'Includes: cards with every selected domain (others allowed)',
-  exact: 'Exactly: cards with only the selected domains',
+  or: 'And/Or: cards with any of the selected domains (one, another, or both)',
+  exact: 'Exactly: cards with only the selected domains (two selected: cards of both)',
 };
 const currentMode = () => props.filter.modes?.find((m) => m.value === props.value.mode) ?? props.filter.modes?.[0];
 function nextMode() {
   const modes = props.filter.modes;
-  const i = modes.findIndex((m) => m.value === props.value.mode);
+  const i = Math.max(0, modes.findIndex((m) => m.value === props.value.mode)); // an old mode counts as the first
   emit('update', { ...props.value, mode: modes[(i + 1) % modes.length].value });
 }
 </script>
@@ -36,7 +36,7 @@ function nextMode() {
     <button
       v-if="filter.modes"
       type="button"
-      :class="['mode-toggle', { alt: value.mode !== filter.modes[0].value }]"
+      :class="['mode-toggle', { alt: currentMode().value !== filter.modes[0].value }]"
       :aria-label="`${filter.label} match mode: ${currentMode().label}. Click to switch.`"
       :title="Object.values(MODE_HELP).join('\n')"
       @click="nextMode"

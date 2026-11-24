@@ -805,7 +805,7 @@ input {
   border-radius: 50%;
   background: var(--accent);
 }
-/* Domain: stacked Includes / Exactly to the left of the rune icons */
+/* Domain: stacked And/Or / Exactly to the left of the rune icons */
 .icon-toggle-control {
   display: flex;
   align-items: center;

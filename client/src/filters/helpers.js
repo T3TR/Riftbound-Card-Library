@@ -2,11 +2,13 @@
 // (or writes the object by hand) and is added to the registry in index.js.
 import { countValues } from './normalize.js';
 
-// Match rules a multi-select filter can use. 'includes' and 'exact' can be offered as
-// user-selectable modes (Domain); 'any' is the default fixed rule (Type, Set, ...).
+// Match rules a multi-select filter can use. 'or' and 'exact' are offered as user-selectable
+// modes (Domain); 'any' is the default fixed rule (Type, Set, ...) and 'includes' a fixed rule
+// too (Keywords).
 const MATCH_MODES = [
-  { value: 'includes', label: 'Includes' }, // the card has every selected value (and may have others)
+  { value: 'or', label: 'And/Or' }, // the card has any of the selected values (one, another, or several)
   { value: 'exact', label: 'Exactly' }, // the card's values are exactly the selected set
+  { value: 'includes', label: 'Includes' }, // the card has every selected value (and may have others)
 ];
 
 /**
@@ -40,6 +42,8 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, m
   const allowedModes = modes ? modes.map((m) => MATCH_MODES.find((x) => x.value === m)) : null;
   const defaultMode = allowedModes ? allowedModes[0].value : match;
   const modeLabel = (mode) => MATCH_MODES.find((m) => m.value === mode)?.label ?? mode;
+  // A mode this filter doesn't offer (e.g. Domain's old 'includes', still in saved preferences) is its default
+  const modeOf = (value) => (allowedModes ? (allowedModes.some((m) => m.value === value?.mode) ? value.mode : defaultMode) : match);
 
   return {
     id,
@@ -53,22 +57,23 @@ export function makeMultiFilter({ id, label, param, getValues, options, modes, m
     test(card, value) {
       const selected = value.values.map(norm);
       const have = [].concat(getValues(card._n) ?? []).map(norm);
-      const mode = allowedModes ? value.mode : match;
+      const mode = modeOf(value);
       if (mode === 'includes') return selected.every((v) => have.includes(v));
       if (mode === 'exact') return have.length === selected.length && selected.every((v) => have.includes(v));
       return selected.some((v) => have.includes(v));
     },
     chips(value, optionList = []) {
-      const prefix = allowedModes && value.mode !== defaultMode ? `${label} (${modeLabel(value.mode)})` : label;
+      const mode = modeOf(value);
+      const prefix = allowedModes && mode !== defaultMode ? `${label} (${modeLabel(mode)})` : label;
       return value.values.map((v) => ({
         key: `${id}:${v}`,
         label: `${prefix}: ${optionList.find((o) => o.value === v)?.label ?? v}`,
-        value: { ...value, values: value.values.filter((x) => x !== v) },
+        value: { ...value, mode: allowedModes ? mode : value.mode, values: value.values.filter((x) => x !== v) },
       }));
     },
     toQuery(value, params) {
       for (const v of value.values) params.append(param, v);
-      if (allowedModes && value.mode !== defaultMode) params.set(`${param}Mode`, value.mode);
+      if (allowedModes && modeOf(value) !== defaultMode) params.set(`${param}Mode`, modeOf(value));
     },
     fromQuery(params) {
       const mode = params.get(`${param}Mode`);

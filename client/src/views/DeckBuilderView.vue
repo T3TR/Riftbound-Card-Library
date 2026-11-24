@@ -1,7 +1,7 @@
 <script setup>
 // The Deck Builder (#/builder/decks, /synergies, /combos): the saved decks, synergies and
 // combos as tables. Each list has its own search (a name, or a card in it), domain filter
-// (Includes / Exactly) and count. A row opens the item; the bin at its end deletes it after
+// (And/Or / Exactly) and count. A row opens the item; the bin at its end deletes it after
 // a second click. (It will replace the Decks and Card Groups pages; they stay for now.)
 import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import PageBar from '../components/PageBar.vue';
@@ -36,7 +36,7 @@ onActivated(load);
 const allRows = computed(() => listRows(kind.value.id, { decks: deckStore.state.list, groups: groupStore.state.list }, cardStore.lookup.value));
 
 // --- search and domains: each list keeps its own -----------------------------------------------
-const filters = reactive(Object.fromEntries(LIST_KINDS.map((k) => [k.id, { query: '', domain: { values: [], mode: 'includes' } }])));
+const filters = reactive(Object.fromEntries(LIST_KINDS.map((k) => [k.id, { query: '', domain: { values: [], mode: 'or' } }])));
 const current = computed(() => filters[kind.value.id]);
 const domainOptions = LIST_DOMAINS.map((d) => ({ value: d, label: d, glyphCode: `rb_rune_${d.toLowerCase()}` }));
 const rows = computed(() => filterRows(allRows.value, current.value));
