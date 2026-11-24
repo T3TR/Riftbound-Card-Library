@@ -4123,3 +4123,94 @@ a.price-label:focus-visible {
     transition: none;
   }
 }
+
+/* Deck Builder: the quick view eye, the delete prompt, the quick view's name and tags */
+.b-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.b-eye {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.b-eye:hover,
+.b-eye:focus-visible {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+.confirm-backdrop {
+  z-index: 40;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+.confirm-modal {
+  width: min(360px, 100%);
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+}
+.confirm-modal h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+.confirm-modal p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.confirm-actions .deck-button {
+  min-width: 72px;
+}
+.quick-name {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.quick-name:hover,
+.quick-name:focus-visible {
+  border-bottom-color: var(--muted);
+}
+.quick-name-input {
+  width: min(480px, 70vw);
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.quick-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.builder-back {
+  white-space: nowrap;
+}

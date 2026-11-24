@@ -1,12 +1,17 @@
 <script setup>
 // The Deck Builder (#/builder/decks, /synergies, /combos): the saved decks, synergies and
 // combos as tables. Each list has its own search (a name, or a card in it), domain filter
-// (And/Or / Exactly) and count. A row opens the item; the bin at its end deletes it after
-// a second click. (It will replace the Decks and Card Groups pages; they stay for now.)
-import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+// (And/Or / Exactly) and count. A deck row opens the new deck page (#/builder/decks/<id>); a
+// synergy or combo row opens it in Card Groups. The eye beside a deck's name opens a quick view;
+// Delete asks "Are you sure?" first. (It will replace the Decks and Card Groups pages, which
+// stay as the legacy editors for now.)
+import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue';
 import PageBar from '../components/PageBar.vue';
 import IconToggleControl from '../components/controls/IconToggleControl.vue';
 import GlyphIcon from '../components/GlyphIcon.vue';
+import ConfirmModal from '../components/ConfirmModal.vue';
+import DeckQuickView from '../components/DeckQuickView.vue';
+import BuilderDeckPage from '../components/BuilderDeckPage.vue';
 import domainFilter from '../filters/domain.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { cardStore } from '../stores/cards.js';
@@ -16,6 +21,8 @@ import { itemHref } from '../nav/tree.js';
 import { LIST_DOMAINS, LIST_KINDS, countLabel, filterRows, fullDate, kindOf, listRows, shortDate } from '../builder/lists.js';
 
 const kind = computed(() => kindOf(router.activeSub.value));
+// A deck open on the new deck page
+const openDeckId = computed(() => (kind.value.id === 'decks' ? router.activeItem.value : ''));
 
 // --- the lists -------------------------------------------------------------------------------
 const loading = ref(true);
@@ -48,32 +55,31 @@ function clearFilters() {
 }
 
 // --- rows ------------------------------------------------------------------------------------
-const openRow = (row) => (window.location.hash = itemHref(kind.value.id, row.id));
+// Decks open on the new deck page; synergies and combos in Card Groups for now
+const openRow = (row) => (window.location.hash = kind.value.id === 'decks' ? `#/builder/decks/${encodeURIComponent(row.id)}` : itemHref(kind.value.id, row.id));
 
-// Delete asks once: the first click turns the bin into "Delete?", a second within a few seconds deletes
-const CONFIRM_MS = 4000;
-const confirming = ref(null);
-const deleting = ref(null);
-let confirmTimer = 0;
-async function onDelete(row) {
-  clearTimeout(confirmTimer);
-  if (confirming.value !== row.id) {
-    confirming.value = row.id;
-    confirmTimer = setTimeout(() => (confirming.value = null), CONFIRM_MS);
-    return;
-  }
-  confirming.value = null;
-  deleting.value = row.id;
+const quickView = ref(null); // the deck id in the quick view
+watch(openDeckId, () => (quickView.value = null));
+
+// Delete: a small "Are you sure?" popup first
+const confirming = ref(null); // the row to delete
+const deleting = ref(false);
+async function confirmDelete() {
+  const row = confirming.value;
+  if (!row) return;
+  deleting.value = true;
   const store = kind.value.id === 'decks' ? deckStore : groupStore;
   await store.remove(row.id);
   if (store.state.status === 'error') error.value = store.state.error;
-  deleting.value = null;
+  deleting.value = false;
+  confirming.value = null;
 }
 watch(kind, () => (confirming.value = null));
-onBeforeUnmount(() => clearTimeout(confirmTimer));
 </script>
 
 <template>
+  <BuilderDeckPage v-if="openDeckId" :deck-id="openDeckId" />
+  <template v-else>
   <PageBar title="Deck Builder" class="builder-bar">
     <nav class="segmented builder-tabs" aria-label="Deck Builder lists">
       <a v-for="k in LIST_KINDS" :key="k.id" :href="`#/builder/${k.id}`" :class="{ active: kind.id === k.id }" :aria-current="kind.id === k.id ? 'page' : undefined">{{ k.label }}</a>
@@ -110,7 +116,23 @@ onBeforeUnmount(() => clearTimeout(confirmTimer));
       <div v-for="row in rows" :key="row.id" class="t-row" role="rowgroup">
         <div class="t-main" role="row" tabindex="0" :title="`Open ${row.name}`" @click="openRow(row)" @keydown.enter.self.prevent="openRow(row)">
           <span role="cell" class="t-name">
-            <span class="t-title">{{ row.name }}</span>
+            <span class="b-name-line">
+              <span class="t-title">{{ row.name }}</span>
+              <button
+                v-if="kind.id === 'decks'"
+                type="button"
+                class="b-eye"
+                title="Quick view"
+                :aria-label="`Quick view: ${row.name}`"
+                @click.stop="quickView = row.id"
+                @keydown.enter.stop
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M12 5C6.5 5 2.4 9.2 1 12c1.4 2.8 5.5 7 11 7s9.6-4.2 11-7c-1.4-2.8-5.5-7-11-7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                  <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+                </svg>
+              </button>
+            </span>
             <small v-if="row.matched.length">Includes {{ row.matched.join(', ') }}</small>
           </span>
           <span role="cell" class="b-domains">
@@ -129,18 +151,27 @@ onBeforeUnmount(() => clearTimeout(confirmTimer));
           <span role="cell" class="b-actions">
             <button
               type="button"
-              :class="['deck-button', 'danger', 'b-delete', { confirming: confirming === row.id }]"
-              :disabled="deleting === row.id"
-              :aria-label="confirming === row.id ? `Click again to delete ${row.name}` : `Delete ${row.name}`"
-              :title="confirming === row.id ? 'Click again to delete' : `Delete this ${kind.noun}`"
-              @click.stop="onDelete(row)"
+              class="deck-button danger b-delete"
+              :aria-label="`Delete ${row.name}`"
+              :title="`Delete this ${kind.noun}`"
+              @click.stop="confirming = row"
               @keydown.enter.stop
             >
-              {{ confirming === row.id ? 'Delete?' : 'Delete' }}
+              Delete
             </button>
           </span>
         </div>
       </div>
     </div>
+
+    <DeckQuickView v-if="quickView" :deck-id="quickView" @close="quickView = null" />
+    <ConfirmModal
+      v-if="confirming"
+      :message="`Delete the ${kind.noun} “${confirming.name}”? This can't be undone.`"
+      :busy="deleting"
+      @yes="confirmDelete"
+      @no="confirming = null"
+    />
   </main>
+  </template>
 </template>
