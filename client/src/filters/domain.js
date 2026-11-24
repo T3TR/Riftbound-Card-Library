@@ -1,6 +1,8 @@
 // Domain (colour), shown as rune icon toggles.
-//   Includes: the card has every selected domain (Fury -> any card with Fury, including Fury/Chaos)
-//   Exactly:  the card's domains are exactly the selected ones (Fury -> mono-Fury cards only)
+//   And/Or:   the card has any selected domain (Fury + Chaos -> Fury cards, Chaos cards and
+//             Fury/Chaos cards; Fury -> any card with Fury, including Fury/Order)
+//   Exactly:  the card's domains are exactly the selected ones (Fury -> mono-Fury cards only;
+//             Fury + Chaos -> Fury/Chaos cards only)
 import { makeMultiFilter, buildOptions } from './helpers.js';
 import { DOMAIN_ORDER } from './normalize.js';
 
@@ -11,7 +13,7 @@ export default makeMultiFilter({
   label: 'Domain',
   param: 'domain',
   control: 'icons',
-  modes: ['includes', 'exact'],
+  modes: ['or', 'exact'], // 'or' is the default; an old saved 'includes' counts as it
   getValues: (n) => n.domains,
   options: (ctx) => buildOptions(ctx, (n) => n.domains, { known: ctx.indexes?.domains, order: DOMAIN_ORDER, glyphCode }),
 });

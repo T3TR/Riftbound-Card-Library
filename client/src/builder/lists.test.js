@@ -53,11 +53,12 @@ describe('Deck Builder search and domains', () => {
   it('a name match lists no matched cards', () => {
     expect(filterRows(decks, { query: 'brew' })[0].matched).toEqual([]);
   });
-  it('Includes: every selected domain; Exactly: only those', () => {
-    expect(filterRows(decks, { domain: { values: ['Fury'], mode: 'includes' } }).map((r) => r.id)).toEqual(['jinx']);
+  it('And/Or: any selected domain; Exactly: only those', () => {
+    expect(filterRows(decks, { domain: { values: ['Fury'], mode: 'or' } }).map((r) => r.id)).toEqual(['jinx']);
+    expect(filterRows(decks, { domain: { values: ['Fury', 'Calm'], mode: 'or' } }).map((r) => r.id).sort()).toEqual(['blank', 'jinx']);
     expect(filterRows(decks, { domain: { values: ['Fury'], mode: 'exact' } })).toEqual([]);
     expect(filterRows(decks, { domain: { values: ['Chaos', 'Fury'], mode: 'exact' } }).map((r) => r.id)).toEqual(['jinx']);
-    expect(filterRows(decks, { query: 'shield', domain: { values: ['Calm'], mode: 'includes' } })).toEqual([]);
+    expect(filterRows(decks, { query: 'shield', domain: { values: ['Calm'], mode: 'or' } })).toEqual([]);
   });
 });
 

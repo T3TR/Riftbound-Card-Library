@@ -54,16 +54,17 @@ const fold = (s) =>
  * The rows that match the search and the domain filter, each with `matched`: the names of
  * its cards that match the search, when its own name doesn't.
  *   query   matches a row's name, or the name of a card in it
- *   domain  { values, mode }: includes = every selected domain; exact = only those domains
+ *   domain  { values, mode }: or (And/Or) = any selected domain; exact = only those domains
  */
-export function filterRows(rows, { query = '', domain = { values: [], mode: 'includes' } } = {}) {
+export function filterRows(rows, { query = '', domain = { values: [], mode: 'or' } } = {}) {
   const q = fold(query).trim();
   const picked = domain.values ?? [];
   const out = [];
   for (const row of rows) {
     if (picked.length) {
-      const has = picked.every((d) => row.domains.includes(d));
-      if (!has || (domain.mode === 'exact' && row.domains.length !== picked.length)) continue;
+      // Exactly: the row's domains are the selected ones; otherwise (And/Or) any selected domain
+      const keep = domain.mode === 'exact' ? row.domains.length === picked.length && picked.every((d) => row.domains.includes(d)) : picked.some((d) => row.domains.includes(d));
+      if (!keep) continue;
     }
     if (!q || fold(row.name).includes(q)) {
       out.push({ ...row, matched: [] });

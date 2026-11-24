@@ -1,5 +1,5 @@
 // Keywords parsed from bracketed words in rules text: "[Assault 2]" counts as Assault.
-// Same rule as Domain "Includes": a card matches if it has every selected keyword.
+// A card matches if it has every selected keyword.
 // The API's /index/keywords list is incomplete, so options come from the cards themselves.
 import { makeMultiFilter } from './helpers.js';
 import { parseKeywordLabels } from './normalize.js';

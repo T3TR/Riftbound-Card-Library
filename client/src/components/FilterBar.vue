@@ -1,5 +1,5 @@
 <script setup>
-// The Card Gallery's bar (a PageBar): title, search, the domain runes (+ Includes/Exactly
+// The Card Gallery's bar (a PageBar): title, search, the domain runes (+ And/Or / Exactly
 // toggle) and the Filters label, whose hover panel holds the rest in registry order:
 // Type, Supertype, Keyword, Tag, Energy, Power, Might, Set, Rarity, Printings.
 // Second row: the active filter chips on the left, the card count, zoom and sort on the
