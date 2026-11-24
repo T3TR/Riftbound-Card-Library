@@ -2670,6 +2670,18 @@ input {
   margin: 0;
   font-size: 1.4rem;
 }
+/* The legend title, with the tournament, place and player beside it (below it when narrow) */
+.deck-modal-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.deck-modal-title .deck-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 .deck-modal-actions {
   display: flex;
   flex-wrap: wrap;
