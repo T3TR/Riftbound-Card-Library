@@ -94,3 +94,14 @@ export function powerCosts(deck, lookup) {
   const order = (e) => (e.domains.length === 1 ? rank(e.domains[0]) : e.domains.length ? 100 + rank(e.domains[0]) * 10 + rank(e.domains[1]) : 999);
   return [...counts.values()].sort((a, b) => order(a) - order(b));
 }
+
+/**
+ * The bars from the lowest to the highest cost the deck has: empty costs inside that range stay
+ * (no gaps), empty ones outside it go. No cards: no bars.
+ */
+export function trimBars(bars) {
+  const first = bars.findIndex((b) => b.total);
+  if (first === -1) return [];
+  const last = bars.length - 1 - [...bars].reverse().findIndex((b) => b.total);
+  return bars.slice(first, last + 1);
+}

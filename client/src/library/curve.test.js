@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeCard } from '../filters/normalize.js';
 import { emptyDeck } from './deck.js';
-import { energyCurve, powerCosts } from './curve.js';
+import { energyCurve, powerCosts, trimBars } from './curve.js';
 
 let n = 0;
 const card = (id, energy, domain = ['Fury'], type = 'Unit') =>
@@ -85,5 +85,14 @@ describe('power costs', () => {
     // the sideboard, and cards without power, don't count
     expect(powerCosts({ ...emptyDeck(), sideboard: ['p-side'], main: ['p-none'] }, look)).toEqual([]);
     expect(powerCosts(null, look)).toEqual([]);
+  });
+});
+
+describe('trimmed curve', () => {
+  const bars = (totals) => totals.map((total, energy) => ({ energy, total }));
+  it('drops empty costs outside the deck’s range and keeps gaps inside it', () => {
+    expect(trimBars(bars([0, 0, 3, 4, 0, 0, 2, 0, 0, 0, 0, 0, 0])).map((b) => b.energy)).toEqual([2, 3, 4, 5, 6]);
+    expect(trimBars(bars([1, 0, 0]))).toEqual([{ energy: 0, total: 1 }]);
+    expect(trimBars(bars([0, 0, 0]))).toEqual([]);
   });
 });

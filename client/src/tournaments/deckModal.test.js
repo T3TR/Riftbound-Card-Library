@@ -4,16 +4,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const modal = readFileSync(new URL('../components/DeckListModal.vue', import.meta.url), 'utf8');
+const view = readFileSync(new URL('../components/DeckView.vue', import.meta.url), 'utf8');
 const tile = readFileSync(new URL('../components/DeckTile.vue', import.meta.url), 'utf8');
 
 describe('decklist popup cards', () => {
-  it('every card tile (top sections and the rest) has the hover preview and opens the details', () => {
-    const tiles = modal.match(/<DeckTile [^>]*\/>/g);
-    expect(tiles.length).toBe(2); // Legend, Champion, Battlefields; then Runes, Main deck, Sideboard
+  it('every card tile (top sections, battlefields and the rest) has the hover preview and opens the details', () => {
+    const tiles = view.match(/<DeckTile [^>]*\/>/g);
+    expect(tiles.length).toBe(3); // Legend, Champion, Runes; Battlefields; then Main deck, Sideboard
     for (const t of tiles) {
       expect(t).toMatch(/\spreview\s/);
-      expect(t).toMatch(/@open="selected = r\.card"/);
+      expect(t).toMatch(/@open="emit\('open', r\.card\)"/);
     }
+    expect(modal).toMatch(/@open="selected = \$event"/);
   });
   it('the preview prop drives the shared hover preview', () => {
     expect(tile).toMatch(/@mouseenter="preview && card && hoverPreview\.enter\(card, at\(\$event\), root\)"/);
@@ -22,9 +24,11 @@ describe('decklist popup cards', () => {
 });
 
 describe('decklist popup header', () => {
-  it('the legend is the title, with the tournament, place and player beside it', () => {
-    expect(modal).toMatch(/<div class="deck-modal-title">\s*<h2><LegendLabel [^>]*\/><\/h2>\s*<p class="deck-note">\{\{ tournament \}\} · \{\{ ordinal\(entry\.standing\) \}\} · \{\{ entry\.name \}\}<\/p>\s*<\/div>/);
-    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/\.deck-modal-title \{\s*display: flex;/);
+  it('uses the shared deck view: the legend as the name, the tournament, place and player under it, Add to decks, no rename', () => {
+    expect(modal).toMatch(/<DeckView[\s\S]*:name="entry\.leader \|\| 'Tournament deck'"/);
+    expect(modal).toMatch(/:subtitle="subtitle"/);
+    expect(modal).toMatch(/duplicate-label="Add to decks"/);
+    expect(modal).not.toMatch(/\brenamable\b/);
+    expect(modal).not.toMatch(/\beditable\b|\bdeletable\b/);
   });
 });

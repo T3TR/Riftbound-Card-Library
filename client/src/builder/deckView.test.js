@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deckSections, duplicateName, fromRoman, splitNumeral, toRoman } from './deckView.js';
+import { deckDomains, deckSections, deckStats, duplicateName, fromRoman, splitNumeral, toRoman } from './deckView.js';
 
 describe('Roman numerals', () => {
   it('converts both ways', () => {
@@ -32,13 +32,32 @@ describe('Duplicate names', () => {
 });
 
 describe('deck view sections', () => {
-  const card = (id, name) => [id, { id, name, _n: { isBase: true } }];
-  const lookup = new Map([card('leg', 'Jinx'), card('a', 'Bolt'), card('b', 'Axe'), card('bf', 'Arena')]);
-  it('groups copies, sorts the main deck by name and leaves empty sections out', () => {
-    const v = deckSections({ legend: 'leg', champion: null, battlefields: ['bf'], runes: [], main: ['a', 'b', 'a', 'gone'], sideboard: [] }, lookup);
-    expect(v.top.map((s) => s.id)).toEqual(['legend', 'battlefields']);
-    expect(v.rows.map((s) => s.id)).toEqual(['main']);
-    expect(v.rows[0].rows.map((r) => [r.name, r.qty])).toEqual([['Axe', 1], ['Bolt', 2], ['Unknown card (gone)', 1]]);
-    expect(v.rows[0].count).toBe(4);
+  const card = (id, name, type = 'Unit', energy = null, domains = []) => [id, { id, name, _n: { isBase: true, type, energy, domains } }];
+  const lookup = new Map([
+    card('leg', 'Jinx', 'Legend', null, ['Fury', 'Chaos']),
+    card('champ', 'Jinx, Rebel', 'Unit', 4, ['Fury']),
+    card('a', 'Bolt', 'Spell', 1, ['Fury']),
+    card('b', 'Axe', 'Gear', 2, ['Colorless']),
+    card('u', 'Grunt', 'Unit', 3, ['Chaos']),
+    card('bf', 'Arena', 'Battlefield'),
+  ]);
+  const deck = { legend: 'leg', champion: 'champ', battlefields: ['bf'], runes: [], main: ['a', 'b', 'a', 'u', 'gone'], sideboard: ['u', 'u'] };
+  it('groups copies, sorts the main deck by name and gives null for empty sections', () => {
+    const v = deckSections(deck, lookup);
+    expect(v.runes).toBeNull();
+    expect(v.battlefields.rows.map((r) => r.name)).toEqual(['Arena']);
+    expect(v.main.rows.map((r) => [r.name, r.qty])).toEqual([['Axe', 1], ['Bolt', 2], ['Grunt', 1], ['Unknown card (gone)', 1]]);
+    expect(v.main.count).toBe(5);
+  });
+  it('domains come from the legend, else the cards (no Colorless)', () => {
+    expect(deckDomains(deck, lookup)).toEqual(['Fury', 'Chaos']);
+    expect(deckDomains({ ...deck, legend: null }, lookup)).toEqual(['Fury', 'Chaos']);
+    expect(deckDomains({ main: ['b'] }, lookup)).toEqual([]);
+  });
+  it('counts Units (champion included), Spells and Gear and averages energy, without the sideboard', () => {
+    const s = deckStats(deck, lookup);
+    expect(s.types.map((t) => [t.label, t.count])).toEqual([['Units', 2], ['Spells', 2], ['Gear', 1]]);
+    expect(s.average).toBe(2.2); // (4 + 1 + 1 + 2 + 3) / 5
+    expect(deckStats({ main: [] }, lookup).average).toBeNull();
   });
 });
