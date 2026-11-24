@@ -28,6 +28,8 @@ describe('Deck Builder list rows', () => {
       ['blank', ['Calm']],
     ]);
     expect(rows[0].tags).toEqual(['Aggro']);
+    expect(rows[0].legend.name).toBe('Jinx, Loose Cannon'); // for the hover preview
+    expect(rows[1].legend).toBeNull();
     expect(rows[1].tags).toEqual([]);
   });
   it('splits groups into combos and synergies, with the domains of their cards', () => {

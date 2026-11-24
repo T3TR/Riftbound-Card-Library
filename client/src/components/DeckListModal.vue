@@ -79,7 +79,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <div ref="panel" class="deck-modal" role="dialog" aria-modal="true" :aria-label="`${entry.name}'s deck`" tabindex="-1">
       <template v-if="!deck || deck.url">
         <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
-        <h2 class="dv-fallback-title"><LegendLabel :leader="entry.leader" :index="legendIndex" /></h2>
+        <h2 class="dv-fallback-title"><LegendLabel preview :leader="entry.leader" :index="legendIndex" /></h2>
         <p class="deck-note">{{ subtitle }}</p>
         <p v-if="!deck" class="status">No decklist published.</p>
         <p v-else class="status">

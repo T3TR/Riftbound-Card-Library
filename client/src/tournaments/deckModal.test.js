@@ -10,7 +10,7 @@ const tile = readFileSync(new URL('../components/DeckTile.vue', import.meta.url)
 describe('decklist popup cards', () => {
   it('every card tile (top sections, battlefields and the rest) has the hover preview and opens the details', () => {
     const tiles = view.match(/<DeckTile [^>]*\/>/g);
-    expect(tiles.length).toBe(3); // Legend, Champion, Runes; Battlefields; then Main deck, Sideboard
+    expect(tiles.length).toBe(4); // Legend, Champion; the rune pile; Battlefields; then Main deck, Sideboard
     for (const t of tiles) {
       expect(t).toMatch(/\spreview\s/);
       expect(t).toMatch(/@open="emit\('open', r\.card\)"/);

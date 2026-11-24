@@ -36,6 +36,7 @@ export function listRows(kind, { decks = [], groups = [] }, lookup) {
       id: x.id,
       name: x.name,
       tags: x.tags ?? [],
+      legend, // the legend's card (decks), for the hover preview
       domains: legend ? domainsOfCards([legend]) : domainsOfCards(cards),
       cards,
       createdAt: x.createdAt ?? null,
