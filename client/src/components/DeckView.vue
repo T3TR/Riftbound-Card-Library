@@ -2,10 +2,10 @@
 // One deck, laid out the same wherever a full decklist is shown (the Deck Builder's quick view
 // and deck page, the tournament decklist popup; not the Meta Breakdown, which has no full lists):
 //
-//   [domains] Name [tags]                         TCGplayer $  Cardmarket €  [×]
+//   [domains] Name [tags]                     [TCGplayer] $ / [Cardmarket] €  [×]
 //   [Edit] [Copy list] [Duplicate | Add to decks] [Delete]
-//   Legend | Champion | Runes (a pile)   Average energy        Energy curve
-//   Battlefields (as wide as the row)    Units / Spells / Gear + power costs
+//   Legend | Champion (large)   Runes (a pile) | Average energy, types | Energy curve
+//                               Battlefields
 //   Main deck
 //   Sideboard
 //
@@ -58,6 +58,7 @@ const domains = computed(() => deckDomains(props.deck, props.lookup));
 const stats = computed(() => deckStats(props.deck, props.lookup));
 const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const totals = computed(() => deckTotals(props.deck, props.lookup));
+const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–'; // as the Meta Breakdown shows deck prices
 const hasCurve = computed(() => stats.value.counted > 0);
 const top = computed(() => ['legend', 'champion'].map((id) => sections.value[id]).filter(Boolean));
 // Runes: a pile the size of the legend's card, the most copies at the top left and the fewest at
@@ -115,9 +116,10 @@ defineExpose({ renaming });
           <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
         </span>
       </div>
-      <div v-if="pricesOn" class="dv-prices" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
-        <span class="dv-price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ formatUsd(totals.usd) ?? '–' }}</span>
-        <span class="dv-price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ formatEur(totals.eur) ?? '–' }}</span>
+      <div v-if="pricesOn" class="dv-prices cost" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
+        <span class="cost-price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ whole(formatUsd, totals.usd) }}</span>
+        <span class="cost-sep" aria-hidden="true">/</span>
+        <span class="cost-price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ whole(formatEur, totals.eur) }}</span>
       </div>
       <button v-if="closable" type="button" class="detail-close dv-close" aria-label="Close" @click="emit('close')">×</button>
     </header>
@@ -136,17 +138,21 @@ defineExpose({ renaming });
 
     <p v-if="!top.length && !sections.battlefields && !rest.length" class="status">This deck has no cards yet.</p>
     <div v-else class="dv-top">
-      <div class="dv-core">
-        <div class="dv-core-row">
-          <section v-for="s in top" :key="s.id" :class="['deck-modal-section', 'dv-section', s.id]">
-            <h3>{{ s.label }} <span class="deck-count">{{ s.count }}</span></h3>
-            <div class="deck-modal-cards">
-              <template v-for="r in s.rows" :key="r.id">
-                <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
-                <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
-              </template>
-            </div>
-          </section>
+      <!-- Left: the legend and champion, large -->
+      <div v-if="top.length" class="dv-hero">
+        <section v-for="s in top" :key="s.id" :class="['deck-modal-section', 'dv-section', s.id]">
+          <h3>{{ s.label }} <span class="deck-count">{{ s.count }}</span></h3>
+          <div class="deck-modal-cards">
+            <template v-for="r in s.rows" :key="r.id">
+              <DeckTile v-if="r.card" :card="r.card" :id="r.id" :qty="r.qty" :label="`${r.qty} ${r.name}: details`" preview @open="emit('open', r.card)" />
+              <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
+            </template>
+          </div>
+        </section>
+      </div>
+      <!-- Right: runes, average energy and the energy curve; the battlefields beneath -->
+      <div class="dv-side">
+        <div class="dv-side-row">
           <section v-if="runes" class="deck-modal-section dv-section runes">
             <h3>{{ runes.label }} <span class="deck-count">{{ runes.count }}</span></h3>
             <div class="dv-rune-stack">
@@ -156,6 +162,20 @@ defineExpose({ renaming });
               </div>
             </div>
           </section>
+          <aside v-if="hasCurve" class="dv-stats" aria-label="Card types">
+            <div class="dv-average">
+              <span class="dv-stat-label">Average energy</span>
+              <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
+            </div>
+            <ul class="dv-types">
+              <li v-for="t in stats.types" :key="t.type">
+                <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
+                <span>{{ t.label }}</span>
+                <b>{{ t.count }}</b>
+              </li>
+            </ul>
+          </aside>
+          <DeckCurve v-if="hasCurve" class="dv-curve" :deck="deck" :lookup="lookup" trim />
         </div>
         <section v-if="sections.battlefields" class="deck-modal-section dv-section battlefields">
           <h3>{{ sections.battlefields.label }} <span class="deck-count">{{ sections.battlefields.count }}</span></h3>
@@ -167,20 +187,6 @@ defineExpose({ renaming });
           </div>
         </section>
       </div>
-      <aside v-if="hasCurve" class="dv-stats" aria-label="Card types">
-        <div class="dv-average">
-          <span class="dv-stat-label">Average energy</span>
-          <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
-        </div>
-        <ul class="dv-types">
-          <li v-for="t in stats.types" :key="t.type">
-            <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
-            <span>{{ t.label }}</span>
-            <b>{{ t.count }}</b>
-          </li>
-        </ul>
-      </aside>
-      <DeckCurve v-if="hasCurve" class="dv-curve" :deck="deck" :lookup="lookup" trim />
     </div>
 
     <section v-for="s in rest" :key="s.id" :class="['deck-modal-section', s.id]">
