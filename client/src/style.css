@@ -4273,38 +4273,31 @@ a.price-label:focus-visible {
 .dv-actions {
   margin: 10px 0 14px;
 }
+/* Sizes scale with the window (so nothing runs off screen) and follow from the legend's width:
+   the quadrants are as tall as its image, a battlefield fills one quadrant */
 .dv-top {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-  gap: 18px;
+  --hero-w: clamp(140px, calc((100vw - 260px) / 4), 250px);
+  --card-h: calc(var(--hero-w) * 1039 / 744);
+  --quad-gap: 10px;
+  --quad-h: calc((var(--card-h) - var(--quad-gap)) / 2);
+  --quad-w: calc(var(--quad-h) * 1039 / 744);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
   margin-bottom: 14px;
 }
 .dv-section {
   margin-bottom: 0;
 }
-/* Left: the legend and champion side by side, large */
+/* The legend and champion side by side, large */
 .dv-hero {
   display: grid;
-  grid-auto-columns: 250px;
+  grid-auto-columns: var(--hero-w);
   grid-auto-flow: column;
   gap: 12px;
 }
 .dv-hero .deck-modal-cards {
   grid-template-columns: 1fr;
-}
-/* Right: runes, average energy and the curve in a row (the last two as tall as each other),
-   the battlefields beneath */
-.dv-side {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.dv-side-row {
-  display: grid;
-  grid-template-columns: max-content max-content minmax(200px, 1fr);
-  align-items: stretch;
-  gap: 12px;
 }
 /* Runes: a pile as big as a 120px card; rune cards the main deck's size, the most copies at the
    top left, the fewest at the bottom right */
@@ -4324,61 +4317,104 @@ a.price-label:focus-visible {
 .dv-rune .deck-tile-card {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
 }
-.dv-side .battlefields .deck-modal-cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Quadrants: battlefield 1 | stats and curve / battlefield 2 | battlefield 3 */
+.dv-quads {
+  display: grid;
+  grid-template-columns: repeat(2, var(--quad-w));
+  grid-template-rows: repeat(2, var(--quad-h));
+  grid-template-areas:
+    'bf1 stats'
+    'bf2 bf3';
+  gap: var(--quad-gap);
+}
+.dv-quad {
+  min-width: 0;
+  min-height: 0;
+}
+.dv-bf-1 {
+  grid-area: bf1;
+}
+.dv-bf-2 {
+  grid-area: bf2;
+}
+.dv-bf-3 {
+  grid-area: bf3;
+}
+.dv-stats-quad {
+  display: grid;
+  grid-area: stats;
+  grid-template-columns: minmax(86px, 0.8fr) minmax(0, 1.2fr);
+  gap: 6px;
+}
+.dv-bf-extra {
+  grid-template-columns: repeat(auto-fill, var(--quad-w));
+  margin-top: var(--quad-gap);
+}
+/* Average energy and card types: compact, coloured and titled like the energy curve */
+.dv-stats {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 8px 10px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.dv-average {
+  display: grid;
+  gap: 0;
+}
+.dv-stat-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.dv-average b {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.dv-types {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+  list-style: none;
+}
+.dv-types li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.dv-types .glyph {
+  width: 14px;
+  height: 14px;
+}
+.dv-types b {
+  font-variant-numeric: tabular-nums;
 }
 .dv-curve {
   min-width: 0;
   min-height: 0;
   margin: 0;
+  overflow: hidden;
 }
-.dv-stats {
-  display: grid;
-  gap: 10px;
-  min-width: 150px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
+.dv-curve.deck-curve {
+  min-height: 0;
+  padding: 6px 8px 4px;
 }
-.dv-average {
-  display: grid;
-  gap: 2px;
+.dv-curve .deck-curve-head {
+  white-space: nowrap;
 }
-.dv-stat-label {
-  color: var(--muted);
+.dv-curve .deck-power {
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
-.dv-average b {
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
+.dv-curve .deck-power-list {
+  gap: 2px 8px;
 }
-.dv-types {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dv-types li {
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  align-items: center;
-  gap: 8px;
-}
-.dv-types .glyph {
-  width: 18px;
-  height: 18px;
-}
-.dv-types b {
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 1100px) {
-  .dv-top,
-  .dv-side-row {
-    grid-template-columns: 1fr;
+@media (max-width: 900px) {
+  .dv-top {
+    flex-wrap: wrap;
   }
 }
