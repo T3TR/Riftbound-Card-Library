@@ -46,7 +46,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   <div class="detail-backdrop deck-modal-backdrop" @click.self="emit('close')">
     <div ref="panel" class="deck-modal legend-modal" role="dialog" aria-modal="true" :aria-label="`${leader}: most played cards`" tabindex="-1">
       <button type="button" class="detail-close" aria-label="Close" @click="emit('close')">×</button>
-      <header class="deck-modal-head">
+      <header class="deck-modal-head section-head">
         <h2 class="legend-modal-title">
           <LegendLabel :leader="leader" :index="legendIndex" />
           <span class="legend-modal-meta">

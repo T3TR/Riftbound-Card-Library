@@ -96,7 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       </div>
 
       <div class="detail-body">
-        <header class="detail-head">
+        <header class="detail-head section-head">
           <h2 class="detail-title">{{ card.name }}</h2>
           <span class="detail-owned" :title="owned.title || undefined">{{ owned.text }}</span>
           <span v-if="treatments.length" class="owned-treatments" aria-label="Owned copies by finish and printing">

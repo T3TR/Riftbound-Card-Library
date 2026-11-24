@@ -103,8 +103,10 @@ const selected = ref(null);
       <!-- The top 8: its legends beside their domains -->
       <div class="breakdown-top">
         <section class="breakdown-panel breakdown-top8">
-          <h2>Legends in the top 8</h2>
-          <p class="deck-note">Click a legend for its most played cards and battlefields.</p>
+          <header class="section-head">
+            <h2>Legends in the top 8</h2>
+            <p class="deck-note">Click a legend for its most played cards and battlefields.</p>
+          </header>
           <div class="breakdown-scroll-wrap">
             <div class="breakdown-scroll">
               <LegendsTable :rows="topTable" :columns="TOP8_TABLE.columns" :default-sort="TOP8_TABLE.sort" :legend-index="legends" label="Legends in the top 8" @open="legendOpen = $event" />
@@ -112,21 +114,23 @@ const selected = ref(null);
           </div>
         </section>
         <section class="breakdown-panel breakdown-domains">
-          <h2>Domains in the top 8</h2>
-          <p class="deck-note" title="A two-domain legend counts for both of its domains">Domain distribution of legends in the top 8</p>
+          <header class="section-head">
+            <h2>Domains in the top 8</h2>
+            <p class="deck-note" title="A two-domain legend counts for both of its domains">Domain distribution of legends in the top 8</p>
+          </header>
           <DomainChart :counts="domains" :total="entries.length" />
         </section>
       </div>
 
       <section class="breakdown-panel">
-        <h2>All legends</h2>
+        <header class="section-head"><h2>All legends</h2></header>
         <div class="breakdown-scroll breakdown-scroll-rows">
           <LegendsTable :rows="allTable" :columns="allColumns" :default-sort="ALL_TABLE.sort" :costs="costs" :legend-index="legends" label="All legends" @open="legendOpen = $event" />
         </div>
       </section>
 
       <section class="breakdown-panel">
-        <h2>Most played cards by domain</h2>
+        <header class="section-head"><h2>Most played cards by domain</h2></header>
         <div v-for="d in DOMAINS" :key="d" class="breakdown-domain">
           <h3><GlyphIcon :glyph="glyphStore.domainGlyph(d)" /> {{ d }}</h3>
           <div v-if="cards.byDomain[d].length" class="breakdown-cards">

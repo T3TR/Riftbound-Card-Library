@@ -282,7 +282,7 @@ const selected = ref(null);
   <main class="container collection-page">
     <!-- Showcase -->
     <section class="collection-panel showcase" aria-labelledby="showcase-title">
-      <div class="panel-head">
+      <div class="panel-head section-head">
         <h2 id="showcase-title">Showcase</h2>
         <span class="deck-count">{{ showcaseTitle }}</span>
         <div class="showcase-prefs-wrap">
@@ -328,7 +328,7 @@ const selected = ref(null);
       @dragleave="(e) => !e.currentTarget.contains(e.relatedTarget) && (petOver = false)"
       @drop="onPetDrop($event)"
     >
-      <div class="panel-head">
+      <div class="panel-head section-head">
         <h2 id="pets-title">Pet cards</h2>
         <span class="deck-count">{{ pets.length }}</span>
       </div>
