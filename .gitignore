@@ -21,9 +21,23 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local data: card cache (npm run sync), prices, tournaments (data/uvs/ and the rest), decks and
-# collection. All of it, subfolders included: none of it belongs in git.
-data/
+# Local data. The app's data is committed (cards, sets, indexes, prices, images-*.json, raw/,
+# TopDeck tournaments); these stay out of git:
+# - UVS Games results (hundreds of MB once backfilled) and the OpenRift decklist cache for them
+data/uvs/
+data/tournaments-uvs.json
+data/tournaments-uvs.json.*
+data/openrift/
+# - your own data: collection, decks and card groups (and the older synergies), and their backups
+data/collection.json
+data/collection.json.*
+data/decks/
+data/groups/
+data/synergies/
+data/backup-*/
+# - temporary and lock files
+data/**/*.tmp
+data/**/.lock
 
 # Vite cache
 .vite/

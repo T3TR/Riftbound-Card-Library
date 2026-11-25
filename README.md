@@ -136,17 +136,19 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 
 ## Data and storage
 
-Everything the app keeps lives in `data/`, which git ignores:
+Everything the app keeps lives in `data/`. The app's data is in git, so a fresh clone works without a first sync;
+the UVS results (hundreds of MB once backfilled) and your own collection, decks and card groups are not (see
+`.gitignore`):
 
-| File | What it is |
-| --- | --- |
-| `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. |
-| `prices.json` | Cached prices from PokéWallet. |
-| `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
-| `uvs/` | Cached UVS Games results, a file per month (every player's standing and legend) with that month's rows for the Tournaments page, the Meta Breakdown and search, and `index.json` (how far back the sync has got). An older `tournaments-uvs.json` is moved in on first start. |
-| `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). |
-| `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
-| `collection.json` | Your collection, pet cards and showcase settings. |
+| File | What it is | In git |
+| --- | --- | --- |
+| `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. | yes |
+| `prices.json` | Cached prices from PokéWallet. | yes |
+| `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. | yes |
+| `uvs/` | Cached UVS Games results, a file per month (every player's standing and legend) with that month's rows for the Tournaments page, the Meta Breakdown and search, and `index.json` (how far back the sync has got). An older `tournaments-uvs.json` is moved in on first start. | no |
+| `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). | yes |
+| `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). | no |
+| `collection.json` | Your collection, pet cards and showcase settings. | no |
 
 Kept in git, applied on every sync:
 
