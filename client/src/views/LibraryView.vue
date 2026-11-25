@@ -12,6 +12,7 @@ import { router } from '../tabs/router.js';
 import { itemHref, listOfType, typeOfList } from '../nav/tree.js';
 import DeckBuilder from '../components/DeckBuilder.vue';
 import ItemHeader from '../components/ItemHeader.vue';
+import RecentTrail from '../components/RecentTrail.vue';
 import GroupBuilder from '../components/GroupBuilder.vue';
 
 const KINDS = { decks: 'deck', combos: 'combo', synergies: 'synergy' };
@@ -56,6 +57,7 @@ const label = computed(() => ({ decks: 'Decks', combos: 'Combos', synergies: 'Sy
 
 <template>
   <main class="container deck-view library-page">
+    <RecentTrail />
     <p v-if="store.state.status === 'loading' && !item" class="status">Loading…</p>
     <p v-else-if="store.state.status === 'error' && !item" class="error">{{ store.state.error }}</p>
     <div v-else-if="!item" class="library-empty">

@@ -2,6 +2,7 @@
 import HoverPreview from './components/HoverPreview.vue';
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { cardStore } from './stores/cards.js';
+import './stores/recent.js'; // the recent-pages trail follows every route change
 import { tournamentStore } from './tournaments/store.js';
 import { preloadBreakdown } from './tournaments/breakdownCache.js';
 import { glyphStore } from './stores/glyphs.js';
