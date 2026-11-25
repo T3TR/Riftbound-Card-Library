@@ -70,3 +70,21 @@ export function reminderIndex(texts) {
   }
   return index;
 }
+
+/**
+ * Cut text into runs inside and outside reminder parentheses ("( ... )"), which the printed
+ * cards set in italics: [{ text, reminder }]. Unbalanced parentheses stay plain text.
+ */
+export function splitReminderRuns(text) {
+  text = String(text ?? '');
+  const out = [];
+  const re = /\([^()\n]*\)/g;
+  let last = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index), reminder: false });
+    out.push({ text: m[0], reminder: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), reminder: false });
+  return out;
+}

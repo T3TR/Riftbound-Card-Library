@@ -41,3 +41,22 @@ describe('card text', () => {
     expect(idx.has('Assault')).toBe(false);
   });
 });
+
+describe('reminder runs and keyword styles', async () => {
+  const { splitReminderRuns } = await import('./cardText.js');
+  const { keywordInfo } = await import('./keywords.js');
+  it('cuts reminder parentheses out as their own runs', () => {
+    expect(splitReminderRuns('[Tank] (Hit me first.) Then (x')).toEqual([
+      { text: '[Tank] ', reminder: false },
+      { text: '(Hit me first.)', reminder: true },
+      { text: ' Then (x', reminder: false },
+    ]);
+  });
+  it('styles and explains keywords, with their number', () => {
+    expect(keywordInfo('Assault 2')).toMatchObject({ name: 'Assault', color: 'pink', shape: 'slant', text: 'While I am an attacker, I have +2 :rb_might:.' });
+    expect(keywordInfo('Shield').text).toContain('+1');
+    expect(keywordInfo('Level 6')).toMatchObject({ shape: 'arrow', color: 'lime' });
+    expect(keywordInfo('ADD')).toMatchObject({ name: 'ADD', color: 'grey', text: null });
+    expect(keywordInfo('quick-draw').name).toBe('Quick-Draw');
+  });
+});
