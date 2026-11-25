@@ -148,15 +148,16 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
     let total = 0;
     for (const m of await monthsIn(since)) {
       const tdRows = (byMonth.get(m) ?? []).filter(keep);
-      // UVS rows never have decklists: they only count with nodecks
-      const n = nodecks ? (index?.months?.[m]?.count ?? 0) : 0;
+      // UVS rows have decklists only where OpenRift had them: without nodecks, only those count
+      const n = nodecks ? (index?.months?.[m]?.count ?? 0) : (index?.months?.[m]?.decks ?? 0);
       // A month wholly in the range is counted from the index, and read only for the rows asked
       // for. With a search, its small search rows are searched, and list rows read only for the page.
       const searching = Boolean(plain(q));
       const whole = monthStart(m) >= since && !searching;
       let hits = null; // the tids a search found in this month
-      if (n && searching) hits = new Set((await uvsSearch(m)).filter((r) => endOf(r) >= since && matches(r, q)).map((r) => r.tid));
-      let uvsRows = n && !whole && !searching ? (await uvsList(m)).filter(keep) : null;
+      if (n && searching && nodecks) hits = new Set((await uvsSearch(m)).filter((r) => endOf(r) >= since && matches(r, q)).map((r) => r.tid));
+      // (decklists only: the few months with any are read, so the count is exact)
+      let uvsRows = n && ((!whole && !hits) || !nodecks) ? (await uvsList(m)).filter(keep) : null;
       let count = tdRows.length + (hits ? hits.size : uvsRows ? uvsRows.length : n);
       if (out.length < limit && total + count > offset) {
         if (n && !uvsRows) {
@@ -189,7 +190,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
   /**
    * Every player with a known legend in the range, from both sources: [{ tid, standing, leader,
    * top8, wins, losses, draws }], plus the card fields (cards, champion, battlefields, all) for
-   * published decklists, which only TopDeck has. The same tournaments as meta(), so the Meta
+   * published decklists (TopDeck's, and OpenRift's for UVS events). The same tournaments as meta(), so the Meta
    * Breakdown's All legends counts the same top-8 places and wins as its Legends in the top 8.
    */
   async function decklists({ range = '1m', nowSec = Date.now() / 1000 } = {}) {
@@ -206,7 +207,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
       for (const t of await uvsPlayers(m)) {
         if (endOf(t) < since) continue;
         const cut = topCutOf(t);
-        for (const [standing, leader, wins, losses, draws] of t.rows) out.push({ tid: t.tid, standing, leader, top8: standing <= cut, wins, losses, draws });
+        for (const [standing, leader, wins, losses, draws, deck] of t.rows) out.push({ tid: t.tid, standing, leader, top8: standing <= cut, wins, losses, draws, ...(deck ?? {}) });
       }
     }
     return out;

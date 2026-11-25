@@ -8,6 +8,7 @@ import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js'
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
 import { getTopdeckKey, refreshTournaments } from './sources/topdeck.js';
 import { refreshUvs, uvsEnabled } from './sources/uvs.js';
+import { openriftDecksEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
 import { openUvsStore } from './sources/uvsStore.js';
 import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
@@ -40,6 +41,8 @@ let prices = PRICES_ENABLED ? await loadPrices().catch((err) => (console.error('
 // UVS Games results (no key; UVS_ENABLED=false turns them off), cached in data/tournaments-uvs.json.
 const TOPDECK_ENABLED = Boolean(getTopdeckKey());
 const UVS_ENABLED = uvsEnabled();
+// Decklists for UVS events from OpenRift (no key; OPENRIFT_DECKS_ENABLED=false turns them off)
+const OPENRIFT_DECKS = UVS_ENABLED && openriftDecksEnabled();
 const TOURNAMENTS_ENABLED = TOPDECK_ENABLED || UVS_ENABLED;
 // The UVS cache moved from one file (data/tournaments-uvs.json) to a file per month: move it once, here
 if (UVS_ENABLED) await openUvsStore().catch((err) => console.error('Could not open the UVS tournaments:', err.message));
@@ -58,7 +61,7 @@ function buildBodies(c) {
   const meta = {
     ...c.meta,
     prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
-    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED },
+    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED, openriftDecks: OPENRIFT_DECKS },
     dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
     nextRefreshAt,
     refreshIntervalMinutes: REFRESH_INTERVAL_MS / 60000,
@@ -239,24 +242,32 @@ const refreshSource = (name, run) =>
     })
     .catch((err) => console.error(`Tournament refresh (${name}) failed:`, err.message))
     .finally(invalidateTournaments);
+// UVS: decklists for the events we have first (new events wait while any are left), then a batch
+// of new events and their decklists (see openriftDecks.js syncUvsWithDecks)
+async function syncUvs() {
+  const r = await syncUvsWithDecks({ refreshUvs, decksOn: OPENRIFT_DECKS });
+  const failed = [r.decks, r.uvs, r.decksAfter].find((x) => x?.status === 'error');
+  return failed ?? { status: 'complete' };
+}
 function runTournamentRefresh() {
   if (!TOURNAMENTS_ENABLED || tournamentRefresh) return tournamentRefresh;
   invalidateTournaments();
-  tournamentRefresh = Promise.all([TOPDECK_ENABLED && refreshSource('TopDeck', () => refreshTournaments()), UVS_ENABLED && refreshSource('UVS', () => refreshUvs())]).finally(() => {
+  tournamentRefresh = Promise.all([TOPDECK_ENABLED && refreshSource('TopDeck', () => refreshTournaments()), UVS_ENABLED && refreshSource('UVS', () => syncUvs())]).finally(() => {
     tournamentRefresh = null;
     invalidateTournaments();
   });
   return tournamentRefresh;
 }
 // ?range, ?nodecks=1 (tournaments without a top-8 decklist too), ?q (search), ?offset, ?limit
-// (default 500): { enabled, fetchedAt, refreshing, total, offset, limit, tournaments }
+// (default 500): { enabled, fetchedAt, refreshing, decklists, total, offset, limit, tournaments }
+// (decklists: OpenRift's progress, { backlog, events, attached }, when it's on)
 app.get('/api/tournaments', async (req, res, next) => {
   try {
     if (!TOURNAMENTS_ENABLED) return sendPrepared(req, res, prepareJson({ enabled: false, total: 0, tournaments: [] }));
     const params = { range: rangeParam(req), nodecks: req.query.nodecks === '1', q: String(req.query.q ?? '').slice(0, 100), offset: Number(req.query.offset) || 0, limit: Number(req.query.limit) || PAGE_LIMIT };
     const refreshing = Boolean(tournamentRefresh);
     const key = `list:${JSON.stringify(params)}:${refreshing}`;
-    const body = await preparedBody(key, async () => ({ enabled: true, fetchedAt: await tournaments.fetchedAt(), refreshing, ...(await tournaments.list(params)) }));
+    const body = await preparedBody(key, async () => ({ enabled: true, fetchedAt: await tournaments.fetchedAt(), refreshing, decklists: OPENRIFT_DECKS ? await openriftStatus().catch(() => null) : null, ...(await tournaments.list(params)) }));
     sendPrepared(req, res, body);
   } catch (err) {
     next(err);
@@ -273,7 +284,7 @@ app.get('/api/tournaments/meta', async (req, res, next) => {
   }
 });
 // The Meta Breakdown's players in the range: every player with a known legend in both sources
-// (place, legend and record), and for a published deck (TopDeck only) its champion, main deck
+// (place, legend and record), and for a published deck (TopDeck, and OpenRift for UVS events) its champion, main deck
 // and every card for its price
 app.get('/api/tournaments/decklists', async (req, res, next) => {
   try {

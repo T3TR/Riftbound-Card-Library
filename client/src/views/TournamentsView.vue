@@ -197,8 +197,10 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
       </button>
       <span class="collection-count" role="status"><b>{{ count.toLocaleString() }}</b> tournaments</span>
       <span class="tournaments-updated">
-        <template v-if="state.refreshing">Updating from TopDeck…</template>
+        <template v-if="state.refreshing">Updating…</template>
         <template v-else>Updated {{ updated }}</template>
+        <!-- OpenRift decklists for UVS events: new UVS events wait while any are left to fetch -->
+        <template v-if="state.decklists?.backlog"> · <span title="Decklists from OpenRift for UVS events we have are fetched first; new UVS events wait until they're done">Decklists: {{ state.decklists.backlog.toLocaleString() }} events to go</span></template>
         <button type="button" class="link-button" :disabled="state.refreshing" @click="refresh">Refresh</button>
       </span>
     </template>
@@ -245,7 +247,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </span>
             <span role="cell" class="t-name">
               <span class="t-title">{{ t.name }}</span>
-              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); no decklists">UVS</span>{{ place(t) }}</small>
+              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); decklists from OpenRift where players shared them">UVS</span>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
               <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->

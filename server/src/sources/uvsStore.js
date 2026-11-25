@@ -23,6 +23,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDuplicate } from './uvs.js';
+import { allCards, battlefieldsOf, championOf, playedCards } from './topdeck.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UVS_DIR = path.resolve(__dirname, '../../../data/uvs');
@@ -56,11 +57,18 @@ export function metaRow(t) {
 
 /**
  * A tournament's players with a known legend, for the Meta Breakdown's All legends, or null when
- * none has one: { tid, name, players, startDate, endDate, topCut, rows: [[standing, leader, wins, losses, draws]] }.
+ * none has one: { tid, name, players, startDate, endDate, topCut, rows: [[standing, leader, wins, losses, draws, deck?]] }
+ * (deck: { champion, cards, battlefields, all } when the player's decklist is known).
  * (name and players: for the duplicate check against TopDeck when served.)
  */
 export function playersRow(t) {
-  const rows = (t.standings ?? []).filter((s) => s.leader).map((s) => [s.standing, s.leader, Number(s.wins) || 0, Number(s.losses) || 0, Number(s.draws) || 0]);
+  const rows = (t.standings ?? []).filter((s) => s.leader).map((s) => {
+    const row = [s.standing, s.leader, Number(s.wins) || 0, Number(s.losses) || 0, Number(s.draws) || 0];
+    // A decklist (from OpenRift): the card fields the Meta Breakdown's card stats use, as TopDeck's
+    const cards = s.deckObj ? playedCards(s) : {};
+    if (Object.keys(cards).length) row.push({ champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+    return row;
+  });
   if (!rows.length) return null;
   return { tid: t.tid, name: t.name, players: t.players ?? t.standings.length, startDate: t.startDate ?? null, endDate: t.endDate ?? null, topCut: t.topCut ?? 0, rows };
 }
@@ -156,7 +164,9 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     await writeJson(monthFile(m, '.meta'), meta);
     await writeJson(monthFile(m, '.search'), search);
     await writeJson(monthFile(m, '.players'), players);
-    index.months[m] = { count: list.length, meta: meta.length, players: players.length, tournaments: Object.keys(data.tournaments).length, updatedAt: new Date().toISOString() };
+    const topCut = (t) => (t.topCut > 0 ? Math.min(t.topCut, TOP) : TOP);
+    const decks = list.filter((t) => (t.top ?? []).slice(0, topCut(t)).some((s) => s.hasDeck)).length; // rows the page shows without "Show no decklist"
+    index.months[m] = { count: list.length, decks, meta: meta.length, players: players.length, tournaments: Object.keys(data.tournaments).length, updatedAt: new Date().toISOString() };
     dirty.delete(m);
   }
 
