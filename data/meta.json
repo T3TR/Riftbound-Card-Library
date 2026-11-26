@@ -1,0 +1,12 @@
+{
+  "source": "Riot card gallery (riftbound-card-data)",
+  "sourceId": "riot",
+  "sourceUrl": "https://playriftbound.com/en-us/card-gallery/",
+  "sourceFetchedAt": "2026-11-25T10:14:07.715Z",
+  "sourceOrigin": "live",
+  "syncedAt": "2026-11-25T10:14:07.883Z",
+  "legalityChecked": "2026-11-17",
+  "correctionsChecked": "2026-11-19",
+  "cardCount": 1408,
+  "setCount": 6
+}

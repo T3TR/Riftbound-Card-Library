@@ -1,0 +1,178 @@
+{
+  "sfd-161-221": {
+    "effect": null,
+    "mightBonus": 3
+  },
+  "rad-150-167": {
+    "effect": "<p>[Ganking] (I can move from battlefield to battlefield.)</p>",
+    "mightBonus": 3
+  },
+  "sfd-178-221": {
+    "effect": null,
+    "mightBonus": 4
+  },
+  "unl-019-219": {
+    "effect": "<p>At the end of your turn, if I didn't conquer this turn, unattach this and deal 4 to me.</p>",
+    "mightBonus": 4
+  },
+  "sfd-118-221": {
+    "effect": "<p>When I conquer, channel 1 rune exhausted.</p>",
+    "mightBonus": 2
+  },
+  "sfd-133-221": {
+    "effect": "<p>[Ganking] (I can move from battlefield to battlefield.)</p>",
+    "mightBonus": 2
+  },
+  "sfd-042-221": {
+    "effect": "<p>If this was attached to me this turn, I have an additional +2 :rb_might:.</p>",
+    "mightBonus": 1
+  },
+  "sfd-064-221": {
+    "effect": "<p>[Shield 2] (+2 :rb_might: while I'm a defender.)</p>",
+    "mightBonus": 0
+  },
+  "sfd-134-221": {
+    "effect": "<p>When I conquer, play a Gold gear token exhausted.</p>",
+    "mightBonus": 1
+  },
+  "sfd-095-221": {
+    "effect": null,
+    "mightBonus": 2
+  },
+  "sfd-124-221": {
+    "effect": "<p>When I conquer, discard 1, then draw 1.</p>",
+    "mightBonus": 1
+  },
+  "sfd-033-221": {
+    "effect": "<p>[Tank] (I must be assigned combat damage first.)</p>",
+    "mightBonus": 1
+  },
+  "sfd-139-221": {
+    "effect": null,
+    "mightBonus": 2
+  },
+  "sfd-073-221": {
+    "effect": "<p>I am a Mech.</p>",
+    "mightBonus": 1
+  },
+  "sfd-153-221": {
+    "effect": "<p>When I move, play a 1 :rb_might: Recruit unit token here.</p>",
+    "mightBonus": 0
+  },
+  "sfd-190-221": {
+    "effect": "<p>When I attack or defend, deal 2 to all enemy units here.</p>",
+    "mightBonus": 3
+  },
+  "sfd-051-221": {
+    "effect": "<p>If I would die, kill Guardian Angel instead. Heal me, exhaust me, and recall me.</p>",
+    "mightBonus": 1
+  },
+  "ven-027-166": {
+    "effect": "<p>I have +2 :rb_might: while I'm at a battlefield with exactly one other unit you control.</p>",
+    "mightBonus": 1
+  },
+  "sfd-102-221": {
+    "effect": "<p>[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)</p>",
+    "mightBonus": 1
+  },
+  "unl-188-219": {
+    "effect": "<p>When I conquer, if you assigned 3 or more excess damage, draw 1.</p>",
+    "mightBonus": 3
+  },
+  "unl-096-219": {
+    "effect": "<p>[Hunt] (When I conquer or hold, gain 1 XP.)</p>",
+    "mightBonus": 2
+  },
+  "ven-073-166": {
+    "effect": "<p>I can't be moved by enemy spells and abilities.</p>",
+    "mightBonus": 2
+  },
+  "sfd-150-221": {
+    "effect": "<p>When I conquer or hold, you may play a unit from your trash. (You still pay its costs.)</p>",
+    "mightBonus": 2
+  },
+  "sfd-022-221": {
+    "effect": null,
+    "mightBonus": 2
+  },
+  "rad-071-167": {
+    "effect": "<p>[Shield 2] (+2 :rb_might: while I'm a defender.)</p>",
+    "mightBonus": 0
+  },
+  "ven-011-166": {
+    "effect": "<p>When I move to a battlefield, give me +2 :rb_might: this turn.</p>",
+    "mightBonus": 1
+  },
+  "rad-123-167": {
+    "effect": "<p>[Tank] (I must be assigned combat damage first.)</p>",
+    "mightBonus": 1
+  },
+  "sfd-191-221": {
+    "effect": "<p>Your spells and abilities deal 3 Bonus Damage (while this is attached).</p>",
+    "mightBonus": 3
+  },
+  "sfd-016-221": {
+    "effect": "<p>When I attack or defend, deal 2 to an enemy unit here.</p>",
+    "mightBonus": 0
+  },
+  "sfd-172-221": {
+    "effect": "<p>[Deathknell] — Draw 1. (When I die, get the effect.)</p>",
+    "mightBonus": 1
+  },
+  "sfd-009-221": {
+    "effect": "<p>[Assault 2] (+2 :rb_might: while I'm an attacker.)</p>",
+    "mightBonus": 0
+  },
+  "ven-103-166": {
+    "effect": "<p>1</p>",
+    "mightBonus": null
+  },
+  "ven-137-166": {
+    "effect": "<p>(I am a copy of the chosen unit.)</p>",
+    "mightBonus": 0
+  },
+  "unl-158-219": {
+    "effect": null,
+    "mightBonus": 2
+  },
+  "sfd-192-221": {
+    "effect": "<p>Your units here have [Ganking]. (We can move from battlefield to battlefield.)</p>",
+    "mightBonus": 2
+  },
+  "sfd-030-221": {
+    "effect": "<p>My hold effects are also conquer effects, and vice versa.</p>",
+    "mightBonus": 2
+  },
+  "unl-039-219": {
+    "effect": "<p>[Level 3][&gt;] I have an additional +1 :rb_might:. (While you have 3+ XP, get the effect.)</p>",
+    "mightBonus": 1
+  },
+  "sfd-186-221": {
+    "effect": null,
+    "mightBonus": 3
+  },
+  "sfd-056-221": {
+    "effect": null,
+    "mightBonus": 3
+  },
+  "sfd-059-221": {
+    "effect": null,
+    "mightBonus": 0
+  },
+  "sfd-090-221": {
+    "effect": "<p>[Deathknell] — Banish me. (When I die, get the effect.)</p>",
+    "mightBonus": 2
+  },
+  "sfd-115-221": {
+    "effect": "<p>When I hold, score 1 point.</p>",
+    "mightBonus": 2
+  },
+  "sfd-108-221": {
+    "effect": "<p>When I conquer, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)</p>",
+    "mightBonus": 1
+  },
+  "sfd-086-221": {
+    "effect": "<p>When I hold, play two Gold gear tokens exhausted.</p>",
+    "mightBonus": 2
+  }
+}
