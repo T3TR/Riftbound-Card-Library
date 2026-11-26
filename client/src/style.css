@@ -4511,6 +4511,46 @@ a.price-label:focus-visible {
   }
 }
 
+/* The recent-pages trail: small and muted, over the page title */
+.recent-trail-row:empty {
+  display: none;
+}
+.recent-trail-row {
+  padding-top: 6px;
+}
+.recent-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.recent-trail a {
+  max-width: 22em;
+  overflow: hidden;
+  color: var(--muted);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-trail a:hover,
+.recent-trail a:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.recent-trail [aria-current='page'] {
+  color: var(--text);
+}
+.recent-sep {
+  opacity: 0.6;
+}
+.library-page > .recent-trail {
+  margin: 10px 0 4px;
+}
+
 /* The app's logo before every page title, as tall as the title's text */
 .page-title,
 .item-title {

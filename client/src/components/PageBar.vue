@@ -15,6 +15,7 @@
 // Escape or a click outside closes it. The panel overlays the content below, so opening
 // it never moves anything.
 import { computed, onBeforeUnmount, ref, useId, useSlots } from 'vue';
+import RecentTrail from './RecentTrail.vue';
 
 const props = defineProps({
   title: { type: String, default: '' },
@@ -122,6 +123,8 @@ function onKey(e) {
     @focusout="onFocusOut"
     @keydown="onKey"
   >
+    <!-- The recent-pages trail, small, over a titled bar -->
+    <div v-if="title" class="container recent-trail-row"><RecentTrail /></div>
     <div class="container page-bar-row">
       <h1 v-if="title" class="page-title"><img class="page-logo" src="/rbdb-logo.png" alt="" width="480" height="772" /><span>{{ title }}</span></h1>
       <slot />
