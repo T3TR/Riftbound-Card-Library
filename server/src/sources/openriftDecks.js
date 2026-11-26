@@ -240,6 +240,7 @@ export async function refreshOpenriftDecks({
     let status = 'complete';
     let message;
     let matched = [];
+    let store = null;
     try {
       const stale = !state.listing.fetchedAt || now() - Date.parse(state.listing.fetchedAt) > LISTING_EVERY_MS;
       if (stale) await refreshListing();
@@ -254,7 +255,7 @@ export async function refreshOpenriftDecks({
       }
       const todo = matched.filter((e) => (!only || only.map(String).includes(e.uvsId)) && (!e.known?.done || (e.known.decksSeen ?? 0) < e.decks || e.known.slug !== e.slug)).sort(backlogOrder);
       if (todo.length) log(`Decklists (OpenRift): ${todo.length} of ${matched.length} matched UVS events have decklists to fetch`);
-      const store = await openUvsStore({ dir: uvsDir });
+      store = await openUvsStore({ dir: uvsDir });
       for (const e of todo) {
         const file = path.join(dir, 'events', `${e.uvsId}.json`);
         const cache = await readJson(file, { uvsId: Number(e.uvsId), slug: e.slug, players: [], decks: {} });
@@ -301,7 +302,6 @@ export async function refreshOpenriftDecks({
         } else state.events[e.uvsId] = { ...state.events[e.uvsId], done: true, attached: 0 };
         await writeJson(stateFile, state);
       }
-      await store.flush();
     } catch (err) {
       if (err instanceof BudgetSpent) status = 'partial';
       else {
@@ -309,6 +309,8 @@ export async function refreshOpenriftDecks({
         message = err.message;
       }
     }
+    // The decks put on standings this run are saved however the run ended (a capped run too)
+    if (store) await store.flush().catch((err) => log(`Decklists (OpenRift): could not save: ${err.message}`));
     const backlog = matched.filter((e) => {
       const k = state.events[e.uvsId];
       return !k?.done || (k.decksSeen ?? 0) < e.decks;
