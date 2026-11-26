@@ -23,7 +23,8 @@ import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lock, similarNames } from './uvs.js';
-import { UVS_DIR, openUvsStore, plain, readMonthSearch, readUvsIndex } from './uvsStore.js';
+import { UVS_DIR, duplicateCheck, openUvsStore, plain, readMonthSearch, readUvsIndex } from './uvsStore.js';
+import { countryFromAddress, loadTournaments } from './topdeck.js';
 import { parseDeckPage, parseEras, parseEventList, parseEventPage, toDeckObj } from './openriftParse.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,6 +40,8 @@ const STATE_VERSION = 1;
 
 export const openriftDecksEnabled = () => !/^(0|false|no|off)$/i.test(process.env.OPENRIFT_DECKS_ENABLED?.trim() ?? '');
 export const openriftMaxRequests = () => Number(process.env.OPENRIFT_DECKS_MAX_REQUESTS) || 300;
+// OpenRift's own events (not from UVS or TopDeck) with decklists, added as tournaments of their own
+export const openriftEventsEnabled = () => !/^(0|false|no|off)$/i.test(process.env.OPENRIFT_EVENTS_ENABLED?.trim() ?? '');
 
 // ---------------------------------------------------------------------------------------
 // Matching (pure, unit-tested)
@@ -152,7 +155,11 @@ export async function refreshOpenriftDecks({
   requestCap = openriftMaxRequests(),
   deadline = Infinity,
   signal = null,
-  only = null, // UVS event ids: fetch decks for these alone (a trial run)
+  only = null, // UVS event ids: fetch decks for these alone (a trial run; no OpenRift events added)
+  importOn = openriftEventsEnabled(), // add OpenRift's own events too
+  uvsFirst = true, // false: leave the UVS events' decklists for later (a trial run of the events)
+  importFilter = null, // (listing event) => boolean: which OpenRift events to add (a trial run)
+  topdeckRows = async () => Object.values((await loadTournaments().catch(() => null))?.tournaments ?? {}),
 } = {}) {
   const unlock = await lock(uvsDir); // the UVS store is written: one sync at a time
   if (!unlock) {
@@ -171,7 +178,11 @@ export async function refreshOpenriftDecks({
     let requests = 0;
     let decksFetched = 0;
     let attachedNow = 0;
+    let importedNow = 0;
     let next = 0;
+    let store = null;
+    // TopDeck's events: an OpenRift event TopDeck has isn't added again
+    const tdDup = duplicateCheck(await topdeckRows());
 
     async function get(pathname) {
       for (let attempt = 0; ; attempt++) {
@@ -227,6 +238,7 @@ export async function refreshOpenriftDecks({
       const byDay = new Map();
       for (const m of Object.keys(index.months ?? {})) {
         for (const r of await readMonthSearch(m, uvsDir)) {
+          if (!String(r.tid).startsWith('uvs-')) continue; // UVS events only (the store also has OpenRift's own)
           const start = r.s ?? r.e;
           if (typeof start !== 'number') continue;
           const d = dayOf(start);
@@ -240,7 +252,6 @@ export async function refreshOpenriftDecks({
     let status = 'complete';
     let message;
     let matched = [];
-    let store = null;
     try {
       const stale = !state.listing.fetchedAt || now() - Date.parse(state.listing.fetchedAt) > LISTING_EVERY_MS;
       if (stale) await refreshListing();
@@ -253,9 +264,9 @@ export async function refreshOpenriftDecks({
         const known = state.events[uvsId];
         matched.push({ uvsId, tid: u.tid, slug: ev.slug, decks: ev.decks, players: ev.players ?? u.players, start: u.startDate, known });
       }
-      const todo = matched.filter((e) => (!only || only.map(String).includes(e.uvsId)) && (!e.known?.done || (e.known.decksSeen ?? 0) < e.decks || e.known.slug !== e.slug)).sort(backlogOrder);
+      const todo = matched.filter((e) => uvsFirst && (!only || only.map(String).includes(e.uvsId)) && (!e.known?.done || (e.known.decksSeen ?? 0) < e.decks || e.known.slug !== e.slug)).sort(backlogOrder);
       if (todo.length) log(`Decklists (OpenRift): ${todo.length} of ${matched.length} matched UVS events have decklists to fetch`);
-      store = await openUvsStore({ dir: uvsDir });
+      store = await openUvsStore({ dir: uvsDir, topdeckRows });
       for (const e of todo) {
         const file = path.join(dir, 'events', `${e.uvsId}.json`);
         const cache = await readJson(file, { uvsId: Number(e.uvsId), slug: e.slug, players: [], decks: {} });
@@ -302,6 +313,9 @@ export async function refreshOpenriftDecks({
         } else state.events[e.uvsId] = { ...state.events[e.uvsId], done: true, attached: 0 };
         await writeJson(stateFile, state);
       }
+      // Then OpenRift's own events with decklists that we don't have from another source
+      // (with what's left of this run's requests; these don't hold up new UVS events)
+      if (importOn && !only) await importEvents(matched);
     } catch (err) {
       if (err instanceof BudgetSpent) status = 'partial';
       else {
@@ -309,24 +323,160 @@ export async function refreshOpenriftDecks({
         message = err.message;
       }
     }
-    // The decks put on standings this run are saved however the run ended (a capped run too)
+    // What was put in the store this run is kept, however the run ended
     if (store) await store.flush().catch((err) => log(`Decklists (OpenRift): could not save: ${err.message}`));
     const backlog = matched.filter((e) => {
       const k = state.events[e.uvsId];
       return !k?.done || (k.decksSeen ?? 0) < e.decks;
     }).length;
     const attachedTotal = Object.values(state.events).reduce((a, e) => a + (e.attached ?? 0), 0);
-    state.summary = { backlog, events: matched.length, attached: attachedTotal, listed: state.listing.events.length, fetchedAt: new Date(now()).toISOString() };
+    const imports = Object.values(state.imported ?? {});
+    const importBacklog = importOn ? importCandidates(matched).length : 0;
+    state.summary = {
+      backlog,
+      events: matched.length,
+      attached: attachedTotal,
+      imported: imports.filter((e) => e.tid).length,
+      importedDecks: imports.reduce((a, e) => a + (e.decksAttached ?? 0), 0),
+      importBacklog,
+      listed: state.listing.events.length,
+      fetchedAt: new Date(now()).toISOString(),
+    };
     await writeJson(stateFile, state);
     if (requests || status !== 'complete') {
       log(
-        `Decklists (OpenRift): ${requests} requests, ${decksFetched} decks fetched, ${attachedNow} put on UVS standings; ` +
+        `Decklists (OpenRift): ${requests} requests, ${decksFetched} decks fetched, ${attachedNow} put on UVS standings, ${importedNow} OpenRift events added; ` +
           `${matched.length} of our UVS events have decklists on OpenRift, ${backlog} still to fetch` +
+          (importOn ? `; ${importBacklog} OpenRift events with decklists still to add` : '') +
           (status === 'error' ? `; stopped: ${message}` : ''),
       );
     }
-    return { status, requests, decks: decksFetched, attached: attachedNow, backlog, matched: matched.length, message };
+    return { status, requests, decks: decksFetched, attached: attachedNow, imported: importedNow, backlog, importBacklog, matched: matched.length, message };
+
+    // --- OpenRift's own events ---------------------------------------------------------
+
+    /**
+     * Listing events to add: constructed, finished, with decklists, not one of our UVS events,
+     * not TopDeck's (same day, name or size), and not added (or skipped) yet, or with more
+     * decklists than when they were added. The most players first, then the newest.
+     */
+    function importCandidates(matchedNow) {
+      const ours = new Set(matchedNow.map((e) => e.slug));
+      state.imported ??= {};
+      return state.listing.events
+        .filter((ev) => !ours.has(ev.slug) && (ev.format ?? 'constructed') === 'constructed' && (ev.status ?? 'complete') === 'complete')
+        .filter((ev) => {
+          const k = state.imported[ev.slug];
+          return !k || (!k.skipped && (k.decksSeen ?? 0) < ev.decks);
+        })
+        .filter((ev) => !tdDup({ name: ev.name, startDate: dateSec(ev.date), endDate: dateSec(ev.date), players: ev.players }))
+        .filter((ev) => !importFilter || importFilter(ev))
+        .sort((a, b) => (b.players ?? 0) - (a.players ?? 0) || b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+    }
+
+    async function importEvents(matchedNow) {
+      for (const ev of importCandidates(matchedNow)) {
+        const page = await readEvent(ev.slug);
+        if (!page) {
+          state.imported[ev.slug] = { skipped: 'gone', decksSeen: ev.decks };
+          await writeJson(stateFile, state);
+          continue;
+        }
+        // From UVS or TopDeck: those syncs bring it (and its decklists, for UVS) themselves
+        const from = page.sources.find((s) => /^(uvsgames|uvs|topdeck)$/i.test(s.provider));
+        if (from || page.uvsId != null) {
+          state.imported[ev.slug] = { skipped: from?.provider ?? 'uvsgames', externalId: from?.externalId ?? page.uvsId, decksSeen: ev.decks };
+          await writeJson(stateFile, state);
+          continue;
+        }
+        if (!page.players.length) {
+          state.imported[ev.slug] = { skipped: 'no standings', decksSeen: 0 };
+          await writeJson(stateFile, state);
+          continue;
+        }
+        const id = page.event?.id ?? ev.slug;
+        const file = path.join(dir, 'events', `or-${safe(id)}.json`);
+        const cache = await readJson(file, { id, slug: ev.slug, players: [], decks: {} });
+        cache.event = page.event;
+        cache.sources = page.sources;
+        cache.players = page.players;
+        for (const p of cache.players) {
+          if (!p.token || cache.decks[p.token]) continue;
+          const html = await get(`/meta/decks/${encodeURIComponent(p.token)}`);
+          cache.decks[p.token] = html == null ? { missing: true, cards: [] } : { ...parseDeckPage(html), status: p.status };
+          decksFetched++;
+          if (decksFetched % 25 === 0) await writeJson(file, cache);
+        }
+        await writeJson(file, cache);
+        const row = openriftRow(cache, ev);
+        if (await store.put(row)) importedNow++;
+        state.imported[ev.slug] = { tid: row.tid, decksSeen: ev.decks, decksAttached: row.standings.filter((s) => s.deckObj).length, sources: page.sources.map((s) => s.provider) };
+        await writeJson(stateFile, state);
+      }
+    }
+
+    /** An event page, every page of its standings: { uvsId, event, sources, players } or null. */
+    async function readEvent(slug) {
+      const players = new Map();
+      let first = null;
+      for (let page = 1; page < 100; page++) {
+        const html = await get(`/meta/${encodeURIComponent(slug)}${page > 1 ? `?page=${page}` : ''}`);
+        if (html == null) break;
+        const p = parseEventPage(html);
+        first ??= p;
+        const before = players.size;
+        for (const pl of p.players) players.set(`${pl.key ?? ''}#${pl.rank}#${pl.name}`, pl);
+        if (players.size >= (p.total ?? 0) || players.size === before) break;
+      }
+      return first ? { ...first, players: [...players.values()].sort((a, b) => a.rank - b.rank) } : null;
+    }
   }
+}
+
+const safe = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
+
+/**
+ * An OpenRift event (from its cached page) as a tournament row like UVS's: tid 'or-<OpenRift
+ * id>', source 'openrift', every player's place, name, record and legend, and decks as deckObj.
+ */
+export function openriftRow(cache, listed = {}) {
+  const ev = cache.event ?? {};
+  const date = dateSec(ev.date ?? listed.date);
+  const standings = (cache.players ?? []).map((p) => {
+    const deck = p.token ? cache.decks?.[p.token] : null;
+    const deckObj = deck?.cards?.length ? toDeckObj(deck, { url: `${SITE}/meta/decks/${p.token}`, partial: p.status !== 'full', legend: p.legend }) : null;
+    return {
+      standing: p.rank,
+      name: p.name,
+      id: p.key,
+      leader: p.legend ?? (deckObj ? Object.keys(deckObj.Legend ?? {})[0] ?? null : null),
+      wins: p.wins ?? 0,
+      losses: p.losses ?? 0,
+      draws: p.draws ?? 0,
+      decklist: null,
+      deckObj,
+    };
+  });
+  const location = ev.location ?? listed.location ?? null;
+  return {
+    tid: `or-${cache.id ?? ev.id ?? listed.slug}`,
+    source: 'openrift',
+    openriftSlug: ev.slug ?? listed.slug ?? cache.slug,
+    name: ev.name ?? listed.name ?? 'Unnamed tournament',
+    startDate: Number.isFinite(date) ? date : null,
+    endDate: Number.isFinite(date) ? date : null,
+    country: ev.country || countryFromAddress(location),
+    state: null,
+    city: null,
+    online: /\bonline\b/i.test(`${ev.name ?? ''} ${location ?? ''}`),
+    topCut: 0,
+    swissRounds: null,
+    players: ev.players ?? listed.players ?? standings.length,
+    standings,
+    sources: (cache.sources ?? []).map((s) => s.provider),
+    // where OpenRift got it, as provider:id (e.g. "playriftbound:117581656396065523"): for spotting it from another source
+    sourceIds: (cache.sources ?? []).filter((s) => s.externalId).map((s) => `${s.provider}:${s.externalId}`),
+  };
 }
 
 // ---------------------------------------------------------------------------------------

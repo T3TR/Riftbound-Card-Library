@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { parseDeckPage, parseEras, parseEventList, parseEventPage, toDeckObj } from '../src/sources/openriftParse.js';
-import { attachDecks, backlogOrder, matchListing, matchStanding, refreshOpenriftDecks, syncUvsWithDecks } from '../src/sources/openriftDecks.js';
+import { attachDecks, backlogOrder, matchListing, matchStanding, openriftRow, refreshOpenriftDecks, syncUvsWithDecks } from '../src/sources/openriftDecks.js';
 import { battlefieldsOf, championOf, legendOf, playedCards } from '../src/sources/topdeck.js';
 import { openUvsStore } from '../src/sources/uvsStore.js';
 import { createTournamentService } from '../src/tournamentService.js';
@@ -19,7 +19,7 @@ const START = Date.UTC(2026, 10, 6, 9) / 1000; // 6 Nov 2026 09:00
 test('parseEventList: slug, name, date, players and decklists of each event, and the total', () => {
   const { total, events } = parseEventList(fixture('events.html'));
   assert.equal(total, 2);
-  assert.deepEqual(events[0], { slug: 'test-regional-2026-11-06', name: 'Test Regional', date: '2026-11-06', players: 3, decks: 2, location: 'Somewhere 1, Stuttgart, Germany' });
+  assert.deepEqual(events[0], { slug: 'test-regional-2026-11-06', name: 'Test Regional', date: '2026-11-06', format: 'constructed', status: 'complete', players: 3, decks: 2, location: 'Somewhere 1, Stuttgart, Germany' });
   assert.deepEqual([events[1].name, events[1].players, events[1].decks, events[1].location], ['Nexus Night été', null, 0, null]);
   assert.deepEqual(parseEras(fixture('sitemap-meta-events.xml')), ['VEN', 'OGN']);
   assert.deepEqual(parseEventList('<html>nothing</html>'), { total: null, events: [] });
@@ -185,7 +185,7 @@ test('a run: listing, event page, each deck page once, decks on the standings, s
     const site = fakeSite();
     const now = () => Date.UTC(2026, 10, 25) * 1;
     const logs = [];
-    const r = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, requestCap: 50, log: (m) => logs.push(m) });
+    const r = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, topdeckRows: async () => [], requestCap: 50, log: (m) => logs.push(m) });
     assert.equal(r.status, 'complete');
     assert.deepEqual([r.matched, r.decks, r.attached, r.backlog], [1, 2, 2, 0]);
     assert.ok(site.calls.every((c) => c.ua === 'rbdb (personal project)'));
@@ -214,10 +214,10 @@ test('a run: listing, event page, each deck page once, decks on the standings, s
     assert.equal((await svc.decks('uvs-9001')).top.length, 2);
     // Again: caught up, nothing fetched (the listing is fresh, deck pages are never fetched twice)
     site.calls.length = 0;
-    const again = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, requestCap: 50, log: () => {} });
+    const again = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, topdeckRows: async () => [], requestCap: 50, log: () => {} });
     assert.deepEqual([again.requests, again.backlog], [0, 0]);
     // Much later the listing is read again, but the decks still aren't
-    const later = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now: () => now() + 7 * 3600_000, gapMs: 0, requestCap: 50, log: () => {} });
+    const later = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now: () => now() + 7 * 3600_000, gapMs: 0, topdeckRows: async () => [], requestCap: 50, log: () => {} });
     assert.ok(later.requests > 0);
     assert.ok(site.calls.every((c) => !c.path.startsWith('/meta/decks/')));
   } finally {
@@ -233,17 +233,96 @@ test('a capped run stops part way, keeps what it fetched and reports the backlog
     await uvsStoreWithEvent(uvsDir);
     const site = fakeSite();
     const now = () => Date.UTC(2026, 10, 25) * 1;
-    const capped = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, requestCap: 4, log: () => {} });
+    const capped = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, topdeckRows: async () => [], requestCap: 4, log: () => {} });
     assert.equal(capped.status, 'partial');
     assert.equal(capped.backlog, 1); // the listing fitted in the cap, the decks didn't
-    const rest = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, requestCap: 50, log: () => {} });
+    const rest = await refreshOpenriftDecks({ fetchImpl: site.fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, topdeckRows: async () => [], requestCap: 50, log: () => {} });
     assert.equal(rest.backlog, 0);
     assert.equal(rest.attached, 2);
     // A site that's down: an error result, the cache kept
-    const down = await refreshOpenriftDecks({ fetchImpl: async () => ({ ok: false, status: 403, text: async () => '' }), dir: path.join(dir, 'fresh'), uvsDir, now, gapMs: 0, requestCap: 50, log: () => {} });
+    const down = await refreshOpenriftDecks({ fetchImpl: async () => ({ ok: false, status: 403, text: async () => '' }), dir: path.join(dir, 'fresh'), uvsDir, now, gapMs: 0, topdeckRows: async () => [], requestCap: 50, log: () => {} });
     assert.equal(down.status, 'error');
     assert.match(down.message, /403/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('parseEventPage: the event itself, and where OpenRift got it', () => {
+  const p = parseEventPage(fixture('or-event.html'));
+  assert.deepEqual(p.event, { id: '01a2-or-london', slug: 'london-cup-2026-11-22', name: 'London Cup', date: '2026-11-22', format: 'constructed', tier: 'competitive', status: 'complete', country: 'GB', location: 'Arch 1, Some St, London SE1 6FX, UK', players: 2, organizer: 'A Shop', decks: 1 });
+  assert.deepEqual(p.sources, [{ provider: 'playriftbound', externalId: '117581588139325486', url: 'https://playriftbound.com/en-US/events/117581588139325486' }]);
+  assert.equal(p.uvsId, null);
+  assert.deepEqual(parseEventPage(fixture('or-uvs-event.html')).sources.map((x) => x.provider), ['uvsgames']);
+});
+
+test('openriftRow: a tournament row like UVS\'s, legends from the page or the deck', () => {
+  const players = parseEventPage(fixture('or-event.html')).players;
+  const row = openriftRow({ id: '01a2-or-london', event: parseEventPage(fixture('or-event.html')).event, sources: [{ provider: 'playriftbound', externalId: '117581588139325486' }], players, decks: { TOKdana: parseDeckPage(fixture('deck.html')) } });
+  assert.equal(row.tid, 'or-01a2-or-london');
+  assert.equal(row.source, 'openrift');
+  assert.deepEqual([row.name, row.country, row.players, row.startDate], ['London Cup', 'GB', 2, Date.UTC(2026, 10, 22) / 1000]);
+  assert.deepEqual(row.sources, ['playriftbound']);
+  assert.deepEqual(row.sourceIds, ['playriftbound:117581588139325486']);
+  assert.deepEqual(row.standings.map((s) => [s.standing, s.name, s.leader, s.wins, Boolean(s.deckObj)]), [[1, 'Dana', "Kai'Sa, Daughter of the Void", 3, true], [2, 'Eli', null, 2, false]]);
+  assert.equal(row.standings[0].deckObj.Legend["Kai'Sa, Daughter of the Void"], 1); // the page's legend name
+});
+
+test('adding OpenRift events: only constructed ones from neither UVS nor TopDeck, after the UVS decklists', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'rbdb-openrift-'));
+  try {
+    const uvsDir = path.join(dir, 'uvs');
+    const orDir = path.join(dir, 'openrift');
+    await uvsStoreWithEvent(uvsDir);
+    const site = fakeSite();
+    const pages = {
+      '/meta/events': fixture('events-more.html'),
+      '/meta/london-cup-2026-11-22': fixture('or-event.html'),
+      '/meta/uvs-sourced-2026-11-21': fixture('or-uvs-event.html'),
+      '/meta/decks/TOKdana': fixture('deck.html'),
+    };
+    const fetchImpl = async (url, opts) => {
+      const u = new URL(url);
+      if (u.pathname === '/meta/events' && u.searchParams.get('era') === 'OGN') return { ok: true, status: 200, text: async () => '<html></html>' };
+      if (pages[u.pathname]) {
+        site.calls.push({ path: u.pathname });
+        return { ok: true, status: 200, text: async () => pages[u.pathname] };
+      }
+      return site.fetchImpl(url, opts);
+    };
+    const now = () => Date.UTC(2026, 10, 25);
+    // TopDeck has "Big TopDeck Cup"
+    const topdeckRows = async () => [{ tid: 'td', name: 'Big TopDeck Cup', startDate: Date.UTC(2026, 10, 19) / 1000, endDate: null, players: 40 }];
+    const r = await refreshOpenriftDecks({ fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, requestCap: 100, topdeckRows, log: () => {} });
+    assert.equal(r.status, 'complete');
+    assert.deepEqual([r.attached, r.imported, r.importBacklog], [2, 1, 0]);
+    const paths = site.calls.map((c) => c.path);
+    assert.ok(paths.indexOf('/meta/test-regional-2026-11-06') < paths.indexOf('/meta/london-cup-2026-11-22')); // UVS decklists first
+    assert.ok(!paths.includes('/meta/decks/TOKzed')); // the UVS-sourced event isn't added (UVS brings it)
+    assert.ok(!paths.some((p) => /sealed-thing|topdeck-cup/.test(p))); // sealed, and TopDeck's: not even read
+    const store = await openUvsStore({ dir: uvsDir });
+    const row = await store.get('or-01a2-or-london');
+    assert.equal(row.source, 'openrift');
+    assert.equal(row.standings[0].deckObj.metadata.importedFrom, 'https://openrift.app/meta/decks/TOKdana');
+    assert.equal(await store.get('or-01a2-or-uvs'), null);
+    // Served like the others
+    const svc = createTournamentService({ topdeckOn: false, uvsDir });
+    const nowSec = Date.UTC(2026, 10, 25) / 1000;
+    const list = await svc.list({ range: '1m', nowSec });
+    assert.deepEqual(list.tournaments.map((t) => t.tid).sort(), ['or-01a2-or-london', 'uvs-9001']);
+    assert.equal((await svc.standings('or-01a2-or-london')).standings.length, 2);
+    assert.equal((await svc.decks('or-01a2-or-london')).top.length, 1);
+    // Nothing new: nothing fetched again
+    site.calls.length = 0;
+    const again = await refreshOpenriftDecks({ fetchImpl, dir: orDir, uvsDir, now, gapMs: 0, requestCap: 100, topdeckRows, log: () => {} });
+    assert.deepEqual([again.requests, again.imported, again.importBacklog], [0, 0, 0]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('parseEventPage: rows with wins only (some of OpenRift\'s sources give no losses or draws)', () => {
+  const html = 'players:$R[1]=[$R[2]={id:"x",rank:1,rankIsTier:!1,playerName:"Charon",playerKey:"pnCharon",wins:4,losses:null,draws:null,legend:$R[3]={cardId:"c",name:"Vex, Gloomist"},champion:null,deckId:"d",deckName:"Vex (Charon)",shareToken:"TOKv",listStatus:"full",listShape:null}],total:1},field:$R[9]={}';
+  const [p] = parseEventPage(html).players;
+  assert.deepEqual([p.rank, p.name, p.wins, p.losses, p.draws, p.legend, p.token], [1, 'Charon', 4, null, null, 'Vex, Gloomist', 'TOKv']);
 });

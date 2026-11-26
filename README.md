@@ -25,7 +25,7 @@ Settings in `.env` (git ignores it; every one is optional):
 | --- | --- |
 | `POKEWALLET_API_KEY` | Card prices (TCGplayer, Cardmarket) from [PokéWallet](https://pokewallet.io). Without it, no prices are shown. |
 | `TOPDECK_API_KEY` | Tournament results from [TopDeck.gg](https://topdeck.gg/developers) (free key). Without it, Tournaments and Meta Breakdown explain how to add one. |
-| `OPENRIFT_DECKS_ENABLED` | Decklists for UVS events from OpenRift's Meta Archive (no key), on with UVS by default; `false` turns them off. `OPENRIFT_DECKS_MAX_REQUESTS` (default `300`, one every 2 s) caps one refresh. |
+| `OPENRIFT_DECKS_ENABLED` | Decklists for UVS events from OpenRift's Meta Archive (no key), on with UVS by default; `false` turns them off. `OPENRIFT_DECKS_MAX_REQUESTS` (default `300`, one every 2 s) caps one refresh. `OPENRIFT_EVENTS_ENABLED` (default on): also add OpenRift's own events with decklists. |
 | `UVS_ENABLED` | UVS Games results (public, no key) are on by default; `false` turns them off. `UVS_MIN_PLAYERS` (default `0`: any size) is the smallest event kept, `UVS_MAX_REQUESTS` (default `600`) caps one refresh. |
 | `REFRESH_INTERVAL_MINUTES` | How often the running server refreshes cards and prices (default `180`). |
 | `TOURNAMENT_REFRESH_MINUTES` | How often it refreshes tournaments (default `360`). |
@@ -129,6 +129,11 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   and then their decklists. OpenRift is one person's site, so it's one request every 2 seconds, at most
   `OPENRIFT_DECKS_MAX_REQUESTS` (300) a refresh (the backfill command has no cap). A list OpenRift marks partial is kept,
   flagged as partial.
+- OpenRift's own events with decklists (ones it got from somewhere other than UVS or TopDeck, such as Riot's Play
+  Riftbound events site, where store events moved on 15 October 2026) are added as tournaments too, tagged
+  **OpenRift**, with every player's place, record, legend and decklist. They come after the UVS decklists in each
+  refresh, biggest and newest first, within the same request cap, and don't hold up new UVS events. Events TopDeck
+  has (same day, name and size) and Sealed events are left out.
 
 ### Meta Breakdown
 

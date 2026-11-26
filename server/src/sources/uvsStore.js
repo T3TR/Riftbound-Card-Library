@@ -96,8 +96,8 @@ const DAY = 86400;
 export const plain = (s) => String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** What a search looks through: the name, the place and the top-8 legends. */
 export const searchText = (t) => plain([t.name, t.country, t.state, t.city, ...(t.standings ?? t.top ?? []).slice(0, TOP).map((s) => s.leader)].join(' | '));
-/** A tournament's search row: { tid, s, e, n, p, h } (dates, name and players for the duplicate check; h: searchText). */
-export const searchRow = (t) => ({ tid: t.tid, s: t.startDate ?? null, e: t.endDate ?? null, n: t.name, p: t.players ?? 0, h: searchText(t) });
+/** A tournament's search row: { tid, s, e, n, p, h, ids? } (dates, name and players for the duplicate check; h: searchText; ids: where an OpenRift event came from, e.g. "playriftbound:<id>"). */
+export const searchRow = (t) => ({ tid: t.tid, s: t.startDate ?? null, e: t.endDate ?? null, n: t.name, p: t.players ?? 0, h: searchText(t), ...(t.sourceIds?.length ? { ids: t.sourceIds } : {}) });
 
 /**
  * A fast isDuplicate against many TopDeck rows: (row) => boolean. TopDeck rows are filed by day,
@@ -210,6 +210,17 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     return !before;
   }
 
+  /** Take a tournament out (its month is rewritten on the next flush); true when it was there. */
+  async function remove(tid) {
+    const id = String(tid).replace(/^uvs-/, '');
+    const m = index.events[id];
+    if (!m) return false;
+    delete (await month(m)).tournaments[tid];
+    delete index.events[id];
+    dirty.add(m);
+    return true;
+  }
+
   /** A tournament by tid ('uvs-<id>'), or null. */
   async function get(tid) {
     const id = String(tid).replace(/^uvs-/, '');
@@ -242,6 +253,7 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     has: (id) => Boolean(index.events[String(id)]),
     count: () => Object.keys(index.events).length,
     put,
+    remove,
     get,
     flush,
   };

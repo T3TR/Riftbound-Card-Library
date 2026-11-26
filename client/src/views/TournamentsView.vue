@@ -247,7 +247,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </span>
             <span role="cell" class="t-name">
               <span class="t-title">{{ t.name }}</span>
-              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); decklists from OpenRift where players shared them">UVS</span>{{ place(t) }}</small>
+              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); decklists from OpenRift where players shared them">UVS</span><span v-else-if="t.source === 'openrift'" class="t-source" title="From OpenRift's Meta Archive: results and the decklists players shared">OpenRift</span>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
               <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->
