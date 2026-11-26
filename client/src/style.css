@@ -4634,15 +4634,37 @@ a.price-label:focus-visible {
   color: var(--muted);
 }
 
-/* Overview, top: Legend | Champion | Runes | the curve over average energy and power costs,
-   all as tall as the legend's card */
+/* Overview: every part in a box like the energy curve's */
+.ov-box {
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.ov-box > .dv-stat-label,
+.ov-box h3.dv-stat-label {
+  display: block;
+  margin: 0 0 6px;
+}
+/* Top: [Legend | Champion | Runes] then the curve (about 60%) over average energy and power
+   costs, as tall as the first box */
 .ov-top {
-  --hero-w: clamp(140px, 14vw, 240px);
+  --hero-w: clamp(140px, 13vw, 230px);
   --card-h: calc(var(--hero-w) * 1039 / 744);
   display: grid;
-  grid-template-columns: var(--hero-w) var(--hero-w) var(--hero-w) minmax(300px, 1fr);
+  grid-template-columns: auto minmax(300px, 1fr);
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
+}
+.ov-heroes {
+  display: grid;
+  grid-template-columns: repeat(3, var(--hero-w));
+  gap: 12px;
+}
+.ov-hero {
+  min-width: 0;
 }
 .ov-hero-card {
   width: var(--hero-w);
@@ -4664,16 +4686,12 @@ a.price-label:focus-visible {
 .ov-side {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(90px, 1fr) auto; /* the curve takes what the boxes leave */
+  grid-template-rows: minmax(0, 3fr) minmax(auto, 2fr);
   gap: 10px;
-  min-height: var(--card-h);
   min-width: 0;
 }
 .ov-side .ov-curve {
   grid-column: 1 / -1;
-}
-.ov-box {
-  min-height: 0;
 }
 .ov-curve.deck-curve {
   min-height: 0;
@@ -4683,50 +4701,97 @@ a.price-label:focus-visible {
 .ov-curve .deck-curve-plot {
   min-height: 40px;
 }
-.ov-power li {
-  grid-template-columns: 34px 1fr auto;
+/* Average energy and power costs, small */
+.ov-compact {
+  align-content: start;
+  gap: 4px;
+  padding: 6px 10px;
+  overflow: hidden;
+}
+.ov-compact .dv-average {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ov-compact .dv-average b {
+  font-size: 1rem;
+}
+.ov-compact .dv-types {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 12px;
+  font-size: 0.75rem;
+}
+.ov-compact .dv-types li {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.ov-power .dv-types {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ov-power .dv-types li {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+}
+.ov-compact .dv-types span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ov-power-icons {
   display: inline-flex;
   gap: 2px;
 }
 .ov-power .ov-power-total {
-  margin-top: 3px;
-  padding-top: 5px;
-  border-top: 1px solid var(--border);
   font-weight: 700;
 }
-/* Then the stacks (shrinking as needed) beside a fixed-width deck list */
+/* Then the stacks (shrinking as needed) beside a fixed-width, two-column decklist */
 .ov-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 14px;
   align-items: start;
 }
 .ov-cards {
+  display: grid;
+  gap: 14px;
   min-width: 0;
 }
-.ov-section .section-head {
-  margin-bottom: 10px;
+.ov-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
 }
-.ov-section .section-head h3,
-.ov-list .section-head h3 {
+.ov-list-head .dv-stat-label {
   margin: 0;
-  font-size: var(--section-title-size);
 }
-.ov-list {
-  position: sticky;
-  top: 12px;
+.ov-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
 }
-.ov-list .section-head {
-  margin-bottom: 8px;
+.ov-icon-button:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.ov-list-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.ov-list-col {
+  min-width: 0;
 }
 .ov-list-section h4 {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 10px 0 4px;
-  font-size: 0.85rem;
+  margin: 8px 0 2px;
+  font-size: 0.8rem;
 }
 .ov-list-section ul {
   margin: 0;
@@ -4735,16 +4800,16 @@ a.price-label:focus-visible {
 }
 .ov-list-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   width: 100%;
-  padding: 2px 6px;
+  padding: 1px 4px;
   border: 0;
   border-radius: 4px;
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   text-align: left;
   cursor: pointer;
 }
@@ -4754,15 +4819,11 @@ a.price-label:focus-visible {
 .ov-list-qty {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 .ov-list-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ov-section {
-  margin-bottom: 22px;
 }
 /* One column per energy cost; in a column the cards stack, each tucked under the one above by
    --lift of a card's height (a margin in % follows the column's width, so 139.65% = one card) */
@@ -4834,16 +4895,11 @@ a.price-label:focus-visible {
   height: 100%;
 }
 @media (max-width: 1000px) {
-  .ov-top {
-    grid-template-columns: repeat(3, var(--hero-w));
+  .ov-top,
+  .ov-body {
+    grid-template-columns: minmax(0, 1fr);
   }
   .ov-side {
-    grid-column: 1 / -1;
-  }
-  .ov-body {
-    grid-template-columns: 1fr;
-  }
-  .ov-list {
-    position: static;
+    min-height: 240px;
   }
 }

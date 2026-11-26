@@ -7,9 +7,11 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import PageBar from './PageBar.vue';
 import DeckView from './DeckView.vue';
 import DeckOverview from './DeckOverview.vue';
+import ItemMenu from './ItemMenu.vue';
+import ConfirmModal from './ConfirmModal.vue';
 import { deckStore } from '../stores/library.js';
 import { cardStore } from '../stores/cards.js';
-import { withSections } from '../library/deck.js';
+import { deckText, withSections } from '../library/deck.js';
 
 const props = defineProps({
   deckId: { type: String, required: true },
@@ -38,6 +40,38 @@ async function load(id) {
   }
 }
 watch(() => props.deckId, load, { immediate: true });
+// The ☰ menu beside the name: Copy list, Delete (asks first, then back to My Decks)
+const MENU = [
+  { id: 'copy', label: 'Copy list' },
+  { id: 'delete', label: 'Delete', danger: true },
+];
+const notice = ref('');
+let noticeTimer = 0;
+function say(text) {
+  notice.value = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice.value = ''), 2500);
+}
+const confirming = ref(false);
+const deleting = ref(false);
+async function onMenu(id) {
+  if (id === 'delete') return (confirming.value = true);
+  try {
+    await navigator.clipboard.writeText(deckText(deck.value, lookup.value));
+    say('List copied');
+  } catch {
+    say("Couldn't copy the list");
+  }
+}
+async function confirmDelete() {
+  deleting.value = true;
+  deckStore.state.error = null;
+  await deckStore.remove(props.deckId);
+  deleting.value = false;
+  confirming.value = false;
+  if (deckStore.state.error) error.value = deckStore.state.error;
+  else location.hash = '#/builder/decks';
+}
 async function rename(name) {
   const r = await deckStore.editById(props.deckId, (d) => ({ item: { ...d, name } }));
   if (r.error) error.value = r.error;
@@ -55,10 +89,16 @@ async function rename(name) {
     <p v-if="error" class="error">{{ error }}</p>
     <p v-else-if="!deck" class="status">Loading…</p>
     <template v-else>
-      <DeckView :deck="deck" :lookup="lookup" renamable head-only empty-tags :show-actions="false" @rename="rename" />
+      <DeckView :deck="deck" :lookup="lookup" renamable head-only empty-tags :show-actions="false" @rename="rename">
+        <template #after-name>
+          <ItemMenu :items="MENU" :label="`${deck.name}: options`" @select="onMenu" />
+          <span v-if="notice" class="deck-note" role="status">{{ notice }}</span>
+        </template>
+      </DeckView>
       <DeckOverview v-if="tab === 'overview'" :deck="deck" :lookup="lookup" @open="selected = $event" />
       <p v-else class="status">Coming next.</p>
     </template>
   </main>
+  <ConfirmModal v-if="confirming" :message="`Delete the deck “${deck?.name}”? This can't be undone.`" :busy="deleting" @yes="confirmDelete" @no="confirming = false" />
   <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
 </template>

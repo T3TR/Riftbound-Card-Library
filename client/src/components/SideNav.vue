@@ -14,6 +14,7 @@ import { router } from '../tabs/router.js';
 import { deckStore, groupStore, pendingRename } from '../stores/library.js';
 import { NAV, expandForRoute, itemHref, toggleSection, typeOfList } from '../nav/tree.js';
 import SideNavNode from './SideNavNode.vue';
+import { NAV_OPEN } from '../library/hoverPreview.js';
 
 const CLOSE_DELAY_MS = 300;
 const EXPANDED_KEY = 'rbdb.nav.expanded';
@@ -49,6 +50,7 @@ function show() {
   if (open.value) return;
   expanded.value = expandForRoute(expanded.value, router.activeTabId.value, router.activeSub.value); // the path to the current page
   open.value = true;
+  window.dispatchEvent(new Event(NAV_OPEN)); // hover previews under it hide
   deckStore.refreshList().catch(() => {});
   groupStore.refreshList().catch(() => {});
 }

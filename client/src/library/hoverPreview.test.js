@@ -95,8 +95,8 @@ describe('hover preview cleanup (it never stays stuck)', () => {
     const target = { addEventListener: (t, f) => (listeners[t] = f), removeEventListener: (t) => delete listeners[t] };
     const p = createHoverPreview();
     const unbind = bindPreviewCleanup(p, target);
-    expect(Object.keys(listeners).sort()).toEqual(['blur', 'hashchange', 'keydown', 'pointerdown', 'popstate', 'scroll', 'wheel']);
-    for (const type of Object.keys(listeners)) {
+    expect(Object.keys(listeners).sort()).toEqual(['blur', 'hashchange', 'keydown', 'pointerdown', 'pointerover', 'popstate', 'rbdb:nav-open', 'scroll', 'wheel']);
+    for (const type of Object.keys(listeners).filter((t) => t !== 'pointerover')) {
       p.enter({ id: 'c' }, { x: 0, y: 0 });
       vi.advanceTimersByTime(PREVIEW_DELAY_MS);
       expect(p.state.visible).toBe(true);
@@ -110,6 +110,19 @@ describe('hover preview cleanup (it never stays stuck)', () => {
     expect(p.state.visible).toBe(false);
     unbind();
     expect(Object.keys(listeners)).toEqual([]);
+    vi.useRealTimers();
+  });
+  it('hides when the pointer is over something outside the hovered card (the side nav opening over it)', () => {
+    vi.useFakeTimers();
+    const inside = {};
+    const tile = { isConnected: true, contains: (el) => el === inside || el === tile };
+    const p = createHoverPreview();
+    p.enter({ id: 'c' }, { x: 0, y: 0 }, tile);
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    p.leaveOutside(inside);
+    expect(p.state.visible).toBe(true);
+    p.leaveOutside({}); // the nav panel
+    expect(p.state).toMatchObject({ visible: false, card: null });
     vi.useRealTimers();
   });
 });

@@ -4,6 +4,8 @@
 import { reactive } from 'vue';
 
 export const PREVIEW_DELAY_MS = 300;
+/** A window event the side nav sends when it opens over the page: hover previews hide. */
+export const NAV_OPEN = 'rbdb:nav-open';
 export const PREVIEW_WIDTH = 300; // px, portrait; landscape cards are as wide as this is tall
 const RATIO = 1039 / 744; // card height / width
 
@@ -74,6 +76,10 @@ export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTim
     leaveIf(el) {
       if (!owner || owner === el || owner.isConnected === false) leave();
     },
+    /** Hide unless `target` (what the pointer is over now) is inside the hovered element. */
+    leaveOutside(target) {
+      if ((state.card || state.visible) && owner && !owner.contains(target)) leave();
+    },
   };
 }
 
@@ -87,7 +93,13 @@ export const hoverPreview = createHoverPreview();
 export function bindPreviewCleanup(preview = hoverPreview, target = typeof window === 'undefined' ? null : window) {
   if (!target) return () => {};
   const hide = () => preview.leave();
-  const events = [['hashchange', false], ['popstate', false], ['blur', false], ['scroll', true], ['pointerdown', true], ['wheel', true], ['keydown', true]];
+  // Something opening over the card (the side nav) moves what's under the pointer without a mouseleave
+  const over = (e) => preview.leaveOutside?.(e.target);
+  const events = [['hashchange', false], ['popstate', false], ['blur', false], ['scroll', true], ['pointerdown', true], ['wheel', true], ['keydown', true], [NAV_OPEN, false]];
   for (const [type, capture] of events) target.addEventListener(type, hide, { capture, passive: true });
-  return () => events.forEach(([type, capture]) => target.removeEventListener(type, hide, { capture }));
+  target.addEventListener('pointerover', over, { capture: true, passive: true });
+  return () => {
+    events.forEach(([type, capture]) => target.removeEventListener(type, hide, { capture }));
+    target.removeEventListener('pointerover', over, { capture: true });
+  };
 }
