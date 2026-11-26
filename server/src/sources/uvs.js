@@ -280,7 +280,7 @@ const alive = (pid) => {
   }
 };
 const held = new Set(); // dirs this process is syncing
-async function lock(dir) {
+export async function lock(dir) {
   const file = path.join(dir, '.lock');
   if (held.has(file)) return null;
   await mkdir(dir, { recursive: true });
