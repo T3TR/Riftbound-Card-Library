@@ -9,6 +9,7 @@ import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups }
 import { getTopdeckKey, refreshTournaments } from './sources/topdeck.js';
 import { refreshUvs, uvsEnabled } from './sources/uvs.js';
 import { openriftDecksEnabled, openriftEventsEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
+import { importPrbEvent, removePrbEvent } from './sources/playriftbound.js';
 import { openUvsStore } from './sources/uvsStore.js';
 import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
@@ -63,7 +64,7 @@ function buildBodies(c) {
   const meta = {
     ...c.meta,
     prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
-    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED, openriftDecks: OPENRIFT_DECKS, openriftEvents: OPENRIFT_EVENTS },
+    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED, openriftDecks: OPENRIFT_DECKS, openriftEvents: OPENRIFT_EVENTS, playriftbound: UVS_ENABLED },
     dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
     nextRefreshAt,
     refreshIntervalMinutes: REFRESH_INTERVAL_MS / 60000,
@@ -312,6 +313,29 @@ app.get('/api/tournaments/:tid/decks', async (req, res, next) => {
     const decks = await tournaments.decks(req.params.tid);
     if (!decks) return res.status(404).json({ error: 'Tournament not found' });
     res.json(decks);
+  } catch (err) {
+    next(err);
+  }
+});
+// Add (or refresh) one event from a Play Riftbound link: { url } -> { status, tid, name, players,
+// message }. The server reads that one public event page; added events are kept with the UVS
+// results (data/uvs/) and listed in data/playriftbound/events.json.
+app.post('/api/tournaments/import', express.json({ limit: '4kb' }), async (req, res, next) => {
+  try {
+    if (!UVS_ENABLED) return res.status(400).json({ status: 'off', message: 'Adding events needs the UVS results on (remove UVS_ENABLED=false)' });
+    const r = await importPrbEvent(String(req.body?.url ?? ''));
+    if (r.status === 'added' || r.status === 'updated') invalidateTournaments();
+    const code = { added: 201, updated: 200, duplicate: 409, invalid: 400, 'not-found': 404, 'not-finished': 422, busy: 503 }[r.status] ?? 502;
+    res.status(code).json(r);
+  } catch (err) {
+    next(err);
+  }
+});
+app.delete('/api/tournaments/import/:tid', async (req, res, next) => {
+  try {
+    const r = await removePrbEvent(req.params.tid);
+    if (r.status === 'removed') invalidateTournaments();
+    res.status({ removed: 200, invalid: 400, 'not-found': 404, busy: 503 }[r.status] ?? 500).json(r);
   } catch (err) {
     next(err);
   }

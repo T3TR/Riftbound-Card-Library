@@ -60,6 +60,7 @@ const offlineNote = computed(() => {
         <a v-if="meta.tournaments.uvs" href="https://locator.riftbound.uvsgames.com" target="_blank" rel="noopener noreferrer">UVS Games</a>.
         <template v-if="meta.tournaments.openriftEvents">More events, and decklists for UVS events, from <a href="https://openrift.app/meta" target="_blank" rel="noopener noreferrer">OpenRift</a>.</template>
         <template v-else-if="meta.tournaments.openriftDecks">Decklists for UVS events from <a href="https://openrift.app/meta" target="_blank" rel="noopener noreferrer">OpenRift</a>.</template>
+        <template v-if="meta.tournaments.playriftbound">Events added from <a href="https://playriftbound.com/en-US/events" target="_blank" rel="noopener noreferrer">Play Riftbound</a> links.</template>
         Chinese card images from <a href="https://openrift.app" target="_blank" rel="noopener noreferrer">OpenRift</a>.
       </p>
       <p class="footer-credit">

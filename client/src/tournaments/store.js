@@ -63,4 +63,7 @@ function prefetch() {
   loadList().catch(() => {});
 }
 
-export const tournamentStore = { loadList, loadMeta, loadDecks, prefetch };
+/** Forget every loaded response (an event was added or removed). */
+const invalidate = () => loads.clear();
+
+export const tournamentStore = { loadList, loadMeta, loadDecks, prefetch, invalidate };

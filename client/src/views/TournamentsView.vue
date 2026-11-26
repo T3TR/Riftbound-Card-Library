@@ -170,6 +170,44 @@ async function openDeck(t, standing) {
     modalError.value = `Couldn't load the decklist (${err.message})`;
   }
 }
+// --- Add an event from a Play Riftbound link ---------------------------------------------------
+// Riot's events site has no public list of events, so they're added one at a time from a link:
+// the server reads that event's page once. Added events can be refreshed and removed again.
+const adding = ref(false); // the form is open
+const addUrl = ref('');
+const addBusy = ref(false);
+const addMessage = ref(null); // { text, error }
+async function importEvent(url) {
+  addBusy.value = true;
+  addMessage.value = null;
+  try {
+    const res = await fetch('/api/tournaments/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      addMessage.value = { text: `${body.status === 'updated' ? 'Updated' : 'Added'} ${body.name} (${body.players} players)` };
+      addUrl.value = '';
+      tournamentStore.invalidate();
+      withoutDecks.value = true; // Play Riftbound events have no decklists: they show with "Show no decklist"
+      await load(true);
+    } else addMessage.value = { text: body.message ?? `Couldn't add it (${res.status})`, error: true };
+  } catch (err) {
+    addMessage.value = { text: `Couldn't add it (${err.message})`, error: true };
+  } finally {
+    addBusy.value = false;
+  }
+}
+async function removeEvent(t) {
+  if (!window.confirm(`Remove "${t.name}" from the list? You can add it again from its link.`)) return;
+  addMessage.value = null;
+  const res = await fetch(`/api/tournaments/import/${encodeURIComponent(t.tid)}`, { method: 'DELETE' }).catch((err) => ({ ok: false, statusText: err.message }));
+  if (!res.ok) {
+    addMessage.value = { text: `Couldn't remove it (${res.status ?? res.statusText})`, error: true };
+    return;
+  }
+  tournamentStore.invalidate();
+  await load(true);
+}
+
 // Toast after Add to decks, with a link to the new deck
 const toast = ref(null); // { text, href }
 let toastTimer = 0;
@@ -202,6 +240,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
         <!-- OpenRift decklists for UVS events: new UVS events wait while any are left to fetch -->
         <template v-if="state.decklists?.backlog"> · <span title="Decklists from OpenRift for UVS events we have are fetched first; new UVS events wait until they're done">Decklists: {{ state.decklists.backlog.toLocaleString() }} events to go</span></template>
         <button type="button" class="link-button" :disabled="state.refreshing" @click="refresh">Refresh</button>
+        <button v-if="cardStore.state.meta?.tournaments?.playriftbound !== false" type="button" class="link-button" :aria-expanded="adding ? 'true' : 'false'" title="Add an event from its Play Riftbound link" @click="adding = !adding">Add event</button>
       </span>
     </template>
   </PageBar>
@@ -214,6 +253,15 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
     </div>
 
     <template v-else>
+
+      <form v-if="adding" class="tournament-add" @submit.prevent="importEvent(addUrl)">
+        <label for="tournament-add-url">Play Riftbound event link</label>
+        <input id="tournament-add-url" v-model="addUrl" type="url" required placeholder="https://playriftbound.com/en-US/events/…" :disabled="addBusy" />
+        <button type="submit" class="deck-button" :disabled="addBusy || !addUrl.trim()">{{ addBusy ? 'Adding…' : 'Add' }}</button>
+        <button type="button" class="link-button" @click="adding = false">Close</button>
+        <small>Store events are on Riot's Play Riftbound site, which has no public list of events: paste an event's link to add its results (places and records; it has no legends or decklists).</small>
+      </form>
+      <p v-if="addMessage" :class="addMessage.error ? 'error' : 'status'" role="status">{{ addMessage.text }}</p>
 
       <p v-if="state.error" class="error">{{ state.error }}</p>
       <p v-else-if="state.loading" class="status">Loading tournaments…</p>
@@ -247,7 +295,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </span>
             <span role="cell" class="t-name">
               <span class="t-title">{{ t.name }}</span>
-              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); decklists from OpenRift where players shared them">UVS</span><span v-else-if="t.source === 'openrift'" class="t-source" title="From OpenRift's Meta Archive: results and the decklists players shared">OpenRift</span>{{ place(t) }}</small>
+              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); decklists from OpenRift where players shared them">UVS</span><span v-else-if="t.source === 'openrift'" class="t-source" title="From OpenRift's Meta Archive: results and the decklists players shared">OpenRift</span><span v-else-if="t.source === 'playriftbound'" class="t-source" title="Added from its Play Riftbound link: places and records, no legends or decklists">Play Riftbound</span>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
               <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->
@@ -288,6 +336,11 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
                 {{ standingsBusy === t.tid && b.depth > 8 ? 'Loading…' : b.label }}
               </button>
               <span v-if="standingsError" class="error">{{ standingsError }}</span>
+            </div>
+            <div v-if="t.source === 'playriftbound'" class="t-depth">
+              <a v-if="t.url" class="deck-button" :href="t.url" target="_blank" rel="noopener noreferrer">View on Play Riftbound</a>
+              <button type="button" class="deck-button" :disabled="addBusy" title="Read the event's page again" @click="importEvent(t.url)">Refresh</button>
+              <button type="button" class="deck-button" @click="removeEvent(t)">Remove</button>
             </div>
           </div>
         </div>

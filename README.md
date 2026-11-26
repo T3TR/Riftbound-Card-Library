@@ -134,6 +134,11 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   **OpenRift**, with every player's place, record, legend and decklist. They come after the UVS decklists in each
   refresh, biggest and newest first, within the same request cap, and don't hold up new UVS events. Events TopDeck
   has (same day, name and size) and Sealed events are left out.
+- **Add event**: store events have been on Riot's Play Riftbound site since 15 October 2026, which has no public
+  list of events. Paste an event's link (`https://playriftbound.com/en-US/events/<id>`) and the server reads that one
+  public page for its final standings (places, names with tag lines, records, dates, venue); there are no legends or
+  decklists, so it shows with **Show no decklist**, tagged **Play Riftbound**. An open row has **Refresh** (read the
+  page again) and **Remove**. Events TopDeck, UVS or OpenRift already have aren't added twice.
 
 ### Meta Breakdown
 
@@ -157,6 +162,7 @@ Everything the app keeps lives in `data/`, which git ignores:
 | `prices.json` | Cached prices from PokéWallet. |
 | `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. |
 | `uvs/` | Cached UVS Games results, a file per month (every player's standing and legend) with that month's rows for the Tournaments page, the Meta Breakdown and search, and `index.json` (how far back the sync has got). An older `tournaments-uvs.json` is moved in on first start. |
+| `playriftbound/events.json` | The events added from Play Riftbound links (their results are kept with the UVS ones in `uvs/`). |
 | `openrift/` | OpenRift decklists for UVS events: `state.json` (which events have them, how far it has got) and an `events/<uvs id>.json` per event (its players and every deck fetched, kept for good). |
 | `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). |
@@ -180,7 +186,7 @@ Open pages pick up new data by themselves.
 - **Cards:** Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
   [riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`).
 - **Prices:** [PokéWallet](https://pokewallet.io): TCGplayer market price (USD) and Cardmarket low price (EUR).
-- **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg; [UVS Games](https://locator.riftbound.uvsgames.com): results from the Riftbound Gaming Network; [OpenRift](https://openrift.app/meta): decklists for UVS events.
+- **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg; [UVS Games](https://locator.riftbound.uvsgames.com): results from the Riftbound Gaming Network; [OpenRift](https://openrift.app/meta): decklists for UVS events, and more events; [Play Riftbound](https://playriftbound.com/en-US/events): events added from their links.
 - **Flags:** [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT).
 
 RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not

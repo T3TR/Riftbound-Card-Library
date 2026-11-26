@@ -22,8 +22,9 @@ export const PAGE_LIMIT = 500;
 const MAX_LIMIT = 2000;
 const KEEP_MONTHS = 3; // UVS months of list and meta rows kept in memory (a month at full scale is ~15k rows)
 
-// Tournaments kept in the per-month store (data/uvs/): UVS's, and OpenRift's own events ('or-…')
-const inStore = (tid) => /^(uvs|or)-/.test(String(tid));
+// Tournaments kept in the per-month store (data/uvs/): UVS's, OpenRift's own events ('or-…') and
+// events added from a Play Riftbound link ('prb-…')
+const inStore = (tid) => /^(uvs|or|prb)-/.test(String(tid));
 export const rangeOf = (r) => (r in RANGE_DAYS ? r : '1m');
 /** The earliest end date (unix seconds) a range includes. */
 export function sinceOf(range, nowSec) {

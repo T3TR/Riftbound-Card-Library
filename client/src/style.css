@@ -2511,6 +2511,21 @@ input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.tournament-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.tournament-add input {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.tournament-add small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
 .t-source {
   margin-right: 6px;
   padding: 0 5px;
