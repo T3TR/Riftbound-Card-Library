@@ -83,14 +83,9 @@ const panelActiveCount = computed(() => panelFilters.filter((f) => f.isActive(pr
       </FilterSection>
     </template>
 
-    <template #end>
-      <ActiveFilters
-        v-if="chips.length"
-        class="bar-chips"
-        :chips="chips"
-        @remove="emit('remove', $event)"
-        @clear="emit('clear')"
-      />
+    <!-- Count, zoom and sort: on the top row at the far right when there's room; flex-wrap moves
+         them onto their own line (still right-aligned) when there isn't -->
+    <template #after>
       <div class="bar-results">
         <span class="result-count" aria-live="polite">
           {{ resultCount.toLocaleString() }} {{ resultCount === 1 ? 'card' : 'cards' }}
@@ -98,6 +93,11 @@ const panelActiveCount = computed(() => panelFilters.filter((f) => f.isActive(pr
         <ZoomControl />
         <SortControl :sorts="SORTS" :sort="sort" :dir="dir" @update:sort="emit('update:sort', $event)" @update:dir="emit('update:dir', $event)" />
       </div>
+    </template>
+
+    <!-- Active filters, on a row of their own under the bar (only when there are any) -->
+    <template v-if="chips.length" #end>
+      <ActiveFilters class="bar-chips" :chips="chips" @remove="emit('remove', $event)" @clear="emit('clear')" />
     </template>
   </PageBar>
 </template>

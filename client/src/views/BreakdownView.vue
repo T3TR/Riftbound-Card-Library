@@ -83,10 +83,10 @@ const selected = ref(null);
         {{ r.label }}
       </button>
     </div>
-    <!-- Tournaments and players: both sources. Decklists: only TopDeck publishes them (UVS has results only) -->
+    <!-- Tournaments and players: both sources. Decklists: TopDeck's, and OpenRift's for UVS events -->
     <span v-if="!state.loading && state.enabled && !state.error" class="collection-count" role="status">
       From <b>{{ tournamentCount.toLocaleString() }}</b> tournaments and <b>{{ players.toLocaleString() }}</b> players with a known legend;
-      <span title="Card lists come from TopDeck.gg only: UVS Games results have no decklists"><b>{{ cards.deckCount.toLocaleString() }}</b> decklists ({{ top8Decks.toLocaleString() }} in the top 8)</span>
+      <span title="Card lists from TopDeck.gg, and from OpenRift for UVS Games events"><b>{{ cards.deckCount.toLocaleString() }}</b> decklists ({{ top8Decks.toLocaleString() }} in the top 8)</span>
     </span>
   </PageBar>
 

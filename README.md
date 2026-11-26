@@ -25,6 +25,7 @@ Settings in `.env` (git ignores it; every one is optional):
 | --- | --- |
 | `POKEWALLET_API_KEY` | Card prices (TCGplayer, Cardmarket) from [PokéWallet](https://pokewallet.io). Without it, no prices are shown. |
 | `TOPDECK_API_KEY` | Tournament results from [TopDeck.gg](https://topdeck.gg/developers) (free key). Without it, Tournaments and Meta Breakdown explain how to add one. |
+| `OPENRIFT_DECKS_ENABLED` | Decklists for UVS events from OpenRift's Meta Archive (no key), on with UVS by default; `false` turns them off. `OPENRIFT_DECKS_MAX_REQUESTS` (default `300`, one every 2 s) caps one refresh. `OPENRIFT_EVENTS_ENABLED` (default on): also add OpenRift's own events with decklists. |
 | `UVS_ENABLED` | UVS Games results (public, no key) are on by default; `false` turns them off. `UVS_MIN_PLAYERS` (default `0`: any size) is the smallest event kept, `UVS_MAX_REQUESTS` (default `600`) caps one refresh. |
 | `REFRESH_INTERVAL_MINUTES` | How often the running server refreshes cards and prices (default `180`). |
 | `TOURNAMENT_REFRESH_MINUTES` | How often it refreshes tournaments (default `360`). |
@@ -106,7 +107,8 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
 ### Tournaments
 
 - Riftbound Constructed results from TopDeck.gg and UVS Games (Riot's Riftbound Gaming Network, tagged **UVS**; results
-  and legends only, no decklists, so they show under **Show no decklist**), newest first: date, country flag, name, winner (legend and domains)
+  and legends; decklists from [OpenRift](https://openrift.app/meta) where players shared them there, otherwise they
+  show under **Show no decklist**), newest first: date, country flag, name, winner (legend and domains)
   and players.
 - Search by legend, place or name. Time: **1 month** (default), **6 months**, **All time**. By default only events
   with published decklists show; **Show no decklist** shows the rest. The server sends only the chosen range, 500 rows
@@ -121,6 +123,17 @@ too: they open the card on TCGplayer or Cardmarket in a new tab.
   at a time (`npm run tournaments:uvs` runs one now). `npm run tournaments:uvs:backfill` keeps going until the backfill
   is done (`npm run tournaments:uvs:backfill -- --hours=10` stops after 10 hours; Ctrl+C stops it cleanly). It can run
   beside `npm run dev`: the server's own UVS refresh waits its turn, and the pages show new results as they're saved.
+- Decklists for UVS events come from OpenRift's Meta Archive (its event pages link the UVS event; each deck page is
+  fetched once and kept). Decklists come first: while any of the UVS events we have still has decklists to fetch, new
+  UVS events wait (the Tournaments page shows how many are left); after that, each refresh takes a batch of UVS events
+  and then their decklists. OpenRift is one person's site, so it's one request every 2 seconds, at most
+  `OPENRIFT_DECKS_MAX_REQUESTS` (300) a refresh (the backfill command has no cap). A list OpenRift marks partial is kept,
+  flagged as partial.
+- OpenRift's own events with decklists (ones it got from somewhere other than UVS or TopDeck, such as Riot's Play
+  Riftbound events site, where store events moved on 15 October 2026) are added as tournaments too, tagged
+  **OpenRift**, with every player's place, record, legend and decklist. They come after the UVS decklists in each
+  refresh, biggest and newest first, within the same request cap, and don't hold up new UVS events. Events TopDeck
+  has (same day, name and size) and Sealed events are left out.
 
 ### Meta Breakdown
 
@@ -146,6 +159,7 @@ the UVS results (hundreds of MB once backfilled) and your own collection, decks 
 | `prices.json` | Cached prices from PokéWallet. | yes |
 | `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. | yes |
 | `uvs/` | Cached UVS Games results, a file per month (every player's standing and legend) with that month's rows for the Tournaments page, the Meta Breakdown and search, and `index.json` (how far back the sync has got). An older `tournaments-uvs.json` is moved in on first start. | no |
+| `openrift/` | OpenRift decklists for UVS events: `state.json` (which events have them, how far it has got) and an `events/<uvs id>.json` per event (its players and every deck fetched, kept for good). | no |
 | `images-zh-cn.json` | Our card id -> OpenRift's Simplified Chinese image id (the images load from OpenRift when shown). | yes |
 | `decks/`, `groups/` | Your decks and card groups, one JSON file each (a name and card ids). | no |
 | `collection.json` | Your collection, pet cards and showcase settings. | no |
@@ -168,7 +182,7 @@ Open pages pick up new data by themselves.
 - **Cards:** Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
   [riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`).
 - **Prices:** [PokéWallet](https://pokewallet.io): TCGplayer market price (USD) and Cardmarket low price (EUR).
-- **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg; [UVS Games](https://locator.riftbound.uvsgames.com): results from the Riftbound Gaming Network.
+- **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg; [UVS Games](https://locator.riftbound.uvsgames.com): results from the Riftbound Gaming Network; [OpenRift](https://openrift.app/meta): decklists for UVS events.
 - **Flags:** [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT).
 
 RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not

@@ -4067,31 +4067,70 @@ a.price-label:focus-visible {
   }
 }
 
-/* ---- Keywords in card text: a badge; its reminder text in a bubble on hover or focus ---- */
-.kw-badge {
+/* ---- Keywords in card text, styled like the printed cards (shapes and colours from the
+   League of Legends Wiki's Riftbound keyword styles); what a keyword means shows in a
+   bubble on hover or focus ---- */
+:root {
+  --kw-pink: #cb2f68;
+  --kw-teal: #007460;
+  --kw-lime: #94b42b;
+  --kw-grey: #6c6d6c;
+  --kw-ink: #080000;
+  --kw-white: #efefef;
+}
+.card-text {
+  line-height: 1.6;
+}
+.card-text .reminder {
+  font-style: italic;
+  color: var(--muted);
+}
+.kw-wrap {
   position: relative;
   display: inline-block;
-  padding: 0 7px;
-  border: 1px solid rgb(200 164 90 / 0.65);
-  border-radius: 5px;
-  background: rgb(200 164 90 / 0.16);
-  color: var(--accent);
-  font-size: 0.8em;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  line-height: 1.55;
-  text-transform: uppercase;
-  white-space: nowrap;
-  vertical-align: 0.05em;
+  vertical-align: 0.02em;
 }
-.kw-badge.has-reminder {
+.kw-wrap + .kw-wrap {
+  margin-left: -2px;
+}
+.kw {
+  display: inline-block;
+  padding: 0 9px;
+  line-height: 1.45;
+  white-space: nowrap;
+  font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+}
+.kw-slant {
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.kw-arrow {
+  padding-right: 11px;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%);
+}
+.kw-text {
+  display: inline-block;
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transform: skew(-15deg);
+}
+.kw-pink { background: var(--kw-pink); color: var(--kw-white); }
+.kw-teal { background: var(--kw-teal); color: var(--kw-white); }
+.kw-lime { background: var(--kw-lime); color: var(--kw-ink); }
+.kw-grey { background: var(--kw-grey); color: var(--kw-white); }
+.kw-wrap.has-tip {
   cursor: help;
 }
-.kw-badge.has-reminder:hover,
-.kw-badge.has-reminder:focus-visible {
-  background: var(--accent);
-  color: var(--bg);
+.kw-wrap.has-tip:hover .kw,
+.kw-wrap.has-tip:focus-visible .kw {
+  filter: brightness(1.18);
+}
+.kw-wrap:focus-visible {
   outline: none;
+}
+.kw-wrap:focus-visible .kw {
+  box-shadow: inset 0 0 0 2px var(--kw-white);
 }
 .kw-bubble {
   position: absolute;
@@ -4099,7 +4138,7 @@ a.price-label:focus-visible {
   left: -6px;
   z-index: 5;
   width: max-content;
-  max-width: 280px;
+  max-width: 290px;
   padding: 9px 12px;
   border: 1px solid var(--accent);
   border-radius: 12px;
@@ -4107,10 +4146,9 @@ a.price-label:focus-visible {
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
   color: #2a2116;
   font-size: 0.85rem;
+  font-style: normal;
   font-weight: 500;
-  letter-spacing: normal;
   line-height: 1.4;
-  text-transform: none;
   white-space: normal;
   opacity: 0;
   visibility: hidden;
@@ -4118,7 +4156,7 @@ a.price-label:focus-visible {
   transition: opacity 0.12s ease, transform 0.12s ease, visibility 0s linear 0.12s;
   pointer-events: none;
 }
-/* The bubble's tail, pointing at the badge */
+/* The bubble's tail, pointing at the keyword */
 .kw-bubble::before {
   content: '';
   position: absolute;
@@ -4131,8 +4169,23 @@ a.price-label:focus-visible {
   background: #f4ecd9;
   transform: rotate(45deg);
 }
-.kw-badge:hover .kw-bubble,
-.kw-badge:focus-visible .kw-bubble {
+.kw-bubble-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.kw-bubble-name {
+  font-weight: 800;
+}
+.kw-bubble-kind {
+  color: #6b5a40;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.kw-wrap:hover .kw-bubble,
+.kw-wrap:focus-visible .kw-bubble {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -4509,4 +4562,67 @@ a.price-label:focus-visible {
       'curve stats';
     grid-template-rows: auto var(--quad-h) var(--quad-h) auto;
   }
+}
+
+/* The recent-pages trail: small and muted, over the page title */
+.recent-trail-row:empty {
+  display: none;
+}
+.recent-trail-row {
+  padding-top: 6px;
+}
+.recent-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.recent-trail a {
+  max-width: 22em;
+  overflow: hidden;
+  color: var(--muted);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-trail a:hover,
+.recent-trail a:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.recent-trail [aria-current='page'] {
+  color: var(--text);
+}
+.recent-sep {
+  opacity: 0.6;
+}
+.library-page > .recent-trail {
+  margin: 10px 0 4px;
+}
+
+/* The app's logo before every page title, as tall as the title's text */
+.page-title,
+.item-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.page-title > span,
+.item-title > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-logo {
+  flex: none;
+  width: auto;
+  height: 1em; /* the title's font size: about 1.75rem */
+}
+/* Card Gallery: count, zoom and sort at the far right of the top row (or of their own row) */
+.page-bar-row > .bar-results {
+  margin-left: auto;
 }

@@ -7,7 +7,7 @@
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
-import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record } from '../tournaments/tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record, recordKnown } from '../tournaments/tournaments.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
@@ -197,8 +197,10 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
       </button>
       <span class="collection-count" role="status"><b>{{ count.toLocaleString() }}</b> tournaments</span>
       <span class="tournaments-updated">
-        <template v-if="state.refreshing">Updating from TopDeck…</template>
+        <template v-if="state.refreshing">Updating…</template>
         <template v-else>Updated {{ updated }}</template>
+        <!-- OpenRift decklists for UVS events: new UVS events wait while any are left to fetch -->
+        <template v-if="state.decklists?.backlog"> · <span title="Decklists from OpenRift for UVS events we have are fetched first; new UVS events wait until they're done">Decklists: {{ state.decklists.backlog.toLocaleString() }} events to go</span></template>
         <button type="button" class="link-button" :disabled="state.refreshing" @click="refresh">Refresh</button>
       </span>
     </template>
@@ -245,7 +247,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             </span>
             <span role="cell" class="t-name">
               <span class="t-title">{{ t.name }}</span>
-              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); no decklists">UVS</span>{{ place(t) }}</small>
+              <small><span v-if="t.source === 'uvs'" class="t-source" title="Results from UVS Games (Riot's Riftbound Gaming Network); decklists from OpenRift where players shared them">UVS</span><span v-else-if="t.source === 'openrift'" class="t-source" title="From OpenRift's Meta Archive: results and the decklists players shared">OpenRift</span>{{ place(t) }}</small>
             </span>
             <span role="cell" class="t-winner">
               <!-- A deck to open only with a known legend and a decklist; otherwise plain text -->
@@ -271,7 +273,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
                   <LegendLabel preview :leader="s.leader" :index="legends" />
                 </button>
                 <span v-else class="t-legend plain" :title="s.hasDeck ? 'No legend given' : 'No decklist published'"><LegendLabel preview :leader="s.leader" :index="legends" /></span>
-                <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
+                <span class="t-record" :title="recordKnown(s) ? 'Wins - losses - draws' : 'Not known: this event\'s source gives wins only'">{{ record(s) }}</span>
               </li>
             </ol>
             <div v-if="depthButtons(t.players, depthOf(t.tid)).length" class="t-depth">

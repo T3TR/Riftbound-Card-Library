@@ -23,6 +23,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDuplicate } from './uvs.js';
+import { allCards, battlefieldsOf, championOf, playedCards } from './topdeck.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UVS_DIR = path.resolve(__dirname, '../../../data/uvs');
@@ -56,11 +57,20 @@ export function metaRow(t) {
 
 /**
  * A tournament's players with a known legend, for the Meta Breakdown's All legends, or null when
- * none has one: { tid, name, players, startDate, endDate, topCut, rows: [[standing, leader, wins, losses, draws]] }.
+ * none has one: { tid, name, players, startDate, endDate, topCut, rows: [[standing, leader, wins, losses, draws, deck?]] }
+ * (deck: { champion, cards, battlefields, all } when the player's decklist is known).
  * (name and players: for the duplicate check against TopDeck when served.)
  */
 export function playersRow(t) {
-  const rows = (t.standings ?? []).filter((s) => s.leader).map((s) => [s.standing, s.leader, Number(s.wins) || 0, Number(s.losses) || 0, Number(s.draws) || 0]);
+  const rows = (t.standings ?? []).filter((s) => s.leader).map((s) => {
+    // A record that isn't known (a wins-only source): null, so it's never added into win rates
+    const known = s.recordKnown !== false && s.wins != null;
+    const row = [s.standing, s.leader, known ? Number(s.wins) || 0 : null, known ? Number(s.losses) || 0 : null, known ? Number(s.draws) || 0 : null];
+    // A decklist (from OpenRift): the card fields the Meta Breakdown's card stats use, as TopDeck's
+    const cards = s.deckObj ? playedCards(s) : {};
+    if (Object.keys(cards).length) row.push({ champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });
+    return row;
+  });
   if (!rows.length) return null;
   return { tid: t.tid, name: t.name, players: t.players ?? t.standings.length, startDate: t.startDate ?? null, endDate: t.endDate ?? null, topCut: t.topCut ?? 0, rows };
 }
@@ -88,8 +98,8 @@ const DAY = 86400;
 export const plain = (s) => String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** What a search looks through: the name, the place and the top-8 legends. */
 export const searchText = (t) => plain([t.name, t.country, t.state, t.city, ...(t.standings ?? t.top ?? []).slice(0, TOP).map((s) => s.leader)].join(' | '));
-/** A tournament's search row: { tid, s, e, n, p, h } (dates, name and players for the duplicate check; h: searchText). */
-export const searchRow = (t) => ({ tid: t.tid, s: t.startDate ?? null, e: t.endDate ?? null, n: t.name, p: t.players ?? 0, h: searchText(t) });
+/** A tournament's search row: { tid, s, e, n, p, h, ids? } (dates, name and players for the duplicate check; h: searchText; ids: where an OpenRift event came from, e.g. "playriftbound:<id>"). */
+export const searchRow = (t) => ({ tid: t.tid, s: t.startDate ?? null, e: t.endDate ?? null, n: t.name, p: t.players ?? 0, h: searchText(t), ...(t.sourceIds?.length ? { ids: t.sourceIds } : {}) });
 
 /**
  * A fast isDuplicate against many TopDeck rows: (row) => boolean. TopDeck rows are filed by day,
@@ -156,7 +166,9 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     await writeJson(monthFile(m, '.meta'), meta);
     await writeJson(monthFile(m, '.search'), search);
     await writeJson(monthFile(m, '.players'), players);
-    index.months[m] = { count: list.length, meta: meta.length, players: players.length, tournaments: Object.keys(data.tournaments).length, updatedAt: new Date().toISOString() };
+    const topCut = (t) => (t.topCut > 0 ? Math.min(t.topCut, TOP) : TOP);
+    const decks = list.filter((t) => (t.top ?? []).slice(0, topCut(t)).some((s) => s.hasDeck)).length; // rows the page shows without "Show no decklist"
+    index.months[m] = { count: list.length, decks, meta: meta.length, players: players.length, tournaments: Object.keys(data.tournaments).length, updatedAt: new Date().toISOString() };
     dirty.delete(m);
   }
 
@@ -200,6 +212,17 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     return !before;
   }
 
+  /** Take a tournament out (its month is rewritten on the next flush); true when it was there. */
+  async function remove(tid) {
+    const id = String(tid).replace(/^uvs-/, '');
+    const m = index.events[id];
+    if (!m) return false;
+    delete (await month(m)).tournaments[tid];
+    delete index.events[id];
+    dirty.add(m);
+    return true;
+  }
+
   /** A tournament by tid ('uvs-<id>'), or null. */
   async function get(tid) {
     const id = String(tid).replace(/^uvs-/, '');
@@ -232,6 +255,7 @@ export async function openUvsStore({ dir = UVS_DIR, legacyFile = LEGACY_FILE, to
     has: (id) => Boolean(index.events[String(id)]),
     count: () => Object.keys(index.events).length,
     put,
+    remove,
     get,
     flush,
   };

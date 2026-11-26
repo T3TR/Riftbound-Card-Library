@@ -82,7 +82,9 @@ export function leaderInfo(leader, index) {
 }
 
 /** "8-1-1": wins, losses, draws. */
-export const record = (s) => `${s.wins ?? 0}-${s.losses ?? 0}-${s.draws ?? 0}`;
+/** "W-L-D", or "—" when the record isn't known (sources that give wins only). */
+export const recordKnown = (s) => s?.recordKnown !== false && s?.wins != null;
+export const record = (s) => (recordKnown(s) ? `${s.wins ?? 0}-${s.losses ?? 0}-${s.draws ?? 0}` : '—');
 
 /** "1st", "2nd", "3rd", "4th"... */
 /** A place's colour tier in the standings: diamond (1st), gold (2nd-8th), silver (9th-16th), bronze (17th-32nd), else null. */
@@ -242,7 +244,7 @@ export const deckText = (deck) =>
 // --- adding a tournament deck to our Library ------------------------------------------------------
 
 /** "Riven, The Exile 9-0-2": the legend as shown on the page and the player's record. */
-export const tournamentDeckName = (standing) => `${standing.leader ?? 'Tournament deck'} ${record(standing)}`;
+export const tournamentDeckName = (standing) => (recordKnown(standing) ? `${standing.leader ?? 'Tournament deck'} ${record(standing)}` : standing.leader ?? 'Tournament deck');
 
 /** The name, or "name (2)", "name (3)"... when a deck already has it. */
 export function uniqueName(name, taken) {

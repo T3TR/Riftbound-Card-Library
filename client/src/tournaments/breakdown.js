@@ -83,7 +83,8 @@ export function deckEntries(tournaments, decks, range, legendIdx, nowSec = Date.
       domains: li.domains,
       top8: t ? f.standing <= topCutOf(t) : f.top8,
       hasDeck: Boolean(f.cards),
-      record: { wins: Number(f.wins) || 0, losses: Number(f.losses) || 0, draws: Number(f.draws) || 0 },
+      // No record where the source doesn't give one (wins only): it stays out of the win rates
+      record: f.wins == null || f.recordKnown === false ? null : { wins: Number(f.wins) || 0, losses: Number(f.losses) || 0, draws: Number(f.draws) || 0 },
     });
   }
   return out;
@@ -181,7 +182,7 @@ export function legendBreakdown(leader, entries, decks, cardIdx, { limit = 10, b
   const n = used.length;
   // The players' summed record (wins, losses, draws) over those decks
   const record = { wins: 0, losses: 0, draws: 0 };
-  for (const d of used) for (const k of ['wins', 'losses', 'draws']) record[k] += Number(d[k]) || 0;
+  for (const d of used) if (d.wins != null && d.recordKnown !== false) for (const k of ['wins', 'losses', 'draws']) record[k] += Number(d[k]) || 0; // (records not known: left out)
   const legendDomains = [...new Set(entries.find((e) => e.leader === leader)?.domains ?? [])];
   const byCard = new Map();
   const fields = new Map();
