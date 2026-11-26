@@ -15,6 +15,8 @@ const props = defineProps({
   trim: { type: Boolean, default: false },
   /** Small box (the deck view's quadrant): power costs as counts and icons only */
   compact: { type: Boolean, default: false },
+  /** No power costs under the curve (the deck page shows them in a box of their own) */
+  noPower: { type: Boolean, default: false },
 });
 
 const uid = `curve-${Math.random().toString(36).slice(2, 8)}`;
@@ -118,6 +120,7 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
     </div>
 
     <!-- Power costs: the power symbols the main deck + champion need, per domain -->
+    <template v-if="!noPower">
     <div v-if="curve.domains.length" class="deck-power">
       <span class="deck-power-title" title="Power symbols in the main deck and champion, every copy; a two-domain card's can be paid with either">{{ compact ? 'Power costs' : 'Power costs:' }}</span>
       <ul v-if="power.length" class="deck-power-list">
@@ -134,6 +137,7 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
       <span v-else class="deck-note">none</span>
     </div>
     <p v-else class="deck-note">Add cards to see the curve.</p>
+    </template>
     <p v-if="curve.noCost" class="deck-note">{{ curve.noCost }} card{{ curve.noCost === 1 ? '' : 's' }} without an energy cost not shown.</p>
 
     <div class="visually-hidden">
