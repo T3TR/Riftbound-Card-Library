@@ -330,3 +330,25 @@ describe('sortLegendTable', () => {
     expect(rows[0].leader).toBe('Jinx');
   });
 });
+
+describe('records that aren\'t known (wins-only sources)', () => {
+  it('stay out of win rates and summed records; the decks still count', async () => {
+    const { deckEntries, legendTable } = await import('./breakdown.js');
+    const { record, tournamentDeckName } = await import('./tournaments.js');
+    const tournaments = [{ tid: 'a', endDate: 2e9, topCut: 0 }, { tid: 'b', endDate: 2e9, topCut: 0 }];
+    const decks = [
+      { tid: 'a', standing: 1, leader: 'Vex, Gloomist', wins: 3, losses: 1, draws: 0, cards: { X: 1 } },
+      { tid: 'b', standing: 1, leader: 'Vex, Gloomist', wins: null, losses: null, draws: null, cards: { X: 1 } }, // wins-only event
+    ];
+    const entries = deckEntries(tournaments, decks, 'all', new Map(), 2e9);
+    expect(entries.map((e) => e.record)).toEqual([{ wins: 3, losses: 1, draws: 0 }, null]);
+    const [row] = legendTable(entries);
+    expect(row.count).toBe(2); // both decks counted
+    expect(row.wins).toBe(2); // both 1st places
+    expect(row.matches).toEqual({ wins: 3, losses: 1, draws: 0 }); // only the known record
+    expect(row.winRate).toBe(0.75);
+    expect(record({ wins: null, losses: null, draws: null, recordKnown: false })).toBe('—');
+    expect(record({ wins: 2, losses: 1, draws: 0 })).toBe('2-1-0');
+    expect(tournamentDeckName({ leader: 'Vex, Gloomist', wins: null, recordKnown: false })).toBe('Vex, Gloomist');
+  });
+});

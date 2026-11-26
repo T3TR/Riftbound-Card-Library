@@ -22,6 +22,8 @@ export const PAGE_LIMIT = 500;
 const MAX_LIMIT = 2000;
 const KEEP_MONTHS = 3; // UVS months of list and meta rows kept in memory (a month at full scale is ~15k rows)
 
+// Tournaments kept in the per-month store (data/uvs/): UVS's, and OpenRift's own events ('or-…')
+const inStore = (tid) => /^(uvs|or)-/.test(String(tid));
 export const rangeOf = (r) => (r in RANGE_DAYS ? r : '1m');
 /** The earliest end date (unix seconds) a range includes. */
 export function sinceOf(range, nowSec) {
@@ -224,7 +226,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
   }
 
   async function standings(tid) {
-    if (String(tid).startsWith('uvs-')) {
+    if (inStore(tid)) {
       const one = await uvsTournament(tid);
       return one ? standingRows(one, tid) : null;
     }
@@ -233,7 +235,7 @@ export function createTournamentService({ topdeckOn = true, uvsOn = true, loadTo
   }
 
   async function decks(tid) {
-    if (String(tid).startsWith('uvs-')) {
+    if (inStore(tid)) {
       const one = await uvsTournament(tid);
       return one ? deckRows(one, tid) : null;
     }

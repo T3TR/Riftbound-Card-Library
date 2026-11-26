@@ -8,7 +8,7 @@ import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js'
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
 import { getTopdeckKey, refreshTournaments } from './sources/topdeck.js';
 import { refreshUvs, uvsEnabled } from './sources/uvs.js';
-import { openriftDecksEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
+import { openriftDecksEnabled, openriftEventsEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
 import { openUvsStore } from './sources/uvsStore.js';
 import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
@@ -43,6 +43,8 @@ const TOPDECK_ENABLED = Boolean(getTopdeckKey());
 const UVS_ENABLED = uvsEnabled();
 // Decklists for UVS events from OpenRift (no key; OPENRIFT_DECKS_ENABLED=false turns them off)
 const OPENRIFT_DECKS = UVS_ENABLED && openriftDecksEnabled();
+// and OpenRift's own events with decklists (not from UVS or TopDeck): OPENRIFT_EVENTS_ENABLED=false turns them off
+const OPENRIFT_EVENTS = OPENRIFT_DECKS && openriftEventsEnabled();
 const TOURNAMENTS_ENABLED = TOPDECK_ENABLED || UVS_ENABLED;
 // The UVS cache moved from one file (data/tournaments-uvs.json) to a file per month: move it once, here
 if (UVS_ENABLED) await openUvsStore().catch((err) => console.error('Could not open the UVS tournaments:', err.message));
@@ -61,7 +63,7 @@ function buildBodies(c) {
   const meta = {
     ...c.meta,
     prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
-    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED, openriftDecks: OPENRIFT_DECKS },
+    tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED, openriftDecks: OPENRIFT_DECKS, openriftEvents: OPENRIFT_EVENTS },
     dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
     nextRefreshAt,
     refreshIntervalMinutes: REFRESH_INTERVAL_MS / 60000,

@@ -19,7 +19,7 @@ const unescape = (s) => {
 };
 const num = (s) => (s == null || s === 'null' ? null : Number(s));
 
-/** The events of a listing page: { total, events: [{ slug, name, date, players, decks, location }] }. */
+/** The events of a listing page: { total, events: [{ slug, name, date, format, status, players, decks, location }] }. */
 export function parseEventList(html) {
   const s = String(html ?? '');
   const events = [];
@@ -35,6 +35,8 @@ export function parseEventList(html) {
       slug,
       name: unescape(m[2]),
       date: m[3],
+      format: tail.match(/format:"(\w+)"/)?.[1] ?? null,
+      status: tail.match(/status:"(\w+)"/)?.[1] ?? null,
       players: num(tail.match(/playerCount:(\d+|null)/)?.[1]),
       decks: num(tail.match(/deckCount:(\d+)/)?.[1]) ?? 0,
       location: (() => {
@@ -53,13 +55,16 @@ export function parseEras(xml) {
 }
 
 /**
- * An event page: { uvsId, total, players: [{ rank, name, key, wins, losses, draws, legend, token,
- * status }] } (key "u113672" is the UVS player id; token the deck page; status "full" or "partial").
+ * An event page: { uvsId, total, event, sources, players: [{ rank, name, key, wins, losses, draws,
+ * legend, token, status }] } (key "u113672" is the UVS player id; token the deck page; status "full"
+ * or "partial"). event: { id, slug, name, date, format, tier, status, country, location, players,
+ * organizer, decks } (null if not found); sources: [{ provider, externalId, url }] (e.g. "uvsgames",
+ * "playriftbound": where OpenRift got the event).
  */
 export function parseEventPage(html) {
   const s = String(html ?? '');
   const uvsId = num(s.match(/locator\.riftbound\.uvsgames\.com\/events\/(\d+)/)?.[1]);
-  const re = new RegExp(`rank:(\\d+),rankIsTier:[^,]*,playerName:${STR},playerKey:(?:${STR}|null),wins:(\\d+),losses:(\\d+),draws:(\\d+)`, 'g');
+  const re = new RegExp(`rank:(\\d+),rankIsTier:[^,]*,playerName:${STR},playerKey:(?:${STR}|null),wins:(\\d+|null),losses:(\\d+|null),draws:(\\d+|null)`, 'g'); // (some sources give wins only)
   const hits = [];
   let m;
   while ((m = re.exec(s))) hits.push({ m, index: m.index });
@@ -72,9 +77,9 @@ export function parseEventPage(html) {
       rank: Number(m[1]),
       name: unescape(m[2]),
       key: m[3] != null ? unescape(m[3]) : null,
-      wins: Number(m[4]),
-      losses: Number(m[5]),
-      draws: Number(m[6]),
+      wins: num(m[4]),
+      losses: num(m[5]),
+      draws: num(m[6]),
       legend: legend ? unescape(legend[1]) : null,
       token: deck?.[1] != null ? unescape(deck[1]) : null,
       status: deck?.[2] != null ? unescape(deck[2]) : null,
@@ -84,7 +89,48 @@ export function parseEventPage(html) {
     if (!old || (!old.token && p.token)) players.set(id, p);
   });
   const total = num(s.match(/\],total:(\d+)\},field:/)?.[1]);
-  return { uvsId, total, players: [...players.values()].sort((a, b) => a.rank - b.rank) };
+  return { uvsId, total, event: pageEvent(s), sources: pageSources(s), players: [...players.values()].sort((a, b) => a.rank - b.rank) };
+}
+
+/** The page's own event: the first event object with an id (the page's data starts with it). */
+function pageEvent(s) {
+  const m = s.match(new RegExp(`\\{id:${STR},slug:${STR},name:${STR},eventDate:"(\\d{4}-\\d{2}-\\d{2})"`));
+  if (!m) return null;
+  const tail = s.slice(m.index, m.index + 1500);
+  const str = (k) => {
+    const v = tail.match(new RegExp(`${k}:(?:${STR}|null)`));
+    return v?.[1] != null ? unescape(v[1]) : null;
+  };
+  return {
+    id: unescape(m[1]),
+    slug: unescape(m[2]),
+    name: unescape(m[3]),
+    date: m[4],
+    format: str('format'),
+    tier: str('tier'),
+    status: str('status'),
+    country: str('country'),
+    location: str('location'),
+    players: num(tail.match(/playerCount:(\d+|null)/)?.[1]),
+    organizer: str('organizer'),
+    decks: num(tail.match(/deckCount:(\d+)/)?.[1]) ?? 0,
+  };
+}
+
+/** Where OpenRift got the event: [{ provider, externalId, url }]. */
+function pageSources(s) {
+  const out = [];
+  const seen = new Set();
+  const re = new RegExp(`provider:${STR},externalId:(?:${STR}|null),label:(?:${STR}|null),sourceUrl:(?:${STR}|null)`, 'g');
+  let m;
+  while ((m = re.exec(s))) {
+    const src = { provider: unescape(m[1]), externalId: m[2] != null ? unescape(m[2]) : null, url: m[4] != null ? unescape(m[4]) : null };
+    const key = `${src.provider}|${src.externalId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(src);
+  }
+  return out;
 }
 
 /** A deck page: { name, cards: [{ zone, quantity, name }] } (each zone and card once). */
