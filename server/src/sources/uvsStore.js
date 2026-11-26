@@ -63,7 +63,9 @@ export function metaRow(t) {
  */
 export function playersRow(t) {
   const rows = (t.standings ?? []).filter((s) => s.leader).map((s) => {
-    const row = [s.standing, s.leader, Number(s.wins) || 0, Number(s.losses) || 0, Number(s.draws) || 0];
+    // A record that isn't known (a wins-only source): null, so it's never added into win rates
+    const known = s.recordKnown !== false && s.wins != null;
+    const row = [s.standing, s.leader, known ? Number(s.wins) || 0 : null, known ? Number(s.losses) || 0 : null, known ? Number(s.draws) || 0 : null];
     // A decklist (from OpenRift): the card fields the Meta Breakdown's card stats use, as TopDeck's
     const cards = s.deckObj ? playedCards(s) : {};
     if (Object.keys(cards).length) row.push({ champion: championOf(s), cards, battlefields: battlefieldsOf(s), all: allCards(s) });

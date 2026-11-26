@@ -436,12 +436,25 @@ export async function refreshOpenriftDecks({
 const safe = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
 
 /**
+ * Whether an event's records are wins only: some sources give no losses or draws (no fields, or 0
+ * for every player). Every match has a loser, so those records would push win rates up wherever
+ * they're added up: such an event's records are left unknown (null) instead.
+ */
+export function winsOnly(players) {
+  if (!players?.length) return false;
+  if (players.every((p) => p.losses == null && p.draws == null)) return true;
+  return players.length > 1 && players.every((p) => !(p.losses > 0) && !(p.draws > 0));
+}
+
+/**
  * An OpenRift event (from its cached page) as a tournament row like UVS's: tid 'or-<OpenRift
  * id>', source 'openrift', every player's place, name, record and legend, and decks as deckObj.
+ * A wins-only event (winsOnly) has recordKnown: false, and null records on every standing.
  */
 export function openriftRow(cache, listed = {}) {
   const ev = cache.event ?? {};
   const date = dateSec(ev.date ?? listed.date);
+  const known = !winsOnly(cache.players);
   const standings = (cache.players ?? []).map((p) => {
     const deck = p.token ? cache.decks?.[p.token] : null;
     const deckObj = deck?.cards?.length ? toDeckObj(deck, { url: `${SITE}/meta/decks/${p.token}`, partial: p.status !== 'full', legend: p.legend }) : null;
@@ -450,9 +463,10 @@ export function openriftRow(cache, listed = {}) {
       name: p.name,
       id: p.key,
       leader: p.legend ?? (deckObj ? Object.keys(deckObj.Legend ?? {})[0] ?? null : null),
-      wins: p.wins ?? 0,
-      losses: p.losses ?? 0,
-      draws: p.draws ?? 0,
+      wins: known ? (p.wins ?? 0) : null,
+      losses: known ? (p.losses ?? 0) : null,
+      draws: known ? (p.draws ?? 0) : null,
+      ...(known ? {} : { recordKnown: false }),
       decklist: null,
       deckObj,
     };
@@ -472,6 +486,7 @@ export function openriftRow(cache, listed = {}) {
     topCut: 0,
     swissRounds: null,
     players: ev.players ?? listed.players ?? standings.length,
+    ...(known ? {} : { recordKnown: false }),
     standings,
     sources: (cache.sources ?? []).map((s) => s.provider),
     // where OpenRift got it, as provider:id (e.g. "playriftbound:117581656396065523"): for spotting it from another source

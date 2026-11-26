@@ -7,7 +7,7 @@
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
-import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record } from '../tournaments/tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record, recordKnown } from '../tournaments/tournaments.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
@@ -273,7 +273,7 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
                   <LegendLabel preview :leader="s.leader" :index="legends" />
                 </button>
                 <span v-else class="t-legend plain" :title="s.hasDeck ? 'No legend given' : 'No decklist published'"><LegendLabel preview :leader="s.leader" :index="legends" /></span>
-                <span class="t-record" title="Wins - losses - draws">{{ record(s) }}</span>
+                <span class="t-record" :title="recordKnown(s) ? 'Wins - losses - draws' : 'Not known: this event\'s source gives wins only'">{{ record(s) }}</span>
               </li>
             </ol>
             <div v-if="depthButtons(t.players, depthOf(t.tid)).length" class="t-depth">

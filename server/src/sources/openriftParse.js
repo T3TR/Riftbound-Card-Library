@@ -77,7 +77,7 @@ export function parseEventPage(html) {
       rank: Number(m[1]),
       name: unescape(m[2]),
       key: m[3] != null ? unescape(m[3]) : null,
-      wins: num(m[4]) ?? 0,
+      wins: num(m[4]),
       losses: num(m[5]),
       draws: num(m[6]),
       legend: legend ? unescape(legend[1]) : null,

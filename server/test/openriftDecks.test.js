@@ -326,3 +326,23 @@ test('parseEventPage: rows with wins only (some of OpenRift\'s sources give no l
   const [p] = parseEventPage(html).players;
   assert.deepEqual([p.rank, p.name, p.wins, p.losses, p.draws, p.legend, p.token], [1, 'Charon', 4, null, null, 'Vex, Gloomist', 'TOKv']);
 });
+
+test('wins-only events (no losses or draws anywhere): records unknown, kept out of win rates, decks still counted', async () => {
+  const { winsOnly } = await import('../src/sources/openriftDecks.js');
+  const { playersRow } = await import('../src/sources/uvsStore.js');
+  const p = (rank, wins, losses, draws, token = null) => ({ rank, name: `P${rank}`, key: `pn${rank}`, wins, losses, draws, legend: 'Vex, Gloomist', token, status: token ? 'full' : null });
+  assert.equal(winsOnly([p(1, 4, null, null), p(2, 3, null, null)]), true); // no loss or draw fields
+  assert.equal(winsOnly([p(1, 4, 0, 0), p(2, 3, 0, 0), p(3, 1, 0, 0)]), true); // every one 0
+  assert.equal(winsOnly([p(1, 4, 0, 0), p(2, 3, 1, 0)]), false);
+  assert.equal(winsOnly([p(1, 1, 0, 0)]), false); // one player: can't tell
+  const cache = { id: 'cn1', event: { id: 'cn1', slug: 'cn', name: 'City League', date: '2026-11-07', players: 2 }, sources: [{ provider: 'playloltcg', externalId: '219333' }], players: [p(1, 4, null, null, 'TOKfull1'), p(2, 3, null, null)], decks: { TOKfull1: parseDeckPage(fixture('deck.html')) } };
+  const row = openriftRow(cache);
+  assert.equal(row.recordKnown, false);
+  assert.deepEqual(row.standings.map((s) => [s.standing, s.wins, s.losses, s.draws, s.recordKnown]), [[1, null, null, null, false], [2, null, null, null, false]]);
+  assert.ok(row.standings[0].deckObj); // the decklist is kept
+  // The Meta Breakdown's player rows: no record, the deck's cards still there
+  const players = playersRow(row);
+  assert.deepEqual(players.rows[0].slice(0, 5), [1, 'Vex, Gloomist', null, null, null]);
+  assert.ok(players.rows[0][5].cards['Lightning Rush']);
+  assert.deepEqual(players.rows[1], [2, 'Vex, Gloomist', null, null, null]);
+});
