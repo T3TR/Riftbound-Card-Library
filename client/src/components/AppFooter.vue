@@ -61,6 +61,11 @@ const offlineNote = computed(() => {
         Chinese card images from <a href="https://openrift.app" target="_blank" rel="noopener noreferrer">OpenRift</a>.
       </p>
       <p class="footer-credit">
+        Keyword styles and meanings adapted from the
+        <a href="https://wiki.leagueoflegends.com/en-us/Riftbound:Keywords" target="_blank" rel="noopener noreferrer">League of Legends Wiki</a>
+        (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>).
+      </p>
+      <p class="footer-credit">
         RBDB was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot
         Games. Riot Games does not endorse or sponsor this project.
       </p>
