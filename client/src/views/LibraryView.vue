@@ -61,7 +61,7 @@ const label = computed(() => ({ decks: 'Decks', combos: 'Combos', synergies: 'Sy
     <p v-if="store.state.status === 'loading' && !item" class="status">Loading…</p>
     <p v-else-if="store.state.status === 'error' && !item" class="error">{{ store.state.error }}</p>
     <div v-else-if="!item" class="library-empty">
-      <h1 class="item-title">{{ label }}</h1>
+      <h1 class="item-title"><img class="page-logo" src="/rbdb-logo.png" alt="" width="480" height="772" /><span>{{ label }}</span></h1>
       <p class="status">
         Nothing open. Pick one from the side nav (hover the left edge › Library), or
         <button type="button" class="link-button" @click="addNew">add a new {{ KINDS[kind] }}</button>.

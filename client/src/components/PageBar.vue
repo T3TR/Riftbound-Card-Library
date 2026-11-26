@@ -2,7 +2,7 @@
 // Every page's top bar, so titles, search boxes, filters and sorting look and behave the
 // same everywhere (the Card Gallery's bar is the reference):
 //
-//   [title] [default slot: search, toggles, counts ...] [Filters ▾]
+//   [logo + title] [default slot: search, toggles, counts ...] [Filters ▾] [after slot]
 //   [end slot: chips or Clear on the left, count / sort on the right]
 //
 // The bar is drawn at --filter-scale (style.css), sticks to the top of the page unless
@@ -126,7 +126,7 @@ function onKey(e) {
     <!-- The recent-pages trail, small, over a titled bar -->
     <div v-if="title" class="container recent-trail-row"><RecentTrail /></div>
     <div class="container page-bar-row">
-      <h1 v-if="title" class="page-title">{{ title }}</h1>
+      <h1 v-if="title" class="page-title"><img class="page-logo" src="/rbdb-logo.png" alt="" width="480" height="772" /><span>{{ title }}</span></h1>
       <slot />
       <span
         v-if="$slots.panel"

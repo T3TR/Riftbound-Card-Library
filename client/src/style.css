@@ -4550,3 +4550,26 @@ a.price-label:focus-visible {
 .library-page > .recent-trail {
   margin: 10px 0 4px;
 }
+
+/* The app's logo before every page title, as tall as the title's text */
+.page-title,
+.item-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.page-title > span,
+.item-title > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-logo {
+  flex: none;
+  width: auto;
+  height: 1em; /* the title's font size: about 1.75rem */
+}
+/* Card Gallery: count, zoom and sort at the far right of the top row (or of their own row) */
+.page-bar-row > .bar-results {
+  margin-left: auto;
+}

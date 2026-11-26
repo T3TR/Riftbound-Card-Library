@@ -103,7 +103,7 @@ const status = computed(() => {
       @keydown.esc.prevent="finishRename(false)"
       @blur="finishRename(true)"
     />
-    <h1 v-else class="item-title" :title="item.name">{{ item.name }}</h1>
+    <h1 v-else class="item-title" :title="item.name"><img class="page-logo" src="/rbdb-logo.png" alt="" width="480" height="772" /><span>{{ item.name }}</span></h1>
     <ItemMenu :items="menuItems" :label="`${item.name}: options`" @select="onMenu" />
     <slot /><!-- e.g. the deck's owned count -->
     <span :class="['deck-status', store.state.status]" role="status">{{ status }}</span>
