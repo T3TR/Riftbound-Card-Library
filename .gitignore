@@ -28,8 +28,6 @@ data/uvs/
 data/tournaments-uvs.json
 data/tournaments-uvs.json.*
 data/openrift/
-# - events added from Play Riftbound links (their results are kept in data/uvs/)
-data/playriftbound/
 # - your own data: collection, decks and card groups (and the older synergies), and their backups
 data/collection.json
 data/collection.json.*
