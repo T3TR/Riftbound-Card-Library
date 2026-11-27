@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
               </li>
             </ul>
           </aside>
-          <aside class="dv-stats ov-box ov-compact" aria-label="Average energy and card types">
+          <aside class="dv-stats ov-box ov-compact ov-average" aria-label="Average energy and card types">
             <div class="dv-average">
               <span class="dv-stat-label">Average Energy</span>
               <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>

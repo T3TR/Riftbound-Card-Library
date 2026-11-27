@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTo, backTo, canAddCopy, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
+import { addTo, backTo, canAddCopy, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -48,7 +48,7 @@ describe('search by tab', () => {
 });
 
 describe('adding moves through the tabs', () => {
-  it('legend -> champion -> battlefields -> runes after the third battlefield -> mainboard after the 12th rune', () => {
+  it('legend -> champion -> battlefields -> mainboard after the third battlefield; runes never move on', () => {
     let r = addTo(empty, 'legend', lookup.get('ahri'), lookup);
     expect(r.next).toBe('champion');
     r = addTo(r.deck, 'champion', lookup.get('ahri-c'), lookup);
@@ -57,25 +57,30 @@ describe('adding moves through the tabs', () => {
     expect(r.next).toBeUndefined();
     r = addTo(r.deck, 'battlefields', lookup.get('bf2'), lookup);
     r = addTo(r.deck, 'battlefields', lookup.get('bf3'), lookup);
-    expect(r.next).toBe('runes');
-    // swap a battlefield: on to the runes again
+    expect(r.next).toBe('main');
+    // swap a battlefield: on to the mainboard again
     const swapped = addTo(removeOne(r.deck, 'battlefields', 'bf2'), 'battlefields', lookup.get('bf4'), lookup);
-    expect(swapped.next).toBe('runes');
+    expect(swapped.next).toBe('main');
     expect(swapped.deck.battlefields).toEqual(['bf1', 'bf3', 'bf4']);
     let deck = swapped.deck;
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 12; i++) {
       r = addTo(deck, 'runes', lookup.get('mind-rune'), lookup);
       expect(r.next).toBeUndefined();
       deck = r.deck;
     }
-    expect(addTo(deck, 'runes', lookup.get('mind-rune'), lookup).next).toBe('main');
   });
   it('never moves on from the main deck or the sideboard', () => {
     expect(addTo(empty, 'main', lookup.get('bolt'), lookup).next).toBeUndefined();
     expect(addTo(empty, 'sideboard', lookup.get('bolt'), lookup).next).toBeUndefined();
   });
-  it('a removal from the legend, champion, battlefields or runes goes back to that tab', () => {
-    expect(['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'].map(backTo)).toEqual(['legend', 'champion', 'battlefields', 'runes', null, null]);
+  it('a removal from the legend, champion or battlefields goes back to that tab', () => {
+    expect(['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'].map(backTo)).toEqual(['legend', 'champion', 'battlefields', null, null, null]);
+  });
+  it('opens on the first section that is not full', () => {
+    expect(startTab(empty)).toBe('legend');
+    expect(startTab({ ...empty, legend: 'ahri' })).toBe('champion');
+    expect(startTab({ ...empty, legend: 'ahri', champion: 'ahri-c', battlefields: ['bf1'] })).toBe('battlefields');
+    expect(startTab({ ...empty, legend: 'ahri', champion: 'ahri-c', battlefields: ['bf1', 'bf2', 'bf3'] })).toBe('main');
   });
   it('refuses a repeated or fourth battlefield, a fourth sideboard copy and the wrong card type', () => {
     const three = { ...empty, battlefields: ['bf1', 'bf2', 'bf3'] };

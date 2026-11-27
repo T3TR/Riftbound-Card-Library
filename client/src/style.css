@@ -5210,3 +5210,22 @@ a.price-label:focus-visible {
 .ed-remove svg {
   display: block;
 }
+
+/* Overview: Average Energy with its value beneath, the card types spread evenly to the right */
+.ov-average {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 24px;
+}
+.ov-average .dv-average {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+.ov-average .dv-types {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 16px;
+  margin: 0;
+}

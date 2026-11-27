@@ -2,14 +2,14 @@
 // The deck page's Edit tab, in two halves:
 //
 //   [Search cards…]                                          | one box:  Legend       | Champion
-//   [Legend | Champion | Battlefields | Runes | Mainboard ..] |           Battlefields | Runes
+//   [Legend | Champion | Battlefields | Mainboard | ... Runes] |          Battlefields | Runes
 //   search results for the tab: left-click adds, right-click |           Mainboard (with the champion, of 40)
 //   removes, "i" for details, copies in the deck at the foot |           Sideboard
 //
+// It opens on the first of Legend, Champion, Battlefields that isn't full (else the mainboard).
 // The search matches names and rules text and keeps to the legend's domains. Adding moves along
-// the tabs: a legend opens Champion, a champion Battlefields, the third battlefield Runes, the
-// 12th rune the mainboard; never further. Removing a legend, champion, battlefield or rune goes
-// back to its tab. Legend, champion, battlefields and runes are plain lists (hover a name for a
+// the tabs: a legend opens Champion, a champion Battlefields, the third battlefield the
+// mainboard; never further. Removing a legend, champion or battlefield goes back to its tab. Legend, champion, battlefields and runes are plain lists (hover a name for a
 // larger image, click it for details, × removes); the mainboard and sideboard are tables
 // (No. + n − | Name | Type | Cost | ×; click a row to add a copy, right-click to remove one).
 // Changes go out through `change`.
@@ -17,7 +17,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { hoverPreview } from '../library/hoverPreview.js';
-import { EDIT_TABS, addTo, backTo, canAddCopy, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
+import { EDIT_TABS, addTo, backTo, canAddCopy, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -27,7 +27,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['change', 'open']);
 
-const tab = ref('legend');
+const tab = ref(startTab(props.deck));
 const query = ref('');
 // The search keeps to the legend's domains (none chosen yet: every card)
 const domains = computed(() => legendDomains(props.deck, props.lookup));
@@ -78,7 +78,7 @@ function addResult(card) {
   }
 }
 
-// After a removal from the legend, champion, battlefields or runes: back to that tab
+// After a removal from the legend, champion or battlefields: back to that tab
 function removed(section, next) {
   if (next === props.deck) return;
   emit('change', next);

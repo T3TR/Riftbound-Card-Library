@@ -10,9 +10,9 @@ export const EDIT_TABS = [
   { id: 'legend', label: 'Legend' },
   { id: 'champion', label: 'Champion' },
   { id: 'battlefields', label: 'Battlefields' },
-  { id: 'runes', label: 'Runes' },
   { id: 'main', label: 'Mainboard' },
   { id: 'sideboard', label: 'Sideboard' },
+  { id: 'runes', label: 'Runes' },
 ];
 export const BATTLEFIELDS = 3;
 export const RUNES = 12;
@@ -67,8 +67,7 @@ export function copiesOf(deck, card, lookup, section = 'sideboard') {
  * the deck already has, a fourth battlefield, a 13th rune or a fourth copy in the sideboard is
  * refused. The mainboard takes any number of copies.
  * @returns {{ deck, next? } | { error }} next: the tab to move to (the order Legend, Champion,
- *   Battlefields, Runes once three battlefields are in, the mainboard once 12 runes are in; never
- *   past the mainboard)
+ *   Battlefields, then the mainboard once three battlefields are in; never past the mainboard)
  */
 export function addTo(deck, section, card, lookup) {
   if (!card) return { error: 'Unknown card' };
@@ -85,12 +84,11 @@ export function addTo(deck, section, card, lookup) {
     if (ids.some((id) => key(lookup.get(id)) === key(card))) return { error: `${card.name} is already one of the battlefields` };
     if (ids.length >= BATTLEFIELDS) return { error: `Already ${BATTLEFIELDS} battlefields: remove one first` };
     const next = [...ids, card.id];
-    return { deck: { ...deck, battlefields: next }, ...(next.length === BATTLEFIELDS ? { next: 'runes' } : {}) };
+    return { deck: { ...deck, battlefields: next }, ...(next.length === BATTLEFIELDS ? { next: 'main' } : {}) };
   }
   if (section === 'runes') {
     if ((deck.runes ?? []).length >= RUNES) return { error: `Already ${RUNES} runes` };
-    const next = [...(deck.runes ?? []), card.id];
-    return { deck: { ...deck, runes: next }, ...(next.length === RUNES ? { next: 'main' } : {}) };
+    return { deck: { ...deck, runes: [...(deck.runes ?? []), card.id] } };
   }
   if (section === 'sideboard' && copiesOf(deck, card, lookup) >= MAX_COPIES) return { error: `Already ${MAX_COPIES} copies of ${card.name}` };
   return { deck: { ...deck, [section]: [...(deck[section] ?? []), card.id] } };
@@ -118,8 +116,16 @@ export function canAddCopy(deck, section, card, lookup) {
   return section === 'main' || copiesOf(deck, card, lookup) < MAX_COPIES;
 }
 
-/** The tab a removal from `section` takes you back to (the legend, champion, battlefields and runes have their own). */
-export const backTo = (section) => (['legend', 'champion', 'battlefields', 'runes'].includes(section) ? section : null);
+/** The tab a removal from `section` takes you back to (the legend, champion and battlefields have their own). */
+export const backTo = (section) => (['legend', 'champion', 'battlefields'].includes(section) ? section : null);
+
+/** The tab the Edit tab opens on: the first of Legend, Champion, Battlefields that isn't full, else the mainboard. */
+export function startTab(deck) {
+  if (!deck?.legend) return 'legend';
+  if (!deck.champion) return 'champion';
+  if ((deck.battlefields ?? []).length < BATTLEFIELDS) return 'battlefields';
+  return 'main';
+}
 
 /**
  * The deck by section, in TABLE_ORDER: [{ id, label, count, limit, rows: [{ id, card, name, qty,
