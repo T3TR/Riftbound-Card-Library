@@ -29,7 +29,7 @@ const TABS = [
   { id: 'owned', label: 'Owned / Missing' },
   { id: 'edit', label: 'Edit' },
 ];
-const tab = ref('overview');
+const tab = ref('edit'); // a deck opened from My Decks starts on Edit
 
 async function load(id) {
   deck.value = null;

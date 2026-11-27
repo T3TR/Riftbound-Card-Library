@@ -10,18 +10,15 @@ export const EDIT_TABS = [
   { id: 'legend', label: 'Legend' },
   { id: 'champion', label: 'Champion' },
   { id: 'battlefields', label: 'Battlefields' },
-  { id: 'main', label: 'Main deck' },
+  { id: 'main', label: 'Mainboard' },
   { id: 'sideboard', label: 'Sideboard' },
   { id: 'runes', label: 'Runes' },
 ];
 export const BATTLEFIELDS = 3;
 export const RUNES = 12;
-/** The tables, in two columns: Legend over the main deck; Champion, Battlefields, Runes, Sideboard. */
-export const TABLE_COLUMNS = [
-  ['legend', 'main'],
-  ['champion', 'battlefields', 'runes', 'sideboard'],
-];
-const LABELS = { legend: 'Legend', champion: 'Champion', battlefields: 'Battlefields', runes: 'Runes', main: 'Main deck', sideboard: 'Sideboard' };
+/** The tables, one after another in this order. */
+export const TABLE_ORDER = ['legend', 'champion', 'battlefields', 'main', 'sideboard', 'runes'];
+const LABELS = { legend: 'Legend', champion: 'Champion', battlefields: 'Battlefields', runes: 'Runes', main: 'Mainboard', sideboard: 'Sideboard' };
 const LIMITS = { legend: 1, champion: 1, battlefields: BATTLEFIELDS, runes: RUNES, main: 39, sideboard: 10 };
 
 const isChampionUnit = (c) => c?._n.type === 'Unit' && c._n.supertype === 'Champion';
@@ -122,12 +119,11 @@ export function canAddCopy(deck, section, card, lookup) {
 }
 
 /**
- * The deck as tables, in TABLE_COLUMNS: [[{ id, label, count, limit, rows: [{ id, card, name,
- * qty, type, energy, power: [domains per symbol] }] }]]. Rows keep the order cards were added.
+ * The deck as tables, in TABLE_ORDER: [{ id, label, count, limit, rows: [{ id, card, name, qty,
+ * type, energy, power: [domains per symbol] }] }]. Rows keep the order cards were added.
  */
 export function deckTables(deck, lookup) {
-  return TABLE_COLUMNS.map((ids) =>
-    ids.map((id) => {
+  return TABLE_ORDER.map((id) => {
       const list = idsOf(deck, id);
       const counts = new Map();
       for (const x of list) counts.set(x, (counts.get(x) ?? 0) + 1);
@@ -136,8 +132,21 @@ export function deckTables(deck, lookup) {
         return { id: cardId, card, qty, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
       });
       return { id, label: LABELS[id], count: list.length, limit: LIMITS[id], rows };
-    }),
-  );
+  });
+}
+
+/** Copies of `card` (any printing) in one section: the count shown on a search result. */
+export function countIn(deck, section, card, lookup) {
+  const k = key(card);
+  return idsOf(deck, section).filter((id) => key(lookup.get(id)) === k).length;
+}
+
+/** Remove one copy of `card` (any printing, the last added) from a section: a right-click on a result. */
+export function removeCardFrom(deck, section, card, lookup) {
+  const k = key(card);
+  const ids = idsOf(deck, section);
+  for (let i = ids.length - 1; i >= 0; i--) if (key(lookup.get(ids[i])) === k) return removeOne(deck, section, ids[i]);
+  return deck;
 }
 
 /**

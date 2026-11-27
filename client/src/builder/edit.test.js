@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTo, canAddCopy, deckTables, powerSymbols, removeAll, removeOne, searchTab } from './edit.js';
+import { addTo, canAddCopy, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -80,14 +80,25 @@ describe('adding moves through the tabs', () => {
   });
 });
 
+describe('search results: copies and right-click', () => {
+  it('counts and removes any printing of the card in the tab\'s section', () => {
+    const alt = { id: 'bolt-alt', name: 'Bolt', _n: { ...lookup.get('bolt')._n, isBase: false } };
+    const both = new Map([...lookup, ['bolt-alt', alt]]);
+    const deck = { ...empty, main: ['bolt', 'bolt-alt', 'axe'] };
+    expect(countIn(deck, 'main', lookup.get('bolt'), both)).toBe(2);
+    expect(removeCardFrom(deck, 'main', lookup.get('bolt'), both).main).toEqual(['bolt', 'axe']);
+    expect(countIn(deck, 'sideboard', lookup.get('bolt'), both)).toBe(0);
+  });
+});
+
 describe('deck tables', () => {
-  it('two columns of sections with counts, rows in the order added', () => {
+  it('one table per section in order, with counts; rows in the order added', () => {
     const deck = { ...empty, legend: 'ahri', main: ['hybrid', 'bolt', 'hybrid'] };
-    const [left, right] = deckTables(deck, lookup);
-    expect(left.map((s) => s.id)).toEqual(['legend', 'main']);
-    expect(right.map((s) => s.id)).toEqual(['champion', 'battlefields', 'runes', 'sideboard']);
-    expect(left[1].rows.map((r) => [r.name, r.qty, r.type, r.energy])).toEqual([['Twin Strike', 2, 'Spell', 4], ['Bolt', 1, 'Spell', 1]]);
-    expect(left[1]).toMatchObject({ count: 3, limit: 39 });
+    const tables = deckTables(deck, lookup);
+    expect(tables.map((s) => s.label)).toEqual(['Legend', 'Champion', 'Battlefields', 'Mainboard', 'Sideboard', 'Runes']);
+    const main = tables[3];
+    expect(main.rows.map((r) => [r.name, r.qty, r.type, r.energy])).toEqual([['Twin Strike', 2, 'Spell', 4], ['Bolt', 1, 'Spell', 1]]);
+    expect(main).toMatchObject({ count: 3, limit: 39 });
   });
   it('power: one entry per symbol, both domains for a two-domain card', () => {
     expect(powerSymbols(lookup.get('fire'))).toEqual([['Fury']]);
@@ -100,6 +111,7 @@ describe('deck tags', () => {
   it('switch on and off, kept in the usual order; only known tags get a colour', () => {
     expect(toggleTag([], 'Control')).toEqual(['Control']);
     expect(toggleTag(['Control'], 'Aggro')).toEqual(['Aggro', 'Control']);
+    expect(toggleTag(['Jank', 'Combo'], 'Tempo')).toEqual(['Combo', 'Tempo', 'Jank']);
     expect(toggleTag(['Aggro', 'Control', 'mine'], 'aggro')).toEqual(['Control', 'mine']);
     expect([tagClass('Jank'), tagClass('combo'), tagClass('mine')]).toEqual(['tag-jank', 'tag-combo', '']);
   });

@@ -5,6 +5,7 @@ export const DECK_TAGS = [
   { id: 'Midrange', slug: 'midrange' }, // green
   { id: 'Control', slug: 'control' }, // blue
   { id: 'Combo', slug: 'combo' }, // yellow
+  { id: 'Tempo', slug: 'tempo' }, // purple
   { id: 'Jank', slug: 'jank' }, // brown
 ];
 const BY_NAME = new Map(DECK_TAGS.map((t) => [t.id.toLowerCase(), t]));
