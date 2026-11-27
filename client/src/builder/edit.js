@@ -130,7 +130,8 @@ export function startTab(deck) {
 /**
  * The deck by section, in TABLE_ORDER: [{ id, label, count, limit, rows: [{ id, card, name, qty,
  * inSection, type, energy, power: [domains per symbol] }] }]. Rows keep the order cards were
- * added. The mainboard includes the champion (first): `qty` counts it, `inSection` doesn't.
+ * added (runes: most copies first). The mainboard includes the champion (first): `qty` counts
+ * it, `inSection` doesn't.
  */
 export function deckTables(deck, lookup) {
   return TABLE_ORDER.map((id) => {
@@ -143,6 +144,8 @@ export function deckTables(deck, lookup) {
       const inSection = own.filter((x) => x === cardId).length;
       return { id: cardId, card, qty, inSection, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
     });
+    // Runes: the most copies first
+    if (id === 'runes') rows.sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
     return { id, label: LABELS[id], count: list.length, limit: LIMITS[id], rows };
   });
 }
@@ -178,3 +181,33 @@ export const legendDomains = (deck, lookup) => (lookup.get(deck?.legend)?._n.dom
 
 /** Does `card` fit the legend's domains? (For a muted note on off-domain rows.) */
 export const offDomain = (card, deck, lookup) => Boolean(card && deck.legend && !fitsDomains(card, lookup.get(deck.legend)));
+
+/** Sections whose rows can be dragged into another order (and, mainboard and sideboard, between each other). */
+export const REORDER = new Set(['battlefields', 'main', 'sideboard']);
+const SWAP = new Set(['main', 'sideboard']);
+
+/**
+ * Drag a row: every copy of `id` in `from` goes to `to`, just before the row `before` (null: at
+ * the end). Within a section that is a reorder; mainboard <-> sideboard moves the copies across
+ * (the sideboard still takes at most MAX_COPIES of a card). Copies stay together.
+ * @returns {{ deck } | { error }}
+ */
+export function moveRow(deck, from, id, to, before, lookup) {
+  if (!REORDER.has(from) || !REORDER.has(to) || (from !== to && !(SWAP.has(from) && SWAP.has(to)))) return { error: "Cards can't move there" };
+  const source = deck[from] ?? [];
+  const qty = source.filter((x) => x === id).length;
+  if (!qty || id === before) return { deck };
+  const left = source.filter((x) => x !== id);
+  const target = from === to ? left : deck[to] ?? [];
+  if (to === 'sideboard' && from !== to) {
+    const card = lookup?.get(id);
+    if (card && copiesOf({ ...deck, sideboard: target }, card, lookup) + qty > MAX_COPIES) return { error: `The sideboard takes ${MAX_COPIES} copies of ${card.name} at most` };
+  }
+  // the target's rows in order, with their copies; the dragged row goes in before `before`
+  const order = [...new Set(target)].filter((x) => x !== id);
+  const at = before === null || before === undefined ? -1 : order.indexOf(before);
+  order.splice(at === -1 ? order.length : at, 0, id);
+  const count = (x) => (x === id ? qty + target.filter((y) => y === x).length : target.filter((y) => y === x).length);
+  const next = order.flatMap((x) => Array(count(x)).fill(x));
+  return { deck: { ...deck, ...(from === to ? {} : { [from]: left }), [to]: next } };
+}

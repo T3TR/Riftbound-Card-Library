@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTo, backTo, canAddCopy, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
+import { addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -141,5 +141,34 @@ describe('deck tags', () => {
     expect(toggleTag(['Jank', 'Combo'], 'Tempo')).toEqual(['Combo', 'Tempo', 'Jank']);
     expect(toggleTag(['Aggro', 'Control', 'mine'], 'aggro')).toEqual(['Control', 'mine']);
     expect([tagClass('Jank'), tagClass('combo'), tagClass('mine')]).toEqual(['tag-jank', 'tag-combo', '']);
+  });
+});
+
+describe('dragging rows', () => {
+  it('reorders a section, copies kept together', () => {
+    const deck = { ...empty, main: ['bolt', 'axe', 'bolt', 'fire'] };
+    expect(moveRow(deck, 'main', 'fire', 'main', 'bolt', lookup).deck.main).toEqual(['fire', 'bolt', 'bolt', 'axe']);
+    expect(moveRow(deck, 'main', 'bolt', 'main', null, lookup).deck.main).toEqual(['axe', 'fire', 'bolt', 'bolt']);
+    const bfs = { ...empty, battlefields: ['bf1', 'bf2', 'bf3'] };
+    expect(moveRow(bfs, 'battlefields', 'bf3', 'battlefields', 'bf1', lookup).deck.battlefields).toEqual(['bf3', 'bf1', 'bf2']);
+  });
+  it('moves copies between the mainboard and sideboard', () => {
+    const deck = { ...empty, main: ['bolt', 'axe', 'bolt'], sideboard: ['fire', 'bolt'] };
+    const r = moveRow(deck, 'main', 'bolt', 'sideboard', 'fire', lookup).deck;
+    expect(r.main).toEqual(['axe']);
+    expect(r.sideboard).toEqual(['bolt', 'bolt', 'bolt', 'fire']);
+    expect(moveRow(deck, 'sideboard', 'fire', 'main', null, lookup).deck).toMatchObject({ main: ['bolt', 'bolt', 'axe', 'fire'], sideboard: ['bolt'] });
+  });
+  it('refuses a fourth sideboard copy, and moves to other sections', () => {
+    const deck = { ...empty, main: ['bolt', 'bolt'], sideboard: ['bolt', 'bolt'] };
+    expect(moveRow(deck, 'main', 'bolt', 'sideboard', null, lookup).error).toMatch(/3 copies/);
+    expect(moveRow({ ...empty, battlefields: ['bf1'] }, 'battlefields', 'bf1', 'main', null, lookup).error).toBeTruthy();
+  });
+});
+
+describe('rune rows', () => {
+  it('most copies first, whatever the order added', () => {
+    const deck = { ...empty, runes: ['mind-rune', 'fury-rune', 'fury-rune'] };
+    expect(deckTables(deck, lookup).find((t) => t.id === 'runes').rows.map((r) => [r.id, r.qty])).toEqual([['fury-rune', 2], ['mind-rune', 1]]);
   });
 });
