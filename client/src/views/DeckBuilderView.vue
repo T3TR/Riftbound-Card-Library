@@ -10,6 +10,7 @@ import PageBar from '../components/PageBar.vue';
 import IconToggleControl from '../components/controls/IconToggleControl.vue';
 import GlyphIcon from '../components/GlyphIcon.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import { tagClass } from '../builder/tags.js';
 import DeckQuickView from '../components/DeckQuickView.vue';
 import BuilderDeckPage from '../components/BuilderDeckPage.vue';
 import domainFilter from '../filters/domain.js';
@@ -144,7 +145,7 @@ watch(kind, () => (confirming.value = null));
             <small v-if="row.matched.length">Includes {{ row.matched.join(', ') }}</small>
           </span>
           <span v-if="kind.id === 'decks'" role="cell" class="b-tags">
-            <span v-for="t in row.tags" :key="t" class="b-tag">{{ t }}</span>
+            <span v-for="t in row.tags" :key="t" :class="['b-tag', tagClass(t)]">{{ t }}</span>
             <span v-if="!row.tags.length" class="muted">–</span>
           </span>
           <span role="cell" class="b-date" :title="fullDate(row.updatedAt)">{{ shortDate(row.updatedAt) }}</span>

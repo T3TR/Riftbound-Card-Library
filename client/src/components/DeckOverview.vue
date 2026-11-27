@@ -16,7 +16,7 @@ import { glyphStore } from '../stores/glyphs.js';
 import { sizedImage } from '../images.js';
 import { deckSections, deckStats } from '../builder/deckView.js';
 import { deckList, deckText } from '../library/deck.js';
-import { NAV_OPEN, hoverPreview } from '../library/hoverPreview.js';
+import { NAV_OPEN } from '../library/hoverPreview.js';
 import DeckTile from './DeckTile.vue';
 import { costColumns, powerSummary, sideboardStacks } from '../builder/overview.js';
 import DeckCurve from './DeckCurve.vue';
@@ -62,20 +62,6 @@ async function copyList() {
   }
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => (copied.value = ''), 2000);
-}
-const at = (e) => ({ x: e.clientX, y: e.clientY });
-const listHover = (id) => ({
-  mouseenter: (e) => {
-    const c = props.lookup.get(id);
-    if (c) hoverPreview.enter(c, at(e), e.currentTarget);
-  },
-  mousemove: (e) => hoverPreview.move(at(e)),
-  mouseleave: () => hoverPreview.leave(),
-});
-function openRow(id) {
-  hoverPreview.leave();
-  const c = props.lookup.get(id);
-  if (c) emit('open', c);
 }
 
 // Each card's place in its column: how far it tucks under the card above (as a share of a card's
@@ -260,10 +246,10 @@ onBeforeUnmount(() => {
                 <h4>{{ sec.label }}</h4>
                 <ul>
                   <li v-for="r in sec.rows" :key="r.id">
-                    <button type="button" class="ov-list-row" v-on="listHover(r.id)" @click="openRow(r.id)">
+                    <span class="ov-list-row">
                       <span class="ov-list-name">{{ r.name }}</span>
                       <span class="ov-list-qty">×{{ r.qty }}</span>
-                    </button>
+                    </span>
                   </li>
                 </ul>
               </section>
