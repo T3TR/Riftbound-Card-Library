@@ -1,10 +1,11 @@
 <script setup>
 // The deck page's Overview tab, each part in a box:
 //
-//   [Legend | Champion | Runes (a pile as big as them)] [Energy curve                      ]
-//                                                       [Average energy, types][Power costs]
+//   [Legend | Champion | Runes (a pile as big as them)] [Energy Curve  ]
+//                                                       [Power Costs   ]
+//                                                       [Average Energy, types]
 //   (the curve about 60% of the height; all as tall as the first box)
-//   [Main deck: main deck and champion in columns by energy cost, stacked] [Decklist: two columns]
+//   [Mainboard: main deck and champion in columns by energy cost, stacked] [Decklist: two columns]
 //   [Sideboard: stacks in the order the cards were added               ]
 //
 // In a stack each copy sits a little lower than the one before (10% of a card's height) and the
@@ -49,7 +50,7 @@ const runes = computed(() => {
 const LIST_COLUMNS = [['legend', 'main'], ['champion', 'battlefields', 'runes', 'sideboard']];
 const list = computed(() => {
   const byId = Object.fromEntries(deckList(props.deck, props.lookup).map((s) => [s.id, s]));
-  return LIST_COLUMNS.map((ids) => ids.map((id) => byId[id]).filter((s) => s?.rows.length));
+  return LIST_COLUMNS.map((ids) => ids.map((id) => (id === 'main' ? { ...byId[id], label: 'Mainboard' } : byId[id])).filter((s) => s?.rows.length));
 });
 const copied = ref('');
 let copiedTimer = 0;
@@ -146,21 +147,8 @@ onBeforeUnmount(() => {
         </div>
         <div class="ov-side">
           <DeckCurve class="ov-curve" :deck="deck" :lookup="lookup" trim no-power />
-          <aside class="dv-stats ov-box ov-compact" aria-label="Average energy and card types">
-            <div class="dv-average">
-              <span class="dv-stat-label">Average energy</span>
-              <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
-            </div>
-            <ul class="dv-types">
-              <li v-for="t in stats.types" :key="t.type">
-                <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
-                <span>{{ t.label }}</span>
-                <b>{{ t.count }}</b>
-              </li>
-            </ul>
-          </aside>
           <aside class="dv-stats ov-box ov-compact ov-power" aria-label="Power costs">
-            <span class="dv-stat-label" title="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once.">Power costs</span>
+            <span class="dv-stat-label" title="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once.">Power Costs</span>
             <ul class="dv-types">
               <li v-for="p in power.rows" :key="p.key">
                 <span class="ov-power-icons">
@@ -177,13 +165,26 @@ onBeforeUnmount(() => {
               </li>
             </ul>
           </aside>
+          <aside class="dv-stats ov-box ov-compact" aria-label="Average energy and card types">
+            <div class="dv-average">
+              <span class="dv-stat-label">Average Energy</span>
+              <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
+            </div>
+            <ul class="dv-types">
+              <li v-for="t in stats.types" :key="t.type">
+                <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
+                <span>{{ t.label }}</span>
+                <b>{{ t.count }}</b>
+              </li>
+            </ul>
+          </aside>
         </div>
       </div>
 
       <div class="ov-body">
         <div class="ov-cards">
-          <section v-if="mainCols.length" class="ov-box ov-section" aria-label="Main deck by energy cost">
-            <h3 class="dv-stat-label">Main deck</h3>
+          <section v-if="mainCols.length" class="ov-box ov-section" aria-label="Mainboard by energy cost">
+            <h3 class="dv-stat-label">Mainboard</h3>
             <div class="ov-columns" :style="{ '--cols': mainCols.length }">
               <div v-for="c in mainCols" :key="c.label" class="ov-column">
                 <div class="ov-stack">

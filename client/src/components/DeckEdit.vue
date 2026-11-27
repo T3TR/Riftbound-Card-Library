@@ -1,20 +1,23 @@
 <script setup>
 // The deck page's Edit tab, in two halves:
 //
-//   [Search card names…]                                   | one box: Legend, Champion,
-//   [Legend | Champion | Battlefields | Mainboard | ...]    |   Battlefields, Mainboard,
-//   search results for the tab: left-click adds, right-click |   Sideboard, Runes, each a table:
-//   removes, "i" for details, copies in the deck at the foot | No. (+ n −) | Name | Type | Cost | ×
+//   [Search cards…]                                          | one box:  Legend       | Champion
+//   [Legend | Champion | Battlefields | Runes | Mainboard ..] |           Battlefields | Runes
+//   search results for the tab: left-click adds, right-click |           Mainboard (with the champion, of 40)
+//   removes, "i" for details, copies in the deck at the foot |           Sideboard
 //
-// The search keeps to the legend's domains. Adding moves along the tabs: a legend opens Champion,
-// a champion opens Battlefields, the third battlefield opens the mainboard; never further. In the
-// tables, click a row to add a copy, right-click it to remove one; click a name for the card's
-// details, hover it for a larger image. Changes go out through `change`.
+// The search matches names and rules text and keeps to the legend's domains. Adding moves along
+// the tabs: a legend opens Champion, a champion Battlefields, the third battlefield Runes, the
+// 12th rune the mainboard; never further. Removing a legend, champion, battlefield or rune goes
+// back to its tab. Legend, champion, battlefields and runes are plain lists (hover a name for a
+// larger image, click it for details, × removes); the mainboard and sideboard are tables
+// (No. + n − | Name | Type | Cost | ×; click a row to add a copy, right-click to remove one).
+// Changes go out through `change`.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { hoverPreview } from '../library/hoverPreview.js';
-import { EDIT_TABS, addTo, canAddCopy, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
+import { EDIT_TABS, addTo, backTo, canAddCopy, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -75,10 +78,20 @@ function addResult(card) {
   }
 }
 
+// After a removal from the legend, champion, battlefields or runes: back to that tab
+function removed(section, next) {
+  if (next === props.deck) return;
+  emit('change', next);
+  const back = backTo(section);
+  if (back && tab.value !== back) {
+    tab.value = back;
+    query.value = '';
+  }
+}
 const countOf = (card) => countIn(props.deck, tab.value, card, props.lookup);
 const removeResult = (card) => {
   hoverPreview.leave();
-  if (countOf(card)) emit('change', removeCardFrom(props.deck, tab.value, card, props.lookup));
+  if (countOf(card)) removed(tab.value, removeCardFrom(props.deck, tab.value, card, props.lookup));
 };
 function details(card) {
   hoverPreview.leave();
@@ -86,15 +99,26 @@ function details(card) {
 }
 
 // --- the tables ---------------------------------------------------------------------------------
-const tables = computed(() => deckTables(props.deck, props.lookup));
-const SINGLE = new Set(['legend', 'champion', 'battlefields']);
+const tables = computed(() => Object.fromEntries(deckTables(props.deck, props.lookup).map((s) => [s.id, s])));
+// Plain lists, two by two: Legend | Champion, Battlefields | Runes
+const LISTS = ['legend', 'champion', 'battlefields', 'runes'];
 const canAdd = (section, row) => canAddCopy(props.deck, section, row.card, props.lookup);
 function addCopy(section, row) {
   if (!canAdd(section, row)) return;
   apply(addTo(props.deck, section, row.card, props.lookup));
 }
-const removeCopy = (section, row) => emit('change', removeOne(props.deck, section, row.id));
-const removeRow = (section, row) => emit('change', removeAll(props.deck, section, row.id));
+const removeCopy = (section, row) => {
+  if (row.inSection) removed(section, removeOne(props.deck, section, row.id));
+};
+const removeRow = (section, row) => {
+  hoverPreview.leave();
+  removed(section, removeAll(props.deck, section, row.id));
+};
+// A list's ×: one copy (a rune), or the card
+const removeListed = (section, row) => {
+  hoverPreview.leave();
+  removed(section, removeOne(props.deck, section, row.id));
+};
 const energyGlyph = (e) => (e === null || e === undefined || e === '' ? null : glyphStore.getGlyph(`rb_energy_${Math.min(12, Number(e))}`));
 const at = (e) => ({ x: e.clientX, y: e.clientY });
 const nameHover = (row) => ({
@@ -112,7 +136,7 @@ function openRow(row) {
   <div class="ed-root">
     <div class="ed-search-side">
       <div class="ed-bar">
-        <input v-model="query" type="search" class="search ed-search" placeholder="Search card names…" aria-label="Search card names" />
+        <input v-model="query" type="search" class="search ed-search" placeholder="Search card names and text…" aria-label="Search card names and text" />
         <nav class="segmented ed-tabs" aria-label="What to add">
           <button v-for="t in EDIT_TABS" :key="t.id" type="button" :class="{ active: tab === t.id }" :aria-pressed="tab === t.id" @click="tab = t.id">{{ t.label }}</button>
         </nav>
@@ -131,7 +155,25 @@ function openRow(row) {
     </div>
 
     <div class="ov-box ed-deck" aria-label="The deck">
-      <section v-for="s in tables" :key="s.id" class="ed-section" :aria-label="s.label">
+      <div class="ed-lists">
+        <section v-for="id in LISTS" :key="id" :class="['ed-section', 'ed-list', `ed-list-${id}`]" :aria-label="tables[id].label">
+          <h3 class="dv-stat-label">
+            {{ tables[id].label }} <span v-if="tables[id].limit > 1" :class="['deck-count', { over: tables[id].count > tables[id].limit }]">{{ tables[id].count }}/{{ tables[id].limit }}</span>
+          </h3>
+          <ul v-if="tables[id].rows.length">
+            <li v-for="r in tables[id].rows" :key="r.id" :class="{ 'ed-unknown': !r.card }" @contextmenu.prevent="removeListed(id, r)">
+              <button type="button" class="ed-name-button" v-on="nameHover(r)" @click="openRow(r)">{{ r.name }}</button>
+              <span v-if="r.qty > 1" class="ed-list-qty">×{{ r.qty }}</span>
+              <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click="removeListed(id, r)">
+                <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+              </button>
+            </li>
+          </ul>
+          <p v-else class="deck-note">Empty</p>
+        </section>
+      </div>
+
+      <section v-for="s in [tables.main, tables.sideboard]" :key="s.id" class="ed-section" :aria-label="s.label">
         <h3 class="dv-stat-label">
           {{ s.label }} <span :class="['deck-count', { over: s.count > s.limit }]">{{ s.count }}/{{ s.limit }}</span>
         </h3>
@@ -149,15 +191,15 @@ function openRow(row) {
             <tr v-for="r in s.rows" :key="r.id" :class="{ 'ed-unknown': !r.card }" @click="addCopy(s.id, r)" @contextmenu.prevent="removeCopy(s.id, r)">
               <td class="ed-no">
                 <span class="ed-counter">
-                  <button v-if="!SINGLE.has(s.id)" type="button" class="ed-step" :disabled="!canAdd(s.id, r)" :aria-label="`Add a copy of ${r.name}`" @click.stop="addCopy(s.id, r)">+</button>
+                  <button type="button" class="ed-step" :disabled="!canAdd(s.id, r)" :aria-label="`Add a copy of ${r.name}`" @click.stop="addCopy(s.id, r)">+</button>
                   <b>{{ r.qty }}</b>
-                  <button v-if="!SINGLE.has(s.id)" type="button" class="ed-step" :aria-label="`Remove a copy of ${r.name}`" @click.stop="removeCopy(s.id, r)">−</button>
+                  <button type="button" class="ed-step" :disabled="!r.inSection" :aria-label="`Remove a copy of ${r.name}`" @click.stop="removeCopy(s.id, r)">−</button>
                 </span>
               </td>
               <td class="ed-name">
                 <button type="button" class="ed-name-button" v-on="nameHover(r)" @click.stop="openRow(r)">{{ r.name }}</button>
               </td>
-              <td class="ed-type">{{ r.type }}</td>
+              <td class="ed-type">{{ s.id === 'main' && r.id === deck.champion ? 'Champion' : r.type }}</td>
               <td class="ed-cost">
                 <span class="ed-cost-icons" :aria-label="`${r.energy ?? 'no'} energy${r.power.length ? `, ${r.power.length} power` : ''}`">
                   <template v-if="r.energy !== null && r.energy !== undefined">
@@ -170,7 +212,9 @@ function openRow(row) {
                 </span>
               </td>
               <td class="ed-x">
-                <button type="button" class="ed-remove" :aria-label="`Remove every ${r.name}`" title="Remove all" @click.stop="removeRow(s.id, r)">×</button>
+                <button v-if="r.inSection" type="button" class="ed-remove" :aria-label="`Remove every ${r.name}`" title="Remove" @click.stop="removeRow(s.id, r)">
+                  <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
               </td>
             </tr>
           </tbody>

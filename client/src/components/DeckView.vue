@@ -203,7 +203,7 @@ defineExpose({ renaming });
         <DeckCurve v-if="hasCurve" class="dv-quad dv-curve" :deck="deck" :lookup="lookup" trim compact />
         <aside v-if="hasCurve" class="dv-quad dv-stats" aria-label="Card types">
           <div class="dv-average">
-            <span class="dv-stat-label">Average energy</span>
+            <span class="dv-stat-label">Average Energy</span>
             <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
           </div>
           <ul class="dv-types">
