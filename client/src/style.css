@@ -5369,6 +5369,14 @@ a.price-label:focus-visible {
   grid-template-columns: max-content minmax(220px, 1fr);
   justify-content: start;
 }
+/* Each filter's control centred in the row's height, whatever the tallest one is (the domains) */
+.builder-bar .filter-panel-grid > .filter-section {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.builder-bar .filter-panel-grid > .filter-section > :not(.filter-label) {
+  align-self: center;
+}
 
 /* Deck page, Owned / Missing tab: two read-only lists side by side */
 .om-root {
@@ -5535,14 +5543,19 @@ a.price-label:focus-visible {
 .ov-pie + .ov-pie {
   border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
-.ov-pie > .dv-stat-label {
+.ov-pie-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ov-pie-head .dv-stat-label {
   margin: 0;
 }
 .ov-pie-key {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
+  gap: 4px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -5560,6 +5573,7 @@ a.price-label:focus-visible {
 .ov-pie-total {
   margin-left: auto;
   color: var(--muted);
+  font-size: 0.82rem;
 }
 .ov-pie-total b {
   color: var(--text);
@@ -5615,4 +5629,24 @@ a.price-label:focus-visible {
   .ov-side {
     min-height: 480px;
   }
+}
+
+/* Edit tab bar: the search on its own line; under it the tabs, then + Add combo, which stays on that
+   line: when the tabs don't fit, the last ones wrap under Legend inside the tabs' own box */
+.ed-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.ed-bar .ed-search {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.ed-bar .ed-tabs {
+  flex-wrap: wrap;
+  justify-self: start;
+  max-width: 100%;
+}
+.ed-bar .ed-combo {
+  margin-left: 0;
 }
