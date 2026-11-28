@@ -12,6 +12,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { glyphStore } from '../../stores/glyphs.js';
 import GlyphIcon from '../GlyphIcon.vue';
+import { keywordInfo } from '../../cards/keywords.js';
 
 const props = defineProps({
   modelValue: { type: Array, required: true },
@@ -239,7 +240,10 @@ function onPanelKey(e) {
         >
           <span class="msd-check" aria-hidden="true">{{ selected.has(o.value) ? '✓' : '' }}</span>
           <GlyphIcon v-if="glyphFor(o)" :glyph="glyphFor(o)" aria-hidden="true" />
-          <span class="msd-label">{{ o.label }}</span>
+          <span v-if="o.badge === 'keyword'" class="msd-label msd-kw"
+            ><span :class="['kw', `kw-${keywordInfo(o.label).shape}`, `kw-${keywordInfo(o.label).color}`]"><span class="kw-text">{{ o.label }}</span></span></span
+          >
+          <span v-else class="msd-label">{{ o.label }}</span>
           <span v-if="o.count !== undefined" class="msd-count">{{ o.count }}</span>
         </li>
         <li v-if="!visibleOptions.length" class="msd-empty" role="presentation">No matches</li>
