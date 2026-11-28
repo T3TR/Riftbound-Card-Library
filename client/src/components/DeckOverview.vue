@@ -2,9 +2,10 @@
 // The deck page's Overview tab, each part in a box:
 //
 //   [Legend | Champion | Runes (a pile as big as them)] [Energy Curve  ]
-//                                                       [Power Costs   ]
-//                                                       [Average Energy, types]
-//   (the curve about 60% of the height; all as tall as the first box)
+//   [                                                 ] [Power Costs   ]
+//   [                                                 ] [Average Energy, types]
+//   [Battlefields: Blind Pick | Going 1st | Going 2nd ]  (space left free here for now)
+//   (the right-hand stack as tall as the legend's row)
 //   [Mainboard: main deck and champion in columns by energy cost, stacked] [Decklist: two columns]
 //   [Sideboard: stacks in the order the cards were added               ]
 //
@@ -36,6 +37,9 @@ const sideboard = computed(() => sideboardStacks(props.deck, props.lookup));
 const sideboardCount = computed(() => props.deck.sideboard?.length ?? 0);
 const sections = computed(() => deckSections(props.deck, props.lookup));
 const heroes = computed(() => ['legend', 'champion'].map((id) => ({ id, label: id === 'legend' ? 'Legend' : 'Champion', row: sections.value[id]?.rows[0] ?? null })));
+// The battlefields one by one, in the deck's order: Blind Pick, Going 1st, Going 2nd
+const BF_ROLES = ['Blind Pick', 'Going 1st', 'Going 2nd'];
+const battlefields = computed(() => (sections.value.battlefields?.rows ?? []).flatMap((r) => Array.from({ length: r.qty }, () => r)));
 // Runes: a pile as big as the legend's card, the most copies at the top left and the fewest at
 // the bottom right (as in the deck view)
 const runes = computed(() => {
@@ -143,6 +147,28 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div v-else class="ov-card ov-hero-card ov-empty">No runes</div>
+          </div>
+          <!-- The battlefields beneath, as wide as the cards above, in the deck's order -->
+          <div class="ov-bfs">
+            <span class="dv-stat-label">Battlefields</span>
+            <div class="ov-bf-row">
+              <div v-for="(b, i) in battlefields" :key="`${b.id}-${i}`" class="ov-bf">
+                <button
+                  v-if="b.card"
+                  type="button"
+                  class="ov-card ov-bf-card"
+                  :aria-label="`${b.name} (${BF_ROLES[i] ?? 'extra'}): details`"
+                  @mouseenter="show(b.card, $event)"
+                  @mouseleave="hide"
+                  @click="hide(); emit('open', b.card)"
+                >
+                  <img :src="thumb(b.card)" alt="" draggable="false" width="1039" height="744" />
+                </button>
+                <div v-else class="ov-card ov-bf-card ov-empty">{{ b.name }}</div>
+                <span v-if="BF_ROLES[i]" class="dv-bf-role">{{ BF_ROLES[i] }}</span>
+              </div>
+              <div v-if="!battlefields.length" class="ov-card ov-bf-card ov-empty">No battlefields</div>
+            </div>
           </div>
         </div>
         <div class="ov-side">

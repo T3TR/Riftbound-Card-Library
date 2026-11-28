@@ -4452,7 +4452,7 @@ a.price-label:focus-visible {
   background: rgb(0 0 0 / 0.75);
   color: #fff;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 400;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -5278,28 +5278,36 @@ a.price-label:focus-visible {
   align-self: end;
 }
 
-/* Edit tab: + Add combo after the tabs; "+ Sideboard" under each mainboard result */
+/* Edit tab: + Add combo after the tabs */
 .ed-combo {
   margin-left: auto;
 }
-.ed-to-side {
-  display: block;
-  width: 100%;
-  height: 22px;
-  margin-top: 4px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.72rem;
-  cursor: pointer;
+
+/* Overview: the battlefields under Legend | Champion | Runes, each as wide as those cards. The
+   stack beside keeps the height of that first row (the space below it stays free for now). */
+.ov-top {
+  align-items: start;
 }
-.ed-to-side:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.ov-side {
+  height: calc(var(--card-h) + 42px);
 }
-.ed-tile:has(.ed-to-side) .ed-tile-count {
-  bottom: 32px;
+.ov-bfs {
+  grid-column: 1 / -1;
+}
+.ov-bf-row {
+  display: grid;
+  grid-template-columns: repeat(3, var(--hero-w));
+  gap: 12px;
+}
+.ov-bf {
+  position: relative;
+  min-width: 0;
+}
+.ov-card.ov-bf-card {
+  aspect-ratio: 1039 / 744;
+  margin: 0;
+  box-shadow: none;
+}
+.ov-bf-card.ov-empty {
+  grid-column: 1 / -1;
 }
