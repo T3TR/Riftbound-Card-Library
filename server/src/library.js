@@ -134,7 +134,11 @@ const isDate = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(D
 // --- storage ----------------------------------------------------------------------------------
 
 /** File storage for one kind of item in one folder (a temp folder in tests). */
-export function libraryStore({ dir, validate, summary = () => ({}), normalize = (x) => x }) {
+/**
+ * Items saved as <dir>/<id>.json, the id a slug of the name. With `renames`, a new name moves the
+ * item to a file named after it (the id changes; the response carries the new one).
+ */
+export function libraryStore({ dir, validate, summary = () => ({}), normalize = (x) => x, renames = false }) {
   const file = (id) => {
     if (!FILE_ID_RE.test(id)) throw new LibraryError('Not found', 404);
     return path.join(dir, `${id}.json`);
@@ -177,15 +181,26 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
     get: read,
     async create(input) {
       const item = validate(input);
-      const base = slugify(item.name);
-      const taken = new Set((await this.list()).map((x) => x.id));
+      return write(await this.freeId(item.name), item, new Date().toISOString());
+    },
+    /** A file name for `name` that no other item has ("jinx", then "jinx-2", ...). */
+    async freeId(name, own = null) {
+      const base = slugify(name);
+      const taken = new Set((await this.list()).map((x) => x.id).filter((x) => x !== own));
       let id = base;
       for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
-      return write(id, item, new Date().toISOString());
+      return id;
     },
     async update(id, input) {
       const old = await read(id); // must exist
-      return write(id, validate(input), old.createdAt); // renaming keeps the id
+      const item = validate(input);
+      // A new name: a file named after it (unless the file already is: "jinx" or "jinx-2")
+      const base = slugify(item.name);
+      const named = id === base || new RegExp(`^${base}-\\d+$`).test(id);
+      const next = renames && item.name !== old.name && !named ? await this.freeId(item.name, id) : id;
+      const saved = await write(next, item, old.createdAt);
+      if (next !== id) await unlink(file(id)).catch(() => {});
+      return saved;
     },
     async remove(id) {
       try {
@@ -199,7 +214,7 @@ export function libraryStore({ dir, validate, summary = () => ({}), normalize = 
 }
 
 export const deckStore = (dir = DECKS_DIR) =>
-  libraryStore({ dir, validate: validateDeck, summary: deckSummary, normalize: (d) => ({ ...d, runes: d.runes ?? [] }) });
+  libraryStore({ dir, validate: validateDeck, summary: deckSummary, normalize: (d) => ({ ...d, runes: d.runes ?? [] }), renames: true });
 export const groupStore = (dir = GROUPS_DIR) =>
   libraryStore({ dir, validate: validateGroup, summary: groupSummary, normalize: (g) => ({ ...g, type: groupType(g.type) }) });
 

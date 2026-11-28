@@ -52,6 +52,11 @@ describe('Deck Builder search and domains', () => {
     expect(filterRows(decks, { query: 'relic' }).map((x) => x.id)).toEqual(['blank']);
     expect(filterRows(decks, { query: 'nothing like it' })).toEqual([]);
   });
+  it('tags: a deck needs every tag picked (any case)', () => {
+    expect(filterRows(decks, { tags: ['aggro'] }).map((r) => r.id)).toEqual(['jinx']);
+    expect(filterRows(decks, { tags: ['Aggro', 'Control'] })).toEqual([]);
+    expect(filterRows(decks, { tags: [] }).map((r) => r.id)).toEqual(['jinx', 'blank']);
+  });
   it('a name match lists no matched cards', () => {
     expect(filterRows(decks, { query: 'brew' })[0].matched).toEqual([]);
   });

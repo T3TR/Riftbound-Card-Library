@@ -5311,3 +5311,47 @@ a.price-label:focus-visible {
 .ov-bf-card.ov-empty {
   grid-column: 1 / -1;
 }
+
+/* Deck Builder: the Filters panel's tag toggles; "+ New deck" and its popup */
+.b-tag-filter,
+.new-deck-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.b-tag-toggle.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.b-new {
+  white-space: nowrap;
+}
+.new-deck-modal {
+  display: grid;
+  gap: 14px;
+  width: min(420px, 100%);
+  text-align: left;
+}
+.new-deck-modal h2 {
+  margin: 0;
+}
+.new-deck-field {
+  display: grid;
+  gap: 6px;
+}
+.new-deck-field > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.new-deck-field .search {
+  width: 100%;
+}
+.new-deck-modal .error {
+  margin: 0;
+}
+/* The Deck Builder's Filters panel: the domains (And/Or plus seven runes) need two columns */
+.builder-bar .filter-panel-grid {
+  grid-template-columns: max-content minmax(220px, 1fr);
+  justify-content: start;
+}

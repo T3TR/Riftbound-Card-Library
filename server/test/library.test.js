@@ -88,7 +88,7 @@ test('migrateGroups: data/synergies moves to data/groups, "mechanical" becomes "
   }
 });
 
-test('deck store: create, list, get, rename (same id), delete; old decks without runes load', async () => {
+test('deck store: create, list, get, rename (the file follows the name), delete; old decks without runes load', async () => {
   const { dir, done } = temp();
   try {
     const store = deckStore(dir);
@@ -103,13 +103,21 @@ test('deck store: create, list, get, rename (same id), delete; old decks without
     assert.equal(a.createdAt, createdAt);
 
     const renamed = await store.update(a.id, { ...jinx, name: 'Jinx tempo', main: [...jinx.main, 'ogn-003-298'] });
-    assert.equal(renamed.id, a.id);
+    assert.equal(renamed.id, 'jinx-tempo'); // the file is renamed after the deck
     assert.equal(renamed.name, 'Jinx tempo');
     assert.equal(renamed.createdAt, a.createdAt); // saving keeps when it was created
+    await assert.rejects(store.get(a.id), (e) => e.status === 404);
+    // Saving without a new name, or a name the file already fits, keeps the file
+    assert.equal((await store.update('jinx-tempo', { ...jinx, name: 'Jinx tempo', main: [...jinx.main, 'ogn-003-298'] })).id, 'jinx-tempo');
+    assert.equal((await store.update(b.id, { ...jinx, name: 'Jinx: Loose Cannon!' })).id, b.id);
+    // A name another deck's file has: the next free one
+    assert.equal((await store.update(b.id, { ...jinx, name: 'Jinx tempo' })).id, 'jinx-tempo-2');
+    assert.equal((await store.update('jinx-tempo-2', { ...jinx, name: 'Jinx' })).id, 'jinx');
+    const jinxId = 'jinx';
 
     const list = await store.list();
-    assert.deepEqual(list.map((d) => d.id).sort(), ['jinx-loose-cannon', 'jinx-loose-cannon-2']);
-    const row = list.find((d) => d.id === a.id);
+    assert.deepEqual(list.map((d) => d.id).sort(), ['jinx', 'jinx-tempo']);
+    const row = list.find((d) => d.id === 'jinx-tempo');
     assert.equal(row.cardCount, 5); // 4 main + champion
     assert.equal(row.createdAt, a.createdAt);
     assert.deepEqual(row.tags, []);
@@ -123,8 +131,8 @@ test('deck store: create, list, get, rename (same id), delete; old decks without
     assert.deepEqual((await store.get('old')).runes, []);
     assert.ok(!Number.isNaN(Date.parse((await store.get('old')).createdAt))); // no createdAt: the file's time
 
-    await store.remove(b.id);
-    await assert.rejects(store.get(b.id), (e) => e.status === 404);
+    await store.remove(jinxId);
+    await assert.rejects(store.get(jinxId), (e) => e.status === 404);
     await assert.rejects(store.get('../../secret'), (e) => e.status === 404);
   } finally {
     done();
@@ -154,12 +162,14 @@ test('HTTP routes for decks and groups', async () => {
     assert.deepEqual(created.body.runes, []);
     const updated = await call('PUT', '/decks/new-deck', { ...jinx, name: 'Jinx' });
     assert.equal(updated.body.legend, 'ogn-251-298');
-    assert.equal((await call('GET', '/decks/new-deck')).body.champion, 'ogn-030a-298');
-    assert.equal((await call('PUT', '/decks/new-deck', { name: 'x', main: Array(201).fill('a') })).status, 400);
-    assert.equal((await call('PUT', '/decks/new-deck', '{bad json')).status, 400);
-    assert.equal((await call('PUT', '/decks/missing', jinx)).status, 404);
-    assert.equal((await call('DELETE', '/decks/new-deck')).status, 204);
+    assert.equal(updated.body.id, 'jinx'); // renamed: the file follows
+    assert.equal((await call('GET', '/decks/jinx')).body.champion, 'ogn-030a-298');
     assert.equal((await call('GET', '/decks/new-deck')).status, 404);
+    assert.equal((await call('PUT', '/decks/jinx', { name: 'x', main: Array(201).fill('a') })).status, 400);
+    assert.equal((await call('PUT', '/decks/jinx', '{bad json')).status, 400);
+    assert.equal((await call('PUT', '/decks/missing', jinx)).status, 404);
+    assert.equal((await call('DELETE', '/decks/jinx')).status, 204);
+    assert.equal((await call('GET', '/decks/jinx')).status, 404);
 
     const group = await call('POST', '/groups', { name: 'Burn', type: 'combo', cards: ['ogn-001-298', 'ogn-001-298'] });
     assert.equal(group.status, 201);
