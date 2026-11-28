@@ -143,6 +143,7 @@ defineExpose({ renaming });
           </span>
         </div>
         <div v-if="pricesOn" class="dv-prices cost" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
+          <span v-if="headOnly" class="dv-price-label">Price –</span>
           <span class="cost-price"><img src="/brand/tcgplayer.png" alt="TCGplayer" width="16" height="16" />{{ whole(formatUsd, totals.usd) }}</span>
           <span class="cost-sep" aria-hidden="true">/</span>
           <span class="cost-price"><img src="/brand/cardmarket.png" alt="Cardmarket" width="16" height="16" />{{ whole(formatEur, totals.eur) }}</span>

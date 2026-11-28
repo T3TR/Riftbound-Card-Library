@@ -335,21 +335,23 @@ export function listName(card) {
 }
 
 /** The deck as text-list sections: [{ id, label, count, limit, rows: [{ qty, name, id }] }]. */
-export function deckList(deck, lookup) {
+export function deckList(deck, lookup, { ordered = false } = {}) {
   return SECTIONS.map((s) => {
     const ids = idsOf(deck, s.id);
     const rows = groupIds(ids).map(({ id, qty }) => {
       const c = lookup.get(id);
       return { id, qty, name: c ? listName(c) : `Unknown card (${id})` };
     });
-    if (GROUPED.has(s.id)) rows.sort((a, b) => a.name.localeCompare(b.name));
+    // ordered (the Deck Builder's decks): the deck's own order, runes most copies first; else by name
+    if (ordered && s.id === 'runes') rows.sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
+    else if (!ordered && GROUPED.has(s.id)) rows.sort((a, b) => a.name.localeCompare(b.name));
     return { id: s.id, label: s.label, count: ids.length, limit: s.limit, rows };
   });
 }
 
 /** Plain text for copying: "Legend:\n1 Jinx - Loose Cannon\n..." */
-export const deckText = (deck, lookup) =>
-  deckList(deck, lookup)
+export const deckText = (deck, lookup, options) =>
+  deckList(deck, lookup, options)
     .filter((s) => s.rows.length)
     .map((s) => `${s.label}:\n${s.rows.map((r) => `${r.qty} ${r.name}`).join('\n')}`)
     .join('\n\n');

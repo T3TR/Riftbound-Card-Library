@@ -4339,6 +4339,10 @@ a.price-label:focus-visible {
 .dv-name {
   cursor: default;
 }
+.dv-price-label {
+  color: var(--muted);
+  font-weight: 600;
+}
 .dv-prices .cost-price,
 .dv-prices .cost-sep,
 .dv-prices .cost-sep + .cost-price {

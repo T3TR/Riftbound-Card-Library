@@ -192,6 +192,9 @@ describe('prices and the text list', () => {
       { id: 'champ-a', qty: 1, name: 'Jinx - Demolitionist (ALT)' },
     ]);
     expect(deckText({ ...deck, main: ['gone-1'] }, lookup)).toContain('Main deck:\n1 Unknown card (gone-1)');
+    // ordered: the deck's own order (runes most copies first)
+    const ordered = deckList({ ...deck, main: ['champ-a', 'unit', 'unit'] }, lookup, { ordered: true });
+    expect(ordered[4].rows.map((r) => r.id)).toEqual(['champ-a', 'unit']);
   });
 });
 
