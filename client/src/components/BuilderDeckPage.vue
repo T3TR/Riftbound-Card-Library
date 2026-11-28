@@ -1,14 +1,15 @@
 <script setup>
 // The new deck page (#/builder/decks/<id>), opened from the Deck Builder's table. The Decks
 // entry in the side nav keeps opening the old deck builder (#/library/decks/<id>).
-// In the page bar, tabs: Overview (the deck as stacks by energy cost), Owned / Missing (still to
-// come) and Edit (search and add cards, the deck as tables). Changes save a moment after the last
+// In the page bar, tabs: Overview (the deck as stacks by energy cost), Owned / Missing (the deck
+// against the collection) and Edit (search and add cards, the deck as tables). Changes save a moment after the last
 // one, as the old deck builder does.
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import PageBar from './PageBar.vue';
 import DeckView from './DeckView.vue';
 import DeckOverview from './DeckOverview.vue';
 import DeckEdit from './DeckEdit.vue';
+import DeckOwnedMissing from './DeckOwnedMissing.vue';
 import { toggleTag } from '../builder/tags.js';
 import ItemMenu from './ItemMenu.vue';
 import ConfirmModal from './ConfirmModal.vue';
@@ -181,7 +182,7 @@ const onTag = (tag) => change({ ...deck.value, tags: toggleTag(deck.value.tags, 
       </DeckView>
       <DeckOverview v-if="tab === 'overview'" :deck="deck" :lookup="lookup" @open="openCard" />
       <DeckEdit v-else-if="tab === 'edit'" :deck="deck" :lookup="lookup" @change="change" @open="openCard" />
-      <p v-else class="status">Coming next.</p>
+      <DeckOwnedMissing v-else-if="tab === 'owned'" :deck="deck" :lookup="lookup" />
     </template>
   </main>
   <ConfirmModal v-if="confirming" :message="`Delete the deck “${deck?.name}”? This can't be undone.`" :busy="deleting" @yes="confirmDelete" @no="confirming = false" />
