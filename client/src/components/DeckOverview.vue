@@ -1,11 +1,10 @@
 <script setup>
 // The deck page's Overview tab, each part in a box:
 //
-//   [Legend | Champion | Runes (a pile as big as them)] [Energy Curve  ]
-//   [                                                 ] [Power Costs   ]
-//   [                                                 ] [Average Energy, types]
-//   [Battlefields: Blind Pick | Going 1st | Going 2nd ]  (space left free here for now)
-//   (the right-hand stack as tall as the legend's row)
+//   [Legend | Champion | Runes (a pile as big as them)] [Energy Curve (0-7, 8+; by type)   ]
+//   [                                                 ] [Average Energy, Units Gear Spells ]
+//   [Battlefields: Blind Pick | Going 1st | Going 2nd ] [Power Costs pie] [Rune Split pie]
+//   (the right-hand side as tall as the left box, the curve and the pies half each)
 //   [Mainboard: main deck and champion in columns by energy cost, stacked] [Decklist: two columns]
 //   [Sideboard: stacks in the order the cards were added               ]
 //
@@ -14,15 +13,14 @@
 // larger image over it, fixed in place (not following the pointer); leaving the card hides it.
 // Clicking a card opens its details (`open`).
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import { glyphStore } from '../stores/glyphs.js';
 import { sizedImage } from '../images.js';
 import { deckSections, deckStats } from '../builder/deckView.js';
 import { deckList, deckText } from '../library/deck.js';
 import { NAV_OPEN, anchoredPosition, previewSize } from '../library/hoverPreview.js';
 import DeckTile from './DeckTile.vue';
-import { costColumns, powerSummary, sideboardStacks } from '../builder/overview.js';
-import DeckCurve from './DeckCurve.vue';
-import GlyphIcon from './GlyphIcon.vue';
+import { costColumns, powerPie, runeSplit, sideboardStacks } from '../builder/overview.js';
+import TypeCurve from './TypeCurve.vue';
+import DomainPie from './DomainPie.vue';
 
 const props = defineProps({
   deck: { type: Object, required: true },
@@ -31,7 +29,8 @@ const props = defineProps({
 const emit = defineEmits(['open']);
 
 const stats = computed(() => deckStats(props.deck, props.lookup));
-const power = computed(() => powerSummary(props.deck, props.lookup));
+const powerShares = computed(() => powerPie(props.deck, props.lookup));
+const runeShares = computed(() => runeSplit(props.deck, props.lookup));
 const columns = computed(() => costColumns(props.deck, props.lookup));
 const sideboard = computed(() => sideboardStacks(props.deck, props.lookup));
 const sideboardCount = computed(() => props.deck.sideboard?.length ?? 0);
@@ -171,39 +170,13 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
+        <!-- As tall as the box beside: the curve (with Average Energy) over the two pie charts, half each -->
         <div class="ov-side">
-          <DeckCurve class="ov-curve" :deck="deck" :lookup="lookup" trim no-power />
-          <aside class="dv-stats ov-box ov-compact ov-power" aria-label="Power costs">
-            <span class="dv-stat-label" title="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once.">Power Costs</span>
-            <ul class="dv-types">
-              <li v-for="p in power.rows" :key="p.key">
-                <span class="ov-power-icons">
-                  <template v-for="d in p.domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
-                </span>
-                <span>{{ p.domains.length ? p.domains.join(' / ') : 'Any' }}</span>
-                <b>{{ p.count }}</b>
-              </li>
-              <li v-if="!power.rows.length" class="deck-note">None</li>
-              <li class="ov-power-total">
-                <span></span>
-                <span>Total</span>
-                <b>{{ power.total }}</b>
-              </li>
-            </ul>
-          </aside>
-          <aside class="dv-stats ov-box ov-compact ov-average" aria-label="Average energy and card types">
-            <div class="dv-average">
-              <span class="dv-stat-label">Average Energy</span>
-              <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
-            </div>
-            <ul class="dv-types">
-              <li v-for="t in stats.types" :key="t.type">
-                <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
-                <span>{{ t.label }}</span>
-                <b>{{ t.count }}</b>
-              </li>
-            </ul>
-          </aside>
+          <TypeCurve class="ov-curve-box" :deck="deck" :lookup="lookup" />
+          <div class="ov-pies">
+            <DomainPie title="Power Costs" :rows="powerShares.rows" :total="powerShares.total" hint="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once." />
+            <DomainPie title="Rune Split" :rows="runeShares.rows" :total="runeShares.total" empty="No Runes" />
+          </div>
         </div>
       </div>
 

@@ -63,3 +63,86 @@ export function powerSummary(deck, lookup) {
   const rows = powerCosts(deck, lookup);
   return { rows, total: rows.reduce((n, r) => n + r.count, 0) };
 }
+
+// --- the energy curve by card type, and the pie charts --------------------------------------
+
+/** The curve's columns: 0 to 7, then 8+ (the same for every deck). */
+export const CURVE_COSTS = ['0', '1', '2', '3', '4', '5', '6', '7', '8+'];
+/** Stacked bottom to top in this order. */
+export const CURVE_TYPES = [
+  { type: 'Unit', label: 'Units' },
+  { type: 'Gear', label: 'Gear' },
+  { type: 'Spell', label: 'Spells' },
+];
+
+/**
+ * The main deck and champion by energy cost and card type: { bars: [{ label, total,
+ * segments: [{ type, label, count, names }] (Units, Gear, Spells; empty ones left out) }], max,
+ * counts: { Unit, Gear, Spell } }. Cards without a cost aren't drawn.
+ */
+export function typeCurve(deck, lookup) {
+  const bars = CURVE_COSTS.map((label) => ({ label, total: 0, by: new Map(CURVE_TYPES.map((t) => [t.type, new Map()])) }));
+  const counts = Object.fromEntries(CURVE_TYPES.map((t) => [t.type, 0]));
+  for (const id of [...idsOf(deck, 'champion'), ...(deck?.main ?? [])]) {
+    const card = lookup.get(id);
+    const e = energyOf(card);
+    const type = card?._n?.type;
+    if (e === null || !(type in counts)) continue;
+    const bar = bars[Math.min(8, Math.max(0, e))];
+    const names = bar.by.get(type);
+    names.set(card.name, (names.get(card.name) ?? 0) + 1);
+    bar.total++;
+    counts[type]++;
+  }
+  const out = bars.map((b) => ({
+    label: b.label,
+    total: b.total,
+    segments: CURVE_TYPES.map((t) => {
+      const names = b.by.get(t.type);
+      const count = [...names.values()].reduce((a, n) => a + n, 0);
+      return { type: t.type, label: t.label, count, names: [...names].map(([name, n]) => (n > 1 ? `${n}× ${name}` : name)) };
+    }).filter((s) => s.count),
+  }));
+  return { bars: out, max: Math.max(0, ...out.map((b) => b.total)), counts };
+}
+
+const share = (rows) => {
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  return { total, rows: rows.map((r) => ({ ...r, pct: total ? Math.round((r.count / total) * 1000) / 10 : 0 })) };
+};
+
+/** The power costs as pie slices: the rows of powerSummary with their share of the total (%). */
+export const powerPie = (deck, lookup) => share(powerCosts(deck, lookup));
+
+/** The runes by domain, most first: { total, rows: [{ key, domains: [domain], count, pct }] }. */
+export function runeSplit(deck, lookup) {
+  const counts = new Map();
+  for (const id of deck?.runes ?? []) {
+    const card = lookup.get(id);
+    const d = (card?._n?.domains ?? []).find((x) => x !== 'Colorless') ?? 'Colorless';
+    counts.set(d, (counts.get(d) ?? 0) + 1);
+  }
+  const rows = [...counts].map(([d, count]) => ({ key: d, domains: [d], count })).sort((a, b) => b.count - a.count || rank(a.key) - rank(b.key));
+  return share(rows);
+}
+
+/**
+ * Pie slices as SVG paths around (cx, cy), starting at the top, clockwise:
+ * [{ ...row, d }] (one full slice is a circle).
+ */
+export function pieSlices(rows, { cx = 50, cy = 50, r = 48 } = {}) {
+  const total = rows.reduce((n, x) => n + x.count, 0);
+  if (!total) return [];
+  let a = -Math.PI / 2;
+  const at = (t) => `${(cx + r * Math.cos(t)).toFixed(3)} ${(cy + r * Math.sin(t)).toFixed(3)}`;
+  return rows.map((row) => {
+    const sweep = (row.count / total) * Math.PI * 2;
+    const from = a;
+    a += sweep;
+    const d =
+      row.count === total
+        ? `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z`
+        : `M ${cx} ${cy} L ${at(from)} A ${r} ${r} 0 ${sweep > Math.PI ? 1 : 0} 1 ${at(a)} Z`;
+    return { ...row, d };
+  });
+}
