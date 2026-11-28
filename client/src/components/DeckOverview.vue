@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
                 <span v-else class="deck-modal-text">{{ r.qty }} {{ r.name }}</span>
               </div>
             </div>
-            <div v-else class="ov-card ov-hero-card ov-empty">No runes</div>
+            <div v-else class="ov-card ov-hero-card ov-runes-empty">No Runes</div>
           </div>
           <!-- The battlefields beneath, as wide as the cards above, in the deck's order -->
           <div class="ov-bfs">

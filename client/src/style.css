@@ -4683,6 +4683,16 @@ a.price-label:focus-visible {
   font-size: 0.85rem;
   cursor: default;
 }
+/* No runes: the pile's space is kept, with nothing drawn but the note, centred */
+.ov-card.ov-runes-empty {
+  display: grid;
+  place-items: center;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: default;
+}
 .ov-runes .dv-rune-stack {
   --pile-h: var(--card-h);
   --pile-w: var(--hero-w);
