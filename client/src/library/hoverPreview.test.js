@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PREVIEW_DELAY_MS, bindPreviewCleanup, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
+import { PREVIEW_DELAY_MS, anchoredPosition, bindPreviewCleanup, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
 
 const viewport = { width: 1200, height: 800 };
 const size = previewSize({ orientation: 'portrait' }); // 300 x 419
@@ -124,5 +124,26 @@ describe('hover preview cleanup (it never stays stuck)', () => {
     p.leaveOutside({}); // the nav panel
     expect(p.state).toMatchObject({ visible: false, card: null });
     vi.useRealTimers();
+  });
+});
+
+describe('still previews', () => {
+  const size = { width: 300, height: 419 };
+  const viewport = { width: 1600, height: 1000 };
+  it('sits centred over a card image, inside the window', () => {
+    expect(anchoredPosition({ left: 500, top: 300, width: 100, height: 140 }, size, viewport, true)).toEqual({ left: 400, top: 161 });
+    expect(anchoredPosition({ left: 0, top: 0, width: 100, height: 140 }, size, viewport, true)).toEqual({ left: 8, top: 8 });
+  });
+  it('sits beside a name: right, or left when the right has no room', () => {
+    expect(anchoredPosition({ left: 100, top: 400, width: 80, height: 20 }, size, viewport, false)).toEqual({ left: 192, top: 201 });
+    expect(anchoredPosition({ left: 1400, top: 400, width: 80, height: 20 }, size, viewport, false)).toEqual({ left: 1088, top: 201 });
+  });
+  it("doesn't follow the pointer once it has an element", () => {
+    const p = createHoverPreview({ setTimer: (f) => (f(), 1), clearTimer: () => {} });
+    const tile = { isConnected: true, getBoundingClientRect: () => ({ left: 10, top: 20, width: 100, height: 140 }), querySelector: () => ({}) };
+    p.enter({ id: 'c', media: { image_url: 'x' } }, { x: 50, y: 60 }, tile);
+    p.move({ x: 500, y: 600 });
+    expect([p.state.x, p.state.y, p.state.over]).toEqual([50, 60, true]);
+    expect(p.state.box).toEqual({ left: 10, top: 20, width: 100, height: 140 });
   });
 });
