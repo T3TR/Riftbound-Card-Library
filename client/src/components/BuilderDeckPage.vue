@@ -86,7 +86,7 @@ async function confirmDelete() {
   else location.hash = '#/builder/decks';
 }
 // --- changes: shown at once, saved a moment after the last one -------------------------------
-const FIELDS = ['name', 'tags', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'];
+const FIELDS = ['name', 'tags', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard', 'championAt'];
 const SAVE_DELAY_MS = 600;
 let saveTimer = 0;
 let pending = null; // the deck waiting to be saved

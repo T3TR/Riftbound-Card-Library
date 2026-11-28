@@ -96,6 +96,8 @@ export function validateDeck(input) {
     runes: checkList(input.runes, 'runes', DECK_LIMITS.runes),
     main: checkList(input.main, 'main', DECK_LIMITS.main),
     sideboard: checkList(input.sideboard, 'sideboard', DECK_LIMITS.sideboard),
+    // where the champion's own row sits in the mainboard list when it has no other copies (0, the top, is left out)
+    ...(Number.isInteger(input.championAt) && input.championAt > 0 && input.championAt <= DECK_LIMITS.main ? { championAt: input.championAt } : {}),
   };
 }
 

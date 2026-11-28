@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
+import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -119,10 +119,10 @@ describe('deck tables', () => {
     const tables = deckTables(deck, lookup);
     expect(tables.map((s) => s.label)).toEqual(['Legend', 'Champion', 'Battlefields', 'Runes', 'Mainboard', 'Sideboard']);
     const main = tables[4];
-    expect(main.rows.map((r) => [r.name, r.qty, r.inSection, r.type, r.energy])).toEqual([
-      ['Ahri, Nine-Tailed Fox', 2, 1, 'Unit', 5],
-      ['Twin Strike', 2, 2, 'Spell', 4],
-      ['Bolt', 1, 1, 'Spell', 1],
+    expect(main.rows.map((r) => [r.name, r.qty, r.inSection, r.champion, r.type, r.energy])).toEqual([
+      ['Twin Strike', 2, 2, false, 'Spell', 4],
+      ['Bolt', 1, 1, false, 'Spell', 1],
+      ['Ahri, Nine-Tailed Fox', 2, 1, true, 'Unit', 5],
     ]);
     expect(main).toMatchObject({ count: 5, limit: 40 });
     expect(countIn(deck, 'main', lookup.get('ahri-c'), lookup)).toBe(2);
@@ -163,6 +163,43 @@ describe('dragging rows', () => {
     const deck = { ...empty, main: ['bolt', 'bolt'], sideboard: ['bolt', 'bolt'] };
     expect(moveRow(deck, 'main', 'bolt', 'sideboard', null, lookup).error).toMatch(/3 copies/);
     expect(moveRow({ ...empty, battlefields: ['bf1'] }, 'battlefields', 'bf1', 'main', null, lookup).error).toBeTruthy();
+  });
+});
+
+describe("the mainboard's champion row", () => {
+  const deck = { ...empty, legend: 'ahri', champion: 'ahri-c', main: ['bolt', 'axe', 'axe'] };
+  const names = (d) => deckTables(d, lookup)[4].rows.map((r) => `${r.id}:${r.qty}`);
+  it('with no other copies: a row of its own, at the top unless dragged elsewhere', () => {
+    expect(names(deck)).toEqual(['ahri-c:1', 'bolt:1', 'axe:2']);
+    expect(names({ ...deck, championAt: 2 })).toEqual(['bolt:1', 'axe:2', 'ahri-c:1']);
+    expect(names({ ...deck, championAt: 9 })).toEqual(['bolt:1', 'axe:2', 'ahri-c:1']);
+  });
+  it('drags like any row, within the mainboard only', () => {
+    const r = moveRow(deck, 'main', 'ahri-c', 'main', 'axe', lookup).deck;
+    expect(r).toMatchObject({ champion: 'ahri-c', main: ['bolt', 'axe', 'axe'], championAt: 1 });
+    expect(names(r)).toEqual(['bolt:1', 'ahri-c:1', 'axe:2']);
+    expect(names(moveRow(r, 'main', 'ahri-c', 'main', null, lookup).deck)).toEqual(['bolt:1', 'axe:2', 'ahri-c:1']);
+    expect('championAt' in moveRow(r, 'main', 'ahri-c', 'main', 'bolt', lookup).deck).toBe(false);
+    // other rows move around it, and can drop before it
+    expect(names(moveRow(r, 'main', 'bolt', 'main', null, lookup).deck)).toEqual(['ahri-c:1', 'axe:2', 'bolt:1']);
+    expect(names(moveRow(r, 'main', 'axe', 'main', 'ahri-c', lookup).deck)).toEqual(['bolt:1', 'axe:2', 'ahri-c:1']);
+    expect(moveRow(deck, 'main', 'ahri-c', 'sideboard', null, lookup).error).toMatch(/stays in the mainboard/);
+  });
+  it('right-click or −: the last copy removes the champion; × removes every copy and the champion', () => {
+    expect(removeMainCopy(deck, 'ahri-c')).toMatchObject({ champion: null, main: ['bolt', 'axe', 'axe'] });
+    const two = { ...deck, main: ['bolt', 'ahri-c', 'axe'] };
+    expect(removeMainCopy(two, 'ahri-c')).toMatchObject({ champion: 'ahri-c', main: ['bolt', 'axe'] });
+    expect(removeMainRow(two, 'ahri-c')).toMatchObject({ champion: null, main: ['bolt', 'axe'] });
+    expect(removeMainRow(deck, 'axe')).toMatchObject({ champion: 'ahri-c', main: ['bolt'] });
+    expect(removeMainCopy(deck, 'bolt').main).toEqual(['axe', 'axe']);
+    expect(removeCardFrom(deck, 'main', lookup.get('ahri-c'), lookup).champion).toBe(null);
+  });
+  it("keeps its place when its card's other copies leave", () => {
+    const merged = { ...deck, main: ['bolt', 'ahri-c', 'axe'] };
+    expect(names(removeMainCopy(merged, 'ahri-c'))).toEqual(['bolt:1', 'ahri-c:1', 'axe:1']);
+    expect(names(moveRow(merged, 'main', 'ahri-c', 'sideboard', null, lookup).deck)).toEqual(['bolt:1', 'ahri-c:1', 'axe:1']);
+    // and when rows above it go
+    expect(names(removeMainRow({ ...deck, championAt: 2 }, 'bolt'))).toEqual(['axe:2', 'ahri-c:1']);
   });
 });
 

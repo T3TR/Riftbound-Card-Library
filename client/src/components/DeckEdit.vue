@@ -10,8 +10,10 @@
 // The search matches names and rules text and keeps to the legend's domains. Adding moves along
 // the tabs: a legend opens Champion, a champion Battlefields, the third battlefield the
 // mainboard; never further. Removing a legend, champion or battlefield goes back to its tab. Legend, champion, battlefields and runes are plain lists (hover a name for a
-// larger image, click it for details, × removes); the mainboard and sideboard are tables
-// (No. − n + | Name | Type | Cost | ×; click a row to add a copy, right-click to remove one).
+// larger image, click it for details, right-click removes a copy, × the card); the mainboard and
+// sideboard are tables (No. − n + | Name | Type | Cost | ×; click a row to add a copy,
+// right-click or − to remove one, × to remove the card). The champion is listed in the mainboard
+// and removed or dragged there like any card.
 // Drag rows to reorder the battlefields, mainboard and sideboard, or to move cards between the
 // mainboard and sideboard.
 // Changes go out through `change`.
@@ -21,7 +23,7 @@ import { groupStore } from '../stores/library.js';
 import { insertSummary } from '../library/deck.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { hoverPreview } from '../library/hoverPreview.js';
-import { EDIT_TABS, REORDER, addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
+import { EDIT_TABS, REORDER, addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab } from '../builder/edit.js';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -82,11 +84,12 @@ function addResult(card) {
   }
 }
 
-// After a removal from the legend, champion or battlefields: back to that tab
+// After a removal from the legend, champion or battlefields (the champion from the mainboard
+// list too): back to that tab
 function removed(section, next) {
   if (next === props.deck) return;
   emit('change', next);
-  const back = backTo(section);
+  const back = props.deck.champion && !next.champion ? 'champion' : backTo(section);
   if (back && tab.value !== back) {
     tab.value = back;
     query.value = '';
@@ -137,17 +140,15 @@ function addCopy(section, row) {
   if (!canAdd(section, row)) return;
   apply(addTo(props.deck, section, row.card, props.lookup));
 }
+// Right-click or −: one copy (the mainboard's last copy of the champion removes the champion)
 const removeCopy = (section, row) => {
-  if (row.inSection) removed(section, removeOne(props.deck, section, row.id));
+  hoverPreview.leave();
+  removed(section, section === 'main' ? removeMainCopy(props.deck, row.id) : removeOne(props.deck, section, row.id));
 };
+// ×: the card, every copy of it (in the mainboard, the champion too)
 const removeRow = (section, row) => {
   hoverPreview.leave();
-  removed(section, removeAll(props.deck, section, row.id));
-};
-// A list's ×: one copy (a rune), or the card
-const removeListed = (section, row) => {
-  hoverPreview.leave();
-  removed(section, removeOne(props.deck, section, row.id));
+  removed(section, section === 'main' ? removeMainRow(props.deck, row.id) : removeAll(props.deck, section, row.id));
 };
 const energyGlyph = (e) => (e === null || e === undefined || e === '' ? null : glyphStore.getGlyph(`rb_energy_${Math.min(12, Number(e))}`));
 const at = (e) => ({ x: e.clientX, y: e.clientY });
@@ -159,7 +160,7 @@ const nameHover = (row) => ({
 // --- dragging rows (battlefields, mainboard, sideboard) -------------------------------------------
 const drag = ref(null); // { section, id }
 const dropAt = ref(null); // { section, before: row id or null (the end) }
-const canDrag = (section, row) => REORDER.has(section) && row.inSection > 0;
+const canDrag = (section, row) => REORDER.has(section) && (row.inSection > 0 || row.champion);
 const canDrop = (section) => drag.value && REORDER.has(section) && (section === drag.value.section || (section !== 'battlefields' && drag.value.section !== 'battlefields'));
 function dragStart(e, section, row) {
   hoverPreview.leave();
@@ -167,16 +168,14 @@ function dragStart(e, section, row) {
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', row.id);
 }
-// Over a row: in before it (top half) or after it (bottom half); only rows of the section's own
-// cards count (the mainboard's champion row stays first)
+// Over a row: in before it (top half) or after it (bottom half)
 function dragOverRow(e, section, row) {
   if (!canDrop(section)) return;
   e.preventDefault();
   e.stopPropagation();
   const rows = tables.value[section].rows;
   const box = e.currentTarget.getBoundingClientRect();
-  let i = rows.findIndex((x) => x.id === row.id) + (e.clientY > box.top + box.height / 2 ? 1 : 0);
-  while (i < rows.length && !rows[i].inSection) i++;
+  const i = rows.findIndex((x) => x.id === row.id) + (e.clientY > box.top + box.height / 2 ? 1 : 0);
   dropAt.value = { section, before: rows[i]?.id ?? null };
 }
 function dragOverSection(e, section) {
@@ -260,11 +259,11 @@ function openRow(row) {
               @dragstart="dragStart($event, id, r)"
               @dragover="dragOverRow($event, id, r)"
               @dragend="dragEnd"
-              @contextmenu.prevent="removeListed(id, r)"
+              @contextmenu.prevent="removeCopy(id, r)"
             >
               <button type="button" class="ed-name-button" v-on="nameHover(r)" @click="openRow(r)">{{ r.name }}</button>
               <span v-if="r.qty > 1" class="ed-list-qty">×{{ r.qty }}</span>
-              <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click="removeListed(id, r)">
+              <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click="removeRow(id, r)">
                 <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
               </button>
             </li>
@@ -308,7 +307,7 @@ function openRow(row) {
             >
               <td class="ed-no">
                 <span class="ed-counter">
-                  <button type="button" class="ed-step" :disabled="!r.inSection" :aria-label="`Remove a copy of ${r.name}`" @click.stop="removeCopy(s.id, r)">−</button>
+                  <button type="button" class="ed-step" :disabled="!r.inSection && !r.champion" :aria-label="`Remove a copy of ${r.name}`" @click.stop="removeCopy(s.id, r)">−</button>
                   <b>{{ r.qty }}</b>
                   <button type="button" class="ed-step" :disabled="!canAdd(s.id, r)" :aria-label="`Add a copy of ${r.name}`" @click.stop="addCopy(s.id, r)">+</button>
                 </span>
@@ -316,7 +315,7 @@ function openRow(row) {
               <td class="ed-name">
                 <button type="button" class="ed-name-button" v-on="nameHover(r)" @click.stop="openRow(r)">{{ r.name }}</button>
               </td>
-              <td class="ed-type">{{ s.id === 'main' && r.id === deck.champion ? 'Champion' : r.type }}</td>
+              <td class="ed-type">{{ r.champion ? 'Champion' : r.type }}</td>
               <td class="ed-cost">
                 <span class="ed-cost-icons" :aria-label="`${r.energy ?? 'no'} energy${r.power.length ? `, ${r.power.length} power` : ''}`">
                   <template v-if="r.energy !== null && r.energy !== undefined">
@@ -329,7 +328,7 @@ function openRow(row) {
                 </span>
               </td>
               <td class="ed-x">
-                <button v-if="r.inSection" type="button" class="ed-remove" :aria-label="`Remove every ${r.name}`" title="Remove" @click.stop="removeRow(s.id, r)">
+                <button type="button" class="ed-remove" :aria-label="`Remove every ${r.name}`" title="Remove" @click.stop="removeRow(s.id, r)">
                   <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
                 </button>
               </td>

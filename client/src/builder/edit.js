@@ -94,19 +94,66 @@ export function addTo(deck, section, card, lookup) {
   return { deck: { ...deck, [section]: [...(deck[section] ?? []), card.id] } };
 }
 
+// --- the champion's place in the mainboard list -------------------------------------------------
+// The champion counts toward the mainboard and is listed with it: merged into its card's row
+// when the mainboard has copies of it, else a row of its own, which sits at `deck.championAt`
+// among the rows (left out: the top). CHAMPION stands for that row in the row order.
+const CHAMPION = '\u0000champion';
+/** Is the champion listed on a row of its own (no mainboard copies of that printing)? */
+const soloChampion = (deck) => Boolean(deck.champion) && !(deck.main ?? []).includes(deck.champion);
+/** A section's rows in order, one id each (the mainboard's champion-only row as CHAMPION). */
+function rowOrder(deck, section) {
+  const order = [...new Set(deck[section] ?? [])];
+  if (section === 'main' && soloChampion(deck)) order.splice(Math.min(Math.max(0, deck.championAt ?? 0), order.length), 0, CHAMPION);
+  return order;
+}
+/** Set where the champion-only row sits (0, the top, is left out). */
+function placeChampion(deck, at) {
+  const { championAt, ...rest } = deck;
+  return at > 0 ? { ...rest, championAt: at } : rest;
+}
+/** A section rebuilt from a row order and the copies on each row. */
+function fromOrder(deck, section, order, count) {
+  const next = { ...deck, [section]: order.flatMap((x) => (x === CHAMPION ? [] : Array(count(x)).fill(x))) };
+  return section === 'main' ? placeChampion(next, soloChampion(next) ? order.indexOf(CHAMPION) : 0) : next;
+}
+/** After mainboard copies leave: the champion's row stays where it was (its card's row, if that went). */
+function keepChampionPlace(prev, next) {
+  if (!soloChampion(next) || next.champion !== prev.champion) return next;
+  const left = new Set(next.main ?? []);
+  const order = rowOrder(prev, 'main')
+    .map((x) => (x === prev.champion ? CHAMPION : x))
+    .filter((x) => x === CHAMPION || left.has(x));
+  return placeChampion(next, order.indexOf(CHAMPION));
+}
+
 /** Remove one copy of `id` (the last one) from a section. */
 export function removeOne(deck, section, id) {
   if (section === 'legend' || section === 'champion') return deck[section] === id ? { ...deck, [section]: null } : deck;
   const ids = [...(deck[section] ?? [])];
   const at = ids.lastIndexOf(id);
   if (at !== -1) ids.splice(at, 1);
-  return { ...deck, [section]: ids };
+  const next = { ...deck, [section]: ids };
+  return section === 'main' ? keepChampionPlace(deck, next) : next;
 }
 
 /** Remove every copy of `id` from a section. */
 export function removeAll(deck, section, id) {
   if (section === 'legend' || section === 'champion') return removeOne(deck, section, id);
-  return { ...deck, [section]: (deck[section] ?? []).filter((x) => x !== id) };
+  const next = { ...deck, [section]: (deck[section] ?? []).filter((x) => x !== id) };
+  return section === 'main' ? keepChampionPlace(deck, next) : next;
+}
+
+/** A mainboard row's − or right-click: one mainboard copy, else (the last copy) the champion itself. */
+export function removeMainCopy(deck, id) {
+  if ((deck.main ?? []).includes(id)) return removeOne(deck, 'main', id);
+  return deck.champion === id ? { ...deck, champion: null } : deck;
+}
+
+/** A mainboard row's ×: every copy, the champion too when it is this card. */
+export function removeMainRow(deck, id) {
+  const next = removeAll(deck, 'main', id);
+  return next.champion === id ? { ...next, champion: null } : next;
 }
 
 /** Can another copy of this row go in? (Not for the legend, champion or battlefields.) */
@@ -129,24 +176,27 @@ export function startTab(deck) {
 
 /**
  * The deck by section, in TABLE_ORDER: [{ id, label, count, limit, rows: [{ id, card, name, qty,
- * inSection, type, energy, power: [domains per symbol] }] }]. Rows keep the order cards were
- * added (runes: most copies first). The mainboard includes the champion (first): `qty` counts
- * it, `inSection` doesn't.
+ * inSection, champion, type, energy, power: [domains per symbol] }] }]. Rows keep the order
+ * cards were added or dragged into (runes: most copies first). The mainboard includes the
+ * champion (`champion: true`): `qty` counts it, `inSection` doesn't; with no other copies it has a
+ * row of its own (see rowOrder).
  */
 export function deckTables(deck, lookup) {
   return TABLE_ORDER.map((id) => {
     const own = idsOf(deck, id);
-    const list = id === 'main' ? [...idsOf(deck, 'champion'), ...own] : own;
-    const counts = new Map();
-    for (const x of list) counts.set(x, (counts.get(x) ?? 0) + 1);
-    const rows = [...counts].map(([cardId, qty]) => {
+    const champion = id === 'main' ? deck.champion ?? null : null;
+    const order = id === 'main' ? rowOrder(deck, 'main') : [...new Set(own)];
+    const rows = order.map((x) => {
+      const cardId = x === CHAMPION ? champion : x;
       const card = lookup.get(cardId) ?? null;
-      const inSection = own.filter((x) => x === cardId).length;
-      return { id: cardId, card, qty, inSection, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
+      const inSection = own.filter((y) => y === cardId).length;
+      const isChampion = cardId === champion;
+      return { id: cardId, card, qty: inSection + (isChampion ? 1 : 0), inSection, champion: isChampion, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
     });
+    const count = own.length + (champion ? 1 : 0);
     // Runes: the most copies first
     if (id === 'runes') rows.sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
-    return { id, label: LABELS[id], count: list.length, limit: LIMITS[id], rows };
+    return { id, label: LABELS[id], count, limit: LIMITS[id], rows };
   });
 }
 
@@ -157,11 +207,12 @@ export function countIn(deck, section, card, lookup) {
   return ids.filter((id) => key(lookup.get(id)) === k).length;
 }
 
-/** Remove one copy of `card` (any printing, the last added) from a section: a right-click on a result. */
+/** Remove one copy of `card` (any printing, the last added) from a section: a right-click on a result. In the mainboard the champion goes last. */
 export function removeCardFrom(deck, section, card, lookup) {
   const k = key(card);
   const ids = idsOf(deck, section);
   for (let i = ids.length - 1; i >= 0; i--) if (key(lookup.get(ids[i])) === k) return removeOne(deck, section, ids[i]);
+  if (section === 'main' && deck.champion && key(lookup.get(deck.champion)) === k) return { ...deck, champion: null };
   return deck;
 }
 
@@ -189,27 +240,34 @@ const SWAP = new Set(['main', 'sideboard']);
 /**
  * Drag a row: every copy of `id` in `from` goes to `to`, just before the row `before` (null: at
  * the end). Within a section that is a reorder; mainboard <-> sideboard moves the copies across
- * (the sideboard still takes at most MAX_COPIES of a card). Copies stay together.
+ * (the sideboard still takes at most MAX_COPIES of a card). Copies stay together. The
+ * mainboard's champion row moves like any other but stays in the mainboard (dragging its
+ * card's row to the sideboard takes only the other copies).
  * @returns {{ deck } | { error }}
  */
 export function moveRow(deck, from, id, to, before, lookup) {
   if (!REORDER.has(from) || !REORDER.has(to) || (from !== to && !(SWAP.has(from) && SWAP.has(to)))) return { error: "Cards can't move there" };
-  const source = deck[from] ?? [];
-  const qty = source.filter((x) => x === id).length;
-  if (!qty || id === before) return { deck };
-  const left = source.filter((x) => x !== id);
-  const target = from === to ? left : deck[to] ?? [];
-  if (to === 'sideboard' && from !== to) {
+  // the champion-only row stands as CHAMPION in the mainboard's order
+  const solo = (section, x) => section === 'main' && x != null && x === deck.champion && soloChampion(deck);
+  const dragged = solo(from, id) ? CHAMPION : id;
+  const anchor = solo(to, before) ? CHAMPION : before ?? null;
+  if (dragged === CHAMPION && to !== 'main') return { error: 'The champion stays in the mainboard' };
+  const copies = (section, x) => (deck[section] ?? []).filter((y) => y === x).length;
+  const qty = dragged === CHAMPION ? 1 : copies(from, id);
+  if (!qty || dragged === anchor) return { deck };
+  const insert = (order) => {
+    const rest = order.filter((x) => x !== dragged);
+    const at = anchor === null ? -1 : rest.indexOf(anchor);
+    rest.splice(at === -1 ? rest.length : at, 0, dragged);
+    return rest;
+  };
+  if (from === to) return { deck: fromOrder(deck, to, insert(rowOrder(deck, to)), (x) => copies(to, x)) };
+  if (to === 'sideboard') {
     const card = lookup?.get(id);
-    if (card && copiesOf({ ...deck, sideboard: target }, card, lookup) + qty > MAX_COPIES) return { error: `The sideboard takes ${MAX_COPIES} copies of ${card.name} at most` };
+    if (card && copiesOf(deck, card, lookup) + qty > MAX_COPIES) return { error: `The sideboard takes ${MAX_COPIES} copies of ${card.name} at most` };
   }
-  // the target's rows in order, with their copies; the dragged row goes in before `before`
-  const order = [...new Set(target)].filter((x) => x !== id);
-  const at = before === null || before === undefined ? -1 : order.indexOf(before);
-  order.splice(at === -1 ? order.length : at, 0, id);
-  const count = (x) => (x === id ? qty + target.filter((y) => y === x).length : target.filter((y) => y === x).length);
-  const next = order.flatMap((x) => Array(count(x)).fill(x));
-  return { deck: { ...deck, ...(from === to ? {} : { [from]: left }), [to]: next } };
+  const left = keepChampionPlace(deck, { ...deck, [from]: (deck[from] ?? []).filter((x) => x !== id) });
+  return { deck: fromOrder(left, to, insert(rowOrder(left, to)), (x) => copies(to, x) + (x === id ? qty : 0)) };
 }
 
 /**

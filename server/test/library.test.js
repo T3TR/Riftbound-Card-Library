@@ -32,6 +32,8 @@ test('slugs for file names', () => {
 test('validateDeck keeps only the name and card ids, and enforces section limits', () => {
   assert.deepEqual(validateDeck({ ...jinx, extra: 'dropped', name: '  Jinx  ' }), { ...jinx, tags: [], name: 'Jinx' });
   assert.deepEqual(validateDeck({ name: 'Empty' }), { name: 'Empty', tags: [], legend: null, champion: null, battlefields: [], runes: [], main: [], sideboard: [] });
+  assert.equal(validateDeck({ name: 'x', championAt: 3 }).championAt, 3);
+  for (const bad of [0, -1, 1.5, '2', 10000]) assert.equal('championAt' in validateDeck({ name: 'x', championAt: bad }), false);
   assert.throws(() => validateDeck({ name: '' }), LibraryError);
   assert.throws(() => validateDeck({ name: 'x', main: 'ogn-001' }), /list of card ids/);
   // Sections may be overfilled while building (flagged in the app), up to a storage cap
