@@ -1,0 +1,158 @@
+// The deck page's Edit tab (DeckEdit.vue): which cards each tab's search offers, what adding or
+// removing one does (and which tab comes next), and the deck as tables by section (unit-tested
+// in edit.test.js). Plain JS; decks are the usual { legend, champion, battlefields, runes,
+// main, sideboard } of printing ids.
+import { fitsDomains, idsOf, isDeckCard, matchesLegend, MAX_COPIES } from '../library/deck.js';
+import { matchesSearch, parseSearch } from '../filters/searchQuery.js';
+import { DOMAIN_ORDER } from '../filters/normalize.js';
+
+export const EDIT_TABS = [
+  { id: 'legend', label: 'Legend' },
+  { id: 'champion', label: 'Champion' },
+  { id: 'battlefields', label: 'Battlefields' },
+  { id: 'main', label: 'Main deck' },
+  { id: 'sideboard', label: 'Sideboard' },
+  { id: 'runes', label: 'Runes' },
+];
+export const BATTLEFIELDS = 3;
+export const RUNES = 12;
+/** The tables, in two columns: Legend over the main deck; Champion, Battlefields, Runes, Sideboard. */
+export const TABLE_COLUMNS = [
+  ['legend', 'main'],
+  ['champion', 'battlefields', 'runes', 'sideboard'],
+];
+const LABELS = { legend: 'Legend', champion: 'Champion', battlefields: 'Battlefields', runes: 'Runes', main: 'Main deck', sideboard: 'Sideboard' };
+const LIMITS = { legend: 1, champion: 1, battlefields: BATTLEFIELDS, runes: RUNES, main: 39, sideboard: 10 };
+
+const isChampionUnit = (c) => c?._n.type === 'Unit' && c._n.supertype === 'Champion';
+const OWN = { Legend: 'legend', Battlefield: 'battlefields', Rune: 'runes' };
+const rank = (d) => (DOMAIN_ORDER.indexOf(d) === -1 ? DOMAIN_ORDER.length : DOMAIN_ORDER.indexOf(d));
+const key = (card) => card?._n.printingKey ?? card?.id;
+
+/** Is the card one this tab offers? */
+export function fitsTab(card, tab, deck, lookup) {
+  const type = card._n.type;
+  if (tab === 'legend') return type === 'Legend';
+  if (tab === 'champion') return isChampionUnit(card) && matchesLegend(card, lookup.get(deck.legend) ?? null);
+  if (tab === 'battlefields') return type === 'Battlefield';
+  if (tab === 'runes') return type === 'Rune';
+  return !OWN[type]; // main deck and sideboard: units, spells and gear
+}
+
+/** Playable with the chosen domains: every domain of the card is chosen (Colorless always is). None chosen: any. */
+export function fitsChosen(card, domains) {
+  if (!domains?.length) return true;
+  const allowed = new Set(domains);
+  return card._n.domains.every((d) => d === 'Colorless' || allowed.has(d));
+}
+
+/**
+ * The search results for a tab: base printings only, matching the name search and, except on the
+ * Legend tab, the chosen domains. Sorted by energy then name (legends and battlefields by name).
+ */
+export function searchTab(cards, { tab, query, domains, deck, lookup }) {
+  const q = parseSearch(query);
+  const any = q.words.length || q.phrases.length;
+  const byCost = tab !== 'legend' && tab !== 'battlefields';
+  return cards
+    .filter((c) => isDeckCard(c) && fitsTab(c, tab, deck, lookup) && (!any || matchesSearch(c._n.name, q, { words: 'together' })) && (tab === 'legend' || fitsChosen(c, domains)))
+    .sort((a, b) => (byCost ? (a._n.energy ?? 99) - (b._n.energy ?? 99) : 0) || a.name.localeCompare(b.name));
+}
+
+/** Copies of a card (any printing) in the champion slot, main deck and sideboard. */
+export function copiesOf(deck, card, lookup) {
+  const k = key(card);
+  return [...idsOf(deck, 'champion'), ...(deck.main ?? []), ...(deck.sideboard ?? [])].filter((id) => key(lookup.get(id)) === k).length;
+}
+
+/**
+ * Add one copy of `card` to `section`. Legend and champion replace the one there. A battlefield
+ * the deck already has, a fourth battlefield, a 13th rune or a fourth copy (champion, main deck
+ * and sideboard together) is refused.
+ * @returns {{ deck, next? } | { error }} next: the tab to move to (the order Legend, Champion,
+ *   Battlefields, then the main deck once three battlefields are in; never past the main deck)
+ */
+export function addTo(deck, section, card, lookup) {
+  if (!card) return { error: 'Unknown card' };
+  if (!fitsTab(card, section === 'sideboard' ? 'main' : section, deck, lookup)) {
+    return { error: { legend: 'Only a legend goes here', champion: deck.legend ? "Only the legend's champions go here" : 'Choose a legend first', battlefields: 'Only battlefields go here', runes: 'Only runes go here' }[section] ?? `${card.name} has its own section` };
+  }
+  if (section === 'legend') return { deck: { ...deck, legend: card.id }, next: 'champion' };
+  if (section === 'champion') {
+    if (!deck.legend) return { error: 'Choose a legend first' };
+    const without = { ...deck, champion: null };
+    if (copiesOf(without, card, lookup) >= MAX_COPIES) return { error: `Already ${MAX_COPIES} copies of ${card.name}` };
+    return { deck: { ...deck, champion: card.id }, next: 'battlefields' };
+  }
+  if (section === 'battlefields') {
+    const ids = deck.battlefields ?? [];
+    if (ids.some((id) => key(lookup.get(id)) === key(card))) return { error: `${card.name} is already one of the battlefields` };
+    if (ids.length >= BATTLEFIELDS) return { error: `Already ${BATTLEFIELDS} battlefields: remove one first` };
+    const next = [...ids, card.id];
+    return { deck: { ...deck, battlefields: next }, ...(next.length === BATTLEFIELDS ? { next: 'main' } : {}) };
+  }
+  if (section === 'runes') {
+    if ((deck.runes ?? []).length >= RUNES) return { error: `Already ${RUNES} runes` };
+    return { deck: { ...deck, runes: [...(deck.runes ?? []), card.id] } };
+  }
+  if (copiesOf(deck, card, lookup) >= MAX_COPIES) return { error: `Already ${MAX_COPIES} copies of ${card.name}` };
+  return { deck: { ...deck, [section]: [...(deck[section] ?? []), card.id] } };
+}
+
+/** Remove one copy of `id` (the last one) from a section. */
+export function removeOne(deck, section, id) {
+  if (section === 'legend' || section === 'champion') return deck[section] === id ? { ...deck, [section]: null } : deck;
+  const ids = [...(deck[section] ?? [])];
+  const at = ids.lastIndexOf(id);
+  if (at !== -1) ids.splice(at, 1);
+  return { ...deck, [section]: ids };
+}
+
+/** Remove every copy of `id` from a section. */
+export function removeAll(deck, section, id) {
+  if (section === 'legend' || section === 'champion') return removeOne(deck, section, id);
+  return { ...deck, [section]: (deck[section] ?? []).filter((x) => x !== id) };
+}
+
+/** Can another copy of this row go in? (Not for the legend, champion or battlefields.) */
+export function canAddCopy(deck, section, card, lookup) {
+  if (!card || section === 'legend' || section === 'champion' || section === 'battlefields') return false;
+  if (section === 'runes') return (deck.runes ?? []).length < RUNES;
+  return copiesOf(deck, card, lookup) < MAX_COPIES;
+}
+
+/**
+ * The deck as tables, in TABLE_COLUMNS: [[{ id, label, count, limit, rows: [{ id, card, name,
+ * qty, type, energy, power: [domains per symbol] }] }]]. Rows keep the order cards were added.
+ */
+export function deckTables(deck, lookup) {
+  return TABLE_COLUMNS.map((ids) =>
+    ids.map((id) => {
+      const list = idsOf(deck, id);
+      const counts = new Map();
+      for (const x of list) counts.set(x, (counts.get(x) ?? 0) + 1);
+      const rows = [...counts].map(([cardId, qty]) => {
+        const card = lookup.get(cardId) ?? null;
+        return { id: cardId, card, qty, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
+      });
+      return { id, label: LABELS[id], count: list.length, limit: LIMITS[id], rows };
+    }),
+  );
+}
+
+/**
+ * A card's power cost as one entry per symbol: the domains that can pay it (one domain, or both
+ * of a two-domain card's). [] when it has none.
+ */
+export function powerSymbols(card) {
+  const n = Number(card?._n.power ?? 0);
+  if (!(n > 0)) return [];
+  const domains = (card._n.domains ?? []).filter((d) => d !== 'Colorless').sort((a, b) => rank(a) - rank(b));
+  return Array.from({ length: n }, () => (domains.length ? domains : ['Colorless']));
+}
+
+/** The domains the search starts with: the legend's (none without a legend). */
+export const legendDomains = (deck, lookup) => (lookup.get(deck?.legend)?._n.domains ?? []).filter((d) => d !== 'Colorless');
+
+/** Does `card` fit the legend's domains? (For a muted note on off-domain rows.) */
+export const offDomain = (card, deck, lookup) => Boolean(card && deck.legend && !fitsDomains(card, lookup.get(deck.legend)));

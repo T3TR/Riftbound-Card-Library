@@ -1,12 +1,15 @@
 <script setup>
 // The new deck page (#/builder/decks/<id>), opened from the Deck Builder's table. The Decks
 // entry in the side nav keeps opening the old deck builder (#/library/decks/<id>).
-// In the page bar, tabs: Overview (the deck as stacks by energy cost), then
-// Owned / Missing and Edit (still to come).
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+// In the page bar, tabs: Overview (the deck as stacks by energy cost), Owned / Missing (still to
+// come) and Edit (search and add cards, the deck as tables). Changes save a moment after the last
+// one, as the old deck builder does.
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import PageBar from './PageBar.vue';
 import DeckView from './DeckView.vue';
 import DeckOverview from './DeckOverview.vue';
+import DeckEdit from './DeckEdit.vue';
+import { toggleTag } from '../builder/tags.js';
 import ItemMenu from './ItemMenu.vue';
 import ConfirmModal from './ConfirmModal.vue';
 import { deckStore } from '../stores/library.js';
@@ -72,11 +75,44 @@ async function confirmDelete() {
   if (deckStore.state.error) error.value = deckStore.state.error;
   else location.hash = '#/builder/decks';
 }
-async function rename(name) {
-  const r = await deckStore.editById(props.deckId, (d) => ({ item: { ...d, name } }));
-  if (r.error) error.value = r.error;
-  else deck.value = { ...deck.value, name };
+// --- changes: shown at once, saved a moment after the last one -------------------------------
+const FIELDS = ['name', 'tags', 'legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'];
+const SAVE_DELAY_MS = 600;
+let saveTimer = 0;
+let pending = null; // the deck waiting to be saved
+async function save() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  const next = pending;
+  pending = null;
+  if (!next) return;
+  try {
+    const res = await fetch(`/api/decks/${encodeURIComponent(next.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, next[f]]))),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `${res.status}`);
+    deckStore.refreshList().catch(() => {});
+  } catch (err) {
+    say(`Couldn't save: ${err.message}`);
+  }
 }
+function change(next) {
+  deck.value = { ...next, id: props.deckId };
+  pending = deck.value;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, SAVE_DELAY_MS);
+}
+const flush = () => saveTimer && save();
+window.addEventListener('beforeunload', flush);
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', flush);
+  flush();
+});
+watch(() => props.deckId, (_, old) => old && flush());
+const rename = (name) => change({ ...deck.value, name });
+const onTag = (tag) => change({ ...deck.value, tags: toggleTag(deck.value.tags, tag) });
 </script>
 
 <template>
@@ -89,13 +125,14 @@ async function rename(name) {
     <p v-if="error" class="error">{{ error }}</p>
     <p v-else-if="!deck" class="status">Loading…</p>
     <template v-else>
-      <DeckView :deck="deck" :lookup="lookup" renamable head-only empty-tags :show-actions="false" @rename="rename">
+      <DeckView :deck="deck" :lookup="lookup" renamable head-only empty-tags :tag-toggles="tab === 'edit'" :show-actions="false" @rename="rename" @tag="onTag">
         <template #after-name>
           <ItemMenu :items="MENU" :label="`${deck.name}: options`" @select="onMenu" />
           <span v-if="notice" class="deck-note" role="status">{{ notice }}</span>
         </template>
       </DeckView>
       <DeckOverview v-if="tab === 'overview'" :deck="deck" :lookup="lookup" @open="selected = $event" />
+      <DeckEdit v-else-if="tab === 'edit'" :deck="deck" :lookup="lookup" @change="change" @open="selected = $event" />
       <p v-else class="status">Coming next.</p>
     </template>
   </main>

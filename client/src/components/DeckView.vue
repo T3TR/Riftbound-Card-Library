@@ -20,6 +20,7 @@ import { glyphStore } from '../stores/glyphs.js';
 import { deckTotals } from '../library/deck.js';
 import { formatEur, formatUsd } from '../prices.js';
 import { deckDomains, deckSections, deckStats } from '../builder/deckView.js';
+import { DECK_TAGS, tagClass } from '../builder/tags.js';
 import DeckCurve from './DeckCurve.vue';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
@@ -42,8 +43,10 @@ const props = defineProps({
   notice: { type: String, default: '' },
   headOnly: { type: Boolean, default: false }, // just the header (the deck page, above its tabs)
   emptyTags: { type: Boolean, default: false }, // keep the tags' place with "No tags" (the deck page)
+  tagToggles: { type: Boolean, default: false }, // every deck tag as a toggle, grey until on (the Edit tab)
 });
-const emit = defineEmits(['rename', 'edit', 'copy', 'duplicate', 'delete', 'close', 'open']);
+const emit = defineEmits(['rename', 'edit', 'copy', 'duplicate', 'delete', 'close', 'open', 'tag']);
+const hasTag = (t) => tags.value.some((x) => x.toLowerCase() === t.toLowerCase());
 
 const title = computed(() => props.name || props.deck.name || 'Deck');
 // Hovering the name shows the legend's card (as the Meta Breakdown's legend names do)
@@ -122,8 +125,20 @@ defineExpose({ renaming });
           <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" v-on="previewOn" @click="startRename">{{ title }}</button></h2>
           <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
           <slot name="after-name" /><!-- e.g. the deck page's ☰ menu -->
-          <span v-if="tags.length || emptyTags" class="quick-tags" aria-label="Tags">
-            <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
+          <span v-if="tagToggles" class="quick-tags" role="group" aria-label="Tags">
+            <button
+              v-for="t in DECK_TAGS"
+              :key="t.id"
+              type="button"
+              :class="['b-tag', 'b-tag-toggle', hasTag(t.id) ? tagClass(t.id) : 'off']"
+              :aria-pressed="hasTag(t.id)"
+              @click="emit('tag', t.id)"
+            >
+              {{ t.id }}
+            </button>
+          </span>
+          <span v-else-if="tags.length || emptyTags" class="quick-tags" aria-label="Tags">
+            <span v-for="t in tags" :key="t" :class="['b-tag', tagClass(t)]">{{ t }}</span>
             <span v-if="!tags.length" class="b-tag b-tag-empty">No tags</span>
           </span>
         </div>
