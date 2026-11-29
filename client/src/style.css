@@ -5453,3 +5453,134 @@ a.price-label:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Overview (#64): the right-hand side as tall as the box beside it, the Energy Curve (with Average
+   Energy) over the Power Costs and Rune Split pies, half each (the gap included) */
+.ov-top {
+  align-items: stretch;
+}
+.ov-side {
+  height: auto;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.ov-type-curve {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.ov-type-curve-plot {
+  flex: 1;
+  min-height: 40px;
+}
+.ov-type-curve-plot svg {
+  display: block;
+}
+.ov-type-seg {
+  stroke: color-mix(in srgb, var(--muted) 55%, transparent);
+  stroke-width: 1;
+}
+.ov-type-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+.ov-type-average {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ov-type-average b {
+  font-size: 1rem;
+}
+.ov-type-key {
+  display: flex;
+  flex: 1;
+  justify-content: space-around;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+.ov-type-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ov-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
+  border-radius: 3px;
+}
+.ov-pies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+.ov-pie {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.ov-pie-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+}
+.ov-pie-svg {
+  flex: 0 1 auto;
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: 1;
+  min-width: 60px;
+  max-width: 45%;
+}
+.ov-pie-slice {
+  stroke: var(--surface, #1b1f27);
+  stroke-width: 0.8;
+}
+.ov-pie-key {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+.ov-pie-key li {
+  display: contents;
+}
+.ov-pie-key small {
+  color: var(--muted);
+  text-align: right;
+}
+.ov-pie-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ov-pie-total {
+  font-weight: 700;
+}
+.ov-pie-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+@media (max-width: 1000px) {
+  .ov-side {
+    min-height: 480px;
+  }
+}
