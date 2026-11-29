@@ -1,18 +1,17 @@
 <script setup>
-// A pie chart of counts by domain, with a key beside it (icons, name, count, share): the
-// Overview's Power Costs and Rune Split. A two-domain slice is striped in both colours.
+// One half of the Overview's Power Costs | Rune Split box: the title, beneath it each domain as
+// its pill with the count (a hybrid's two pills together), then the pie chart filling the rest,
+// each slice's share written on it. A two-domain slice is striped in both colours.
 import { computed } from 'vue';
 import { DOMAIN_COLORS } from '../library/curve.js';
 import { pieSlices } from '../builder/overview.js';
-import { glyphStore } from '../stores/glyphs.js';
-import GlyphIcon from './GlyphIcon.vue';
+import DomainPill from './DomainPill.vue';
 
 const props = defineProps({
   title: { type: String, required: true },
   /** [{ key, domains, count, pct }] */
   rows: { type: Array, required: true },
   total: { type: Number, required: true },
-  /** e.g. "Power symbols in the main deck and champion" */
   hint: { type: String, default: '' },
   empty: { type: String, default: 'None' },
 });
@@ -22,14 +21,26 @@ const fillFor = (r) => (r.domains.length > 1 ? `url(#${patternId(r.key)})` : DOM
 const slices = computed(() => pieSlices(props.rows).map((s) => ({ ...s, fill: fillFor(s) })));
 const hybrids = computed(() => props.rows.filter((r) => r.domains.length > 1));
 const name = (r) => (r.domains.length ? r.domains.join(' / ') : 'Any');
-const pct = (v) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
+const pct = (v) => `${Math.round(v)}%`;
 </script>
 
 <template>
-  <section class="ov-box ov-pie" :aria-label="title">
+  <section class="ov-pie" :aria-label="title">
     <span class="dv-stat-label" :title="hint">{{ title }}</span>
+    <ul v-if="rows.length" class="ov-pie-key">
+      <li v-for="r in rows" :key="r.key" :title="`${name(r)}: ${r.count} (${pct(r.pct)})`">
+        <span class="ov-pie-pills">
+          <DomainPill v-for="d in r.domains.length ? r.domains : ['Colorless']" :key="d" :domain="d" />
+        </span>
+        <b>{{ r.count }}</b>
+      </li>
+      <li class="ov-pie-total">
+        <span>Total</span>
+        <b>{{ total }}</b>
+      </li>
+    </ul>
     <p v-if="!rows.length" class="deck-note ov-pie-empty">{{ empty }}</p>
-    <div v-else class="ov-pie-body">
+    <div v-else class="ov-pie-chart">
       <svg viewBox="0 0 100 100" class="ov-pie-svg" role="img" :aria-label="`${title}: ${rows.map((r) => `${name(r)} ${r.count} (${pct(r.pct)})`).join(', ')}`">
         <defs>
           <pattern v-for="h in hybrids" :id="patternId(h.key)" :key="h.key" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -39,23 +50,10 @@ const pct = (v) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
         <path v-for="s in slices" :key="s.key" :d="s.d" :fill="s.fill" class="ov-pie-slice">
           <title>{{ name(s) }}: {{ s.count }} ({{ pct(s.pct) }})</title>
         </path>
+        <template v-for="s in slices" :key="`t-${s.key}`">
+          <text v-if="s.pct >= 5" :x="s.lx" :y="s.ly" text-anchor="middle" dominant-baseline="central" class="ov-pie-pct">{{ pct(s.pct) }}</text>
+        </template>
       </svg>
-      <ul class="ov-pie-key">
-        <li v-for="r in rows" :key="r.key">
-          <span class="ov-power-icons">
-            <template v-for="d in r.domains" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
-          </span>
-          <span class="ov-pie-name">{{ name(r) }}</span>
-          <b>{{ r.count }}</b>
-          <small>{{ pct(r.pct) }}</small>
-        </li>
-        <li class="ov-pie-total">
-          <span></span>
-          <span class="ov-pie-name">Total</span>
-          <b>{{ total }}</b>
-          <small></small>
-        </li>
-      </ul>
     </div>
   </section>
 </template>

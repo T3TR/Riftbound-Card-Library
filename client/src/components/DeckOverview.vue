@@ -3,7 +3,7 @@
 //
 //   [Legend | Champion | Runes (a pile as big as them)] [Energy Curve (0-7, 8+; by type)   ]
 //   [                                                 ] [Average Energy, Units Gear Spells ]
-//   [Battlefields: Blind Pick | Going 1st | Going 2nd ] [Power Costs pie] [Rune Split pie]
+//   [Battlefields: Blind Pick | Going 1st | Going 2nd ] [Power Costs pie | Rune Split pie] (one box)
 //   (the right-hand side as tall as the left box, the curve and the pies half each)
 //   [Mainboard: main deck and champion in columns by energy cost, stacked] [Decklist: two columns]
 //   [Sideboard: stacks in the order the cards were added               ]
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
         <!-- As tall as the box beside: the curve (with Average Energy) over the two pie charts, half each -->
         <div class="ov-side">
           <TypeCurve class="ov-curve-box" :deck="deck" :lookup="lookup" />
-          <div class="ov-pies">
+          <div class="ov-box ov-pies">
             <DomainPie title="Power Costs" :rows="powerShares.rows" :total="powerShares.total" hint="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once." />
             <DomainPie title="Rune Split" :rows="runeShares.rows" :total="runeShares.total" empty="No Runes" />
           </div>
