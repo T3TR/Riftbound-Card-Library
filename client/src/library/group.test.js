@@ -97,7 +97,7 @@ describe('group columns', () => {
   it('one column per domain or combination with cards: single domains first, Colorless after the colours', () => {
     const syn = { name: 'Mix', type: 'combo', cards: ['fc', 'fx', 'c3', 'f1m2', 'cl', 'f1', 'f1', 'f0', 'f1m1', 'gone-1'] };
     const cols = groupColumns(syn, lookup);
-    expect(cols.map((c) => c.label)).toEqual(['Fury', 'Chaos', 'Colorless', 'Fury + Chaos', 'No longer in the card data']);
+    expect(cols.map((c) => c.label)).toEqual(['Fury', 'Chaos', 'Colorless', 'Fury/Chaos', 'No longer in the card data']);
     expect(cols[0].items.map((i) => `${i.id}×${i.qty}`)).toEqual(['f0×1', 'f1×2', 'f1m1×1', 'f1m2×1', 'fx×1']);
     expect(cols[3].domains).toEqual(['Fury', 'Chaos']); // in domain order, whatever the card lists
     expect(cols[4].items).toEqual([{ card: null, id: 'gone-1', qty: 1 }]);
@@ -106,6 +106,6 @@ describe('group columns', () => {
 
   it('text by column, with copies for combos', () => {
     expect(groupText({ name: 'C', type: 'combo', cards: ['f1', 'f1', 'c3'] }, lookup)).toBe('Fury:\n2 Fury One\n\nChaos:\n1 Chaos Three');
-    expect(groupText({ name: 'M', type: 'synergy', cards: ['f1', 'c3', 'fc'] }, lookup)).toBe('Fury:\nFury One\n\nChaos:\nChaos Three\n\nFury + Chaos:\nFury Chaos');
+    expect(groupText({ name: 'M', type: 'synergy', cards: ['f1', 'c3', 'fc'] }, lookup)).toBe('Fury:\nFury One\n\nChaos:\nChaos Three\n\nFury/Chaos:\nFury Chaos');
   });
 });

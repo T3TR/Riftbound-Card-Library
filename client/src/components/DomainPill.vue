@@ -3,12 +3,13 @@
 // Split, the Edit tab's costs). The rune glyphs are a coloured circle with the white symbol on it:
 // the circle is dropped and the pill drawn in its colour instead. Glyphs without that circle
 // (Colorless) are shown as they are, on a grey pill.
-// `domains` with two (a hybrid power symbol): one pill split corner to corner, top right to bottom
-// left, the first domain (in domain order) top left and the second bottom right, with Riot's
+// `domains` with two (a hybrid power symbol): one pill split straight down the middle, the
+// first domain (in domain order) on the left and the second on the right, with Riot's
 // power symbol (the rainbow rune) in white on it.
 import { computed, ref, watch } from 'vue';
 import { glyphStore } from '../stores/glyphs.js';
 import { DOMAIN_COLORS } from '../library/curve.js';
+import { DOMAIN_ORDER } from '../filters/normalize.js';
 
 const props = defineProps({
   domain: { type: String, default: '' },
@@ -32,17 +33,18 @@ function symbolOf(url) {
   return symbols.get(url);
 }
 
-const list = computed(() => (props.domains?.length ? props.domains : [props.domain || 'Colorless']));
+const rank = (d) => (DOMAIN_ORDER.includes(d) ? DOMAIN_ORDER.indexOf(d) : DOMAIN_ORDER.length);
+const list = computed(() => (props.domains?.length ? [...props.domains].sort((a, b) => rank(a) - rank(b)) : [props.domain || 'Colorless']));
 const hybrid = computed(() => list.value.length > 1);
 const colorOf = (d) => glyphStore.domainGlyph(d)?.color ?? DOMAIN_COLORS[d] ?? DOMAIN_COLORS.Colorless;
 const glyph = computed(() => (hybrid.value ? null : glyphStore.domainGlyph(list.value[0])));
 const power = computed(() => (hybrid.value ? glyphStore.getGlyph('rb_rune_rainbow') : null));
 const style = computed(() =>
   hybrid.value
-    ? { '--pill': `linear-gradient(to bottom right, ${colorOf(list.value[0])} 50%, ${colorOf(list.value[1])} 50%)`, '--symbol': power.value ? `url("${power.value.url}")` : 'none' }
+    ? { '--pill': `linear-gradient(to right, ${colorOf(list.value[0])} 50%, ${colorOf(list.value[1])} 50%)`, '--symbol': power.value ? `url("${power.value.url}")` : 'none' }
     : { '--pill': colorOf(list.value[0]) },
 );
-const name = computed(() => (hybrid.value ? `${list.value.join(' or ')} (hybrid)` : list.value[0]));
+const name = computed(() => (hybrid.value ? `${list.value.join('/')} (hybrid)` : list.value[0]));
 const src = ref(null);
 watch(
   glyph,

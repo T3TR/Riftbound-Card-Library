@@ -14,6 +14,10 @@ import { marketLinks } from '../prices.js';
 import { cardStore } from '../stores/cards.js';
 import CardText from './CardText.vue';
 import GlyphIcon from './GlyphIcon.vue';
+import DomainPill from './DomainPill.vue';
+import { DOMAIN_ORDER } from '../filters/normalize.js';
+
+const inDomainOrder = (ds) => [...ds].sort((a, b) => DOMAIN_ORDER.indexOf(a) - DOMAIN_ORDER.indexOf(b));
 
 const props = defineProps({
   card: { type: Object, required: true },
@@ -47,7 +51,8 @@ const pricesDate = computed(() => {
 const present = (v) => v !== null && v !== undefined && v !== '';
 const legality = computed(() => legalityOf(props.card));
 
-// Each field: { label, value } or { label, items: [{ glyph, text }] }
+// Each field: { label, value } or { label, items: [{ glyph, text }] } (`pill`: a two-domain card's
+// hybrid pill, beside "Fury/Body")
 const fields = computed(() => {
   const c = props.card;
   const cls = c.classification ?? {};
@@ -59,7 +64,10 @@ const fields = computed(() => {
     typeText && { label: 'Type', items: [{ glyph: glyphStore.cardTypeGlyph(cls.type), text: typeText }] },
     cls.domain?.length && {
       label: 'Domain',
-      items: cls.domain.map((d) => ({ glyph: glyphStore.domainGlyph(d), text: d })),
+      items:
+        cls.domain.length > 1
+          ? [{ pill: inDomainOrder(cls.domain), text: inDomainOrder(cls.domain).join('/') }]
+          : cls.domain.map((d) => ({ glyph: glyphStore.domainGlyph(d), text: d })),
     },
     present(cls.rarity) && { label: 'Rarity', value: cls.rarity },
     present(attr.energy) && {
@@ -111,7 +119,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             <dt>{{ field.label }}</dt>
             <dd v-if="field.items">
               <span v-for="(item, i) in field.items" :key="i" class="field-item">
-                <GlyphIcon v-if="item.glyph" :glyph="item.glyph" />
+                <DomainPill v-if="item.pill" :domains="item.pill" />
+                <GlyphIcon v-else-if="item.glyph" :glyph="item.glyph" />
                 <span v-if="item.text">{{ item.text }}</span>
               </span>
             </dd>

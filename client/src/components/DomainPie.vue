@@ -1,6 +1,6 @@
 <script setup>
 // One half of the Overview's Power Costs | Rune Split box: the title and Total, beneath it each domain as
-// its pill with the count (a hybrid's two pills together; `named`: "Fury: 5", "Hybrid: 3"), then the pie chart filling the rest,
+// its pill with the count (a hybrid: one split pill; `named`: "Fury: 5", "Hybrid: 3"), then the pie chart filling the rest,
 // each slice's share written on it. A two-domain slice is striped in both colours.
 import { computed } from 'vue';
 import { DOMAIN_COLORS } from '../library/curve.js';
@@ -22,7 +22,7 @@ const patternId = (key) => `${uid}-${String(key).replace(/[^a-z]/gi, '')}`;
 const fillFor = (r) => (r.domains.length > 1 ? `url(#${patternId(r.key)})` : DOMAIN_COLORS[r.domains[0]] ?? DOMAIN_COLORS.Colorless);
 const slices = computed(() => pieSlices(props.rows).map((s) => ({ ...s, fill: fillFor(s) })));
 const hybrids = computed(() => props.rows.filter((r) => r.domains.length > 1));
-const name = (r) => (r.domains.length ? r.domains.join(' / ') : 'Any');
+const name = (r) => (r.domains.length ? r.domains.join('/') : 'Any');
 const pct = (v) => `${Math.round(v)}%`;
 </script>
 
@@ -35,7 +35,7 @@ const pct = (v) => `${Math.round(v)}%`;
     <ul v-if="rows.length" class="ov-pie-key">
       <li v-for="r in rows" :key="r.key" :title="`${name(r)}: ${r.count} (${pct(r.pct)})`">
         <span class="ov-pie-pills">
-          <DomainPill v-for="d in r.domains.length ? r.domains : ['Colorless']" :key="d" :domain="d" />
+          <DomainPill :domains="r.domains.length ? r.domains : ['Colorless']" />
         </span>
         <span v-if="named" class="ov-pie-name">{{ r.domains.length > 1 ? 'Hybrid' : r.domains[0] ?? 'Any' }}:</span>
         <b>{{ r.count }}</b>

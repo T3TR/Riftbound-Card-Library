@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { DOMAIN_COLORS, energyCurve, powerCosts, trimBars } from '../library/curve.js';
 import { glyphStore } from '../stores/glyphs.js';
 import GlyphIcon from './GlyphIcon.vue';
+import DomainPill from './DomainPill.vue';
 
 const props = defineProps({
   deck: { type: Object, required: true },
@@ -128,8 +129,9 @@ const barTip = (b) => `${b.label} energy · ${b.total} card${b.total === 1 ? '' 
           <span v-if="i && !compact" class="deck-power-sep" aria-hidden="true">·</span>
           <b>{{ p.count }}</b>
           <template v-if="p.domains.length">
-            <GlyphIcon v-for="d in p.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />
-            <template v-if="!compact">{{ p.domains.join(' / ') }}</template>
+            <DomainPill v-if="p.domains.length > 1" :domains="p.domains" />
+            <GlyphIcon v-else :glyph="glyphStore.domainGlyph(p.domains[0])" />
+            <template v-if="!compact">{{ p.domains.join('/') }}</template>
           </template>
           <template v-else>Any</template>
         </li>

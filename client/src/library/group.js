@@ -103,7 +103,7 @@ export function groupColumns(group, lookup) {
     }
     const domains = [...card._n.domains].sort((a, b) => rank(a) - rank(b));
     const key = domains.join('+') || 'none';
-    if (!cols.has(key)) cols.set(key, { key, label: domains.join(' + ') || 'No domain', domains, items: [] });
+    if (!cols.has(key)) cols.set(key, { key, label: domains.join('/') || 'No domain', domains, items: [] });
     cols.get(key).items.push({ card, id, qty });
   }
   const order = (c) => (c.domains.length ? [c.domains.length, ...c.domains.map(rank)] : [99]);
