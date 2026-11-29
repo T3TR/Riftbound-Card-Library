@@ -53,7 +53,7 @@ const has = (html, cls) => new RegExp(`class="(?:[^"]* )?${cls}(?: [^"]*)?"`).te
 
 describe('badges', () => {
   it('left to right: BANNED, SIG, OVN, ALT; foil copies have no badge (they shimmer)', async () => {
-    expect(BADGE_ORDER).toEqual(['SIG', 'OVN', 'ALT', 'PRM']);
+    expect(BADGE_ORDER).toEqual(['SIG', 'OVN', 'ALT', 'PROMO']);
     expect(badgeCodes({ _n: { isAlt: true, isSig: true, isOver: true } })).toEqual(['SIG', 'OVN', 'ALT']);
     expect(texts(await render({ card: { ...card(), _foil: true } }), 'variant-label')).toEqual(['BANNED', 'SIG', 'OVN', 'ALT']);
     // No BANNED where legality doesn't apply (the collection)

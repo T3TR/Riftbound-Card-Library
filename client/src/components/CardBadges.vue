@@ -1,6 +1,6 @@
 <script setup>
 // The badge row over a card image, left to right: BANNED (where legality applies), then the
-// printing codes SIG, OVN, ALT (and PRM), then a count tag (×N printings in the grid, or copies in
+// printing codes SIG, OVN, ALT (and PROMO), then a count tag (×N printings in the grid, or copies in
 // a deck). Foil copies have no badge: they shimmer (the foil-shimmer class on the image). Copies in
 // another language have none either: their image is in that language.
 // The Collection passes `bubbles` instead of a count: a round quantity bubble (×1, ×2, ...)
@@ -25,7 +25,7 @@ const showCount = computed(() => !props.bubbles && props.count > 1);
   <span v-if="bubbles?.length" class="variant-stack">
     <span v-if="hasTags" class="variant-labels">
       <span v-if="banned" class="variant-label banned-label" title="Banned in Standard Constructed">BANNED</span>
-      <span v-for="code in codes" :key="code" class="variant-label">{{ code }}</span>
+      <span v-for="code in codes" :key="code" class="variant-label" :title="code === 'PROMO' ? card._n.promoLabel || undefined : undefined">{{ code }}</span>
     </span>
     <span class="qty-bubbles">
       <span v-for="b in bubbles" :key="b.label" class="qty-bubble" :title="b.title || undefined">{{ b.label }}</span>
@@ -33,7 +33,7 @@ const showCount = computed(() => !props.bubbles && props.count > 1);
   </span>
   <span v-else-if="hasTags || showCount" class="variant-labels">
     <span v-if="banned" class="variant-label banned-label" title="Banned in Standard Constructed">BANNED</span>
-    <span v-for="code in codes" :key="code" class="variant-label">{{ code }}</span>
+    <span v-for="code in codes" :key="code" class="variant-label" :title="code === 'PROMO' ? card._n.promoLabel || undefined : undefined">{{ code }}</span>
     <span v-if="showCount" class="variant-label printing-badge" :title="countTitle || undefined">×{{ count }}</span>
   </span>
 </template>

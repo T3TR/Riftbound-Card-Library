@@ -181,9 +181,10 @@ const addShown = ref(ADD_PAGE);
 const addResults = computed(() => {
   const q = filters.query.trim().toLowerCase();
   if (q.length < 2) return [];
-  return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token');
+  return cardStore.cards.value.filter((c) => matchesSearch(c._n.name, q, { words: 'together' }) && c._n.supertype !== 'Token' && (addPromo.value || !c._n.isPromo));
 });
 const addFoil = ref(false); // Add mode: clicks add foil copies
+const addPromo = ref(false); // Add mode: list promo printings too (most are foil only, so they add as foil)
 const addLang = ref('en'); // Add mode: the language of the copies added
 // One tile per finish: a printing owned in both shows a regular and a foil tile (the foil one
 // shimmers); an unowned one shows the finish a click would add (the Foil tick; Rare and above
@@ -390,6 +391,9 @@ const selected = ref(null);
         </label>
         <label class="inline-check add-foil" title="Add foil copies of commons and uncommons (Rare and above are always foil)">
           <input v-model="addFoil" type="checkbox" /> Foil
+        </label>
+        <label class="inline-check add-promo" title="Also list promo printings (Nexus Night, prize walls, judge and event promos, product exclusives); most are only made in foil">
+          <input v-model="addPromo" type="checkbox" /> Promo
         </label>
       </template>
 

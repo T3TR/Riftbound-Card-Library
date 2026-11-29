@@ -107,6 +107,8 @@ export function slimCard(card) {
       overnumbered: metadata.overnumbered,
       signature: metadata.signature,
       ...(metadata.special ? { special: true } : {}),
+      // promo printings (OpenRift): what they are, where they came from, whether only made in foil
+      ...(metadata.promo ? { promo: true, promo_label: metadata.promo_label ?? null, foil_only: Boolean(metadata.foil_only), ...(metadata.finish ? { finish: metadata.finish } : {}) } : {}),
     },
   };
   if (riftbound_id && riftbound_id !== card.id) slim.riftbound_id = riftbound_id;

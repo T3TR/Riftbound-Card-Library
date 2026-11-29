@@ -13,6 +13,7 @@ import * as riot from './sources/riot-scraper.js';
 import * as riftcodex from './sources/riftcodex.js';
 import { syncLanguageImages } from './sources/openrift.js';
 import { applyCorrections, applyLegality, buildIndexes, loadCorrections, loadLegality } from './catalog.js';
+import { syncPromos } from './sources/promos.js';
 
 const SOURCES = { riot, riftcodex };
 export const CARD_SOURCE = process.env.CARD_SOURCE?.trim().toLowerCase() || 'riot';
@@ -57,6 +58,28 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
   log(`Legality: ${legality?.bans?.length ?? 0} bans from shared/legality.json (checked ${legality?.checked ?? '?'}), ${bannedPrintings} printings affected`);
   if (unmatched.length) log(`  Bans that match no card: ${unmatched.join(', ')}`);
 
+  // Promo and special-edition printings (OpenRift): extra printings of these cards, with the
+  // card's corrected text and its ban status. Never fails the sync (the last ones are kept).
+  let promoCount = 0;
+  try {
+    const promos = await syncPromos({ cards, log });
+    if (promos.printings.length) {
+      const known = new Set(cards.map((c) => c.id));
+      const added = promos.printings.filter((p) => !known.has(p.id));
+      cards.push(...added);
+      promoCount = added.length;
+      let order = sets.length;
+      for (const s of promos.sets) {
+        if (sets.some((x) => x.set_id === s.set_id)) continue;
+        sets.push({ id: s.set_id, set_id: s.set_id, name: s.label, order: order++, card_count: 0, collector_number_max: null, promo: true });
+      }
+      for (const s of sets) s.card_count = cards.filter((c) => c.set?.set_id === s.set_id).length;
+    }
+  } catch (err) {
+    log(`Promos failed: ${err.message}`);
+  }
+  const allIndexes = promoCount ? buildIndexes(cards) : indexes;
+
   const meta = {
     source: info?.name ?? source,
     sourceId: source,
@@ -68,17 +91,18 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
     correctionsChecked: corrections?.checked ?? null,
     cardCount: cards.length,
     setCount: sets.length,
+    promoCount,
   };
 
   await mkdir(DATA_DIR, { recursive: true });
   await writeJson(FILES.cards, cards);
   await writeJson(FILES.sets, sets);
-  await writeJson(FILES.indexes, indexes);
+  await writeJson(FILES.indexes, allIndexes);
   await writeJson(FILES.meta, meta);
 
   // Card images in other languages (OpenRift); never fails the sync
   try {
-    await syncLanguageImages({ cards, log });
+    await syncLanguageImages({ cards: cards.filter((c) => !c.metadata?.promo), log }); // promos have their own images
   } catch (err) {
     log(`Language images failed: ${err.message}`);
   }

@@ -15,7 +15,7 @@ const TOGGLES = [
   { key: 'showAlt', param: 'alt', code: 'ALT', label: 'Show alt art (ALT)', test: (n) => n.isAlt },
   { key: 'showOver', param: 'over', code: 'OVN', label: 'Show overnumbered (OVN)', test: (n) => n.isOver },
   { key: 'showSig', param: 'sig', code: 'SIG', label: 'Show signature (SIG)', test: (n) => n.isSig },
-  { key: 'showPromo', param: 'promo', code: 'PRM', label: 'Show promo sets', test: (n) => n.isPromo },
+  { key: 'showPromo', param: 'promo', code: 'PROMO', label: 'Show promos (PROMO)', test: (n) => n.isPromo },
 ];
 
 const HIDE_DEFAULTS_OPTION = {
@@ -27,7 +27,7 @@ const HIDE_DEFAULTS_OPTION = {
 
 /**
  * Short codes for a printing's variant kinds, e.g. ['SIG', 'OVN'] for a signature
- * that is also overnumbered. Special (SP) printings count as ALT. Order: ALT, SIG, OVN, PRM.
+ * that is also overnumbered. Special (SP) printings count as ALT. Order: ALT, SIG, OVN, PROMO.
  * @param {object} meta  card.metadata ({ alternate_art, signature, overnumbered, special }) or card._n
  */
 export function printingCodes(card) {
@@ -37,11 +37,11 @@ export function printingCodes(card) {
   const sig = n.isSig ?? m.signature;
   const over = n.isOver ?? m.overnumbered;
   const promo = n.isPromo ?? false;
-  return [alt && 'ALT', sig && 'SIG', over && 'OVN', promo && 'PRM'].filter(Boolean);
+  return [alt && 'ALT', sig && 'SIG', over && 'OVN', promo && 'PROMO'].filter(Boolean);
 }
 
-/** The badge order on a tile, left to right (after BANNED and FOIL): SIG, OVN, ALT, then PRM. */
-export const BADGE_ORDER = ['SIG', 'OVN', 'ALT', 'PRM'];
+/** The badge order on a tile, left to right (after BANNED and FOIL): SIG, OVN, ALT, then PROMO. */
+export const BADGE_ORDER = ['SIG', 'OVN', 'ALT', 'PROMO'];
 /** A printing's codes in badge order. */
 export const badgeCodes = (card) => printingCodes(card).sort((a, b) => BADGE_ORDER.indexOf(a) - BADGE_ORDER.indexOf(b));
 
