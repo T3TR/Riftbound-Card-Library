@@ -16,6 +16,7 @@ import { formatEur, formatUsd } from '../prices.js';
 import CardSearch from './CardSearch.vue';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
+import DomainPill from './DomainPill.vue';
 const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 const AddToLibrary = defineAsyncComponent(() => import('./AddToLibrary.vue'));
 
@@ -124,7 +125,8 @@ function added(text) {
       <div v-else :class="combo ? 'group-columns' : 'group-rows'">
         <div v-for="col in columns" :key="col.key" :class="combo ? 'group-column' : 'group-row'">
           <h3>
-            <GlyphIcon v-for="d in col.domains" :key="d" :glyph="glyphStore.domainGlyph(d)" />
+            <DomainPill v-if="col.domains.length > 1" :domains="col.domains" />
+            <GlyphIcon v-else-if="col.domains.length" :glyph="glyphStore.domainGlyph(col.domains[0])" />
             <span class="group-column-label">{{ col.label }}</span>
             <span class="deck-count">{{ col.items.reduce((n, i) => n + i.qty, 0) }}</span>
           </h3>
