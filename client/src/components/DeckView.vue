@@ -121,6 +121,7 @@ defineExpose({ renaming });
           />
           <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" v-on="previewOn" @click="startRename">{{ title }}</button></h2>
           <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
+          <slot name="after-name" /><!-- e.g. the deck page's ☰ menu -->
           <span v-if="tags.length || emptyTags" class="quick-tags" aria-label="Tags">
             <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
             <span v-if="!tags.length" class="b-tag b-tag-empty">No tags</span>
