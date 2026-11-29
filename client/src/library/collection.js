@@ -177,11 +177,12 @@ export const PRINTING_OPTIONS = [
   { value: 'alt', label: 'Alternate art (ALT)' },
   { value: 'ovn', label: 'Overnumbered (OVN)' },
   { value: 'sig', label: 'Signature (SIG)' },
+  { value: 'promo', label: 'Promo (PRM)' },
 ];
-/** A printing's kinds: "base" for a standard printing, else alt / ovn / sig (a signature is often overnumbered too). */
+/** A printing's kinds: "base" for a standard printing, else alt / ovn / sig / promo (a signature is often overnumbered too). */
 export function printingKinds(card) {
   const n = card._n;
-  const kinds = [n.isAlt && 'alt', n.isOver && 'ovn', n.isSig && 'sig'].filter(Boolean);
+  const kinds = [n.isAlt && 'alt', n.isOver && 'ovn', n.isSig && 'sig', n.isPromo && 'promo'].filter(Boolean);
   return kinds.length ? kinds : ['base'];
 }
 
@@ -350,13 +351,18 @@ export const asFoil = (card) => copyView(card, { foil: true });
 /** Rarities above Common and Uncommon: in Riftbound these are only printed as foil. */
 export const FOIL_ONLY_RARITIES = ['Rare', 'Epic', 'Showcase', 'Promo'];
 
-/** Whether a printing only exists as foil: Rare and above, or a signature or overnumbered printing. */
+/**
+ * Whether a printing only exists as foil: Rare and above, a signature or overnumbered printing,
+ * or a promo only made in foil (OpenRift's data: nearly every promo; a few prize-wall
+ * battlefields, store demo and product tokens also come non-foil).
+ */
 export function foilOnly(card) {
   if (!card) return false;
   const rarity = card._n?.rarity ?? card.classification?.rarity;
   const sig = card._n ? card._n.isSig : card.metadata?.signature;
   const over = card._n ? card._n.isOver : card.metadata?.overnumbered;
-  return FOIL_ONLY_RARITIES.includes(rarity) || Boolean(sig) || Boolean(over);
+  const promoFoil = card._n ? card._n.foilOnly : card.metadata?.foil_only;
+  return FOIL_ONLY_RARITIES.includes(rarity) || Boolean(sig) || Boolean(over) || Boolean(promoFoil);
 }
 
 /** The finish to store a new copy as: always foil for foil-only printings, else what was asked. */

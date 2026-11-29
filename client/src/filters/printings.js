@@ -15,7 +15,7 @@ const TOGGLES = [
   { key: 'showAlt', param: 'alt', code: 'ALT', label: 'Show alt art (ALT)', test: (n) => n.isAlt },
   { key: 'showOver', param: 'over', code: 'OVN', label: 'Show overnumbered (OVN)', test: (n) => n.isOver },
   { key: 'showSig', param: 'sig', code: 'SIG', label: 'Show signature (SIG)', test: (n) => n.isSig },
-  { key: 'showPromo', param: 'promo', code: 'PRM', label: 'Show promo sets', test: (n) => n.isPromo },
+  { key: 'showPromo', param: 'promo', code: 'PRM', label: 'Show promos (PRM)', test: (n) => n.isPromo },
 ];
 
 const HIDE_DEFAULTS_OPTION = {

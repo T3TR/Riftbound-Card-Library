@@ -60,6 +60,9 @@ test('the slim card keeps what the client uses and drops the rest', () => {
   assert.equal('riftbound_id' in slim, false); // same as id
   assert.equal(slimCard({ ...card, riftbound_id: 'other' }).riftbound_id, 'other');
   assert.equal(slimCard({ ...card, metadata: { ...card.metadata, special: true } }).metadata.special, true);
+  // a promo printing keeps what the page needs: that it's a promo, where it came from, foil only
+  const promo = slimCard({ ...card, metadata: { ...card.metadata, promo: true, promo_label: 'Nexus Night · Spiritforged', promo_kinds: ['promo', 'nexus-sfd'], foil_only: true, finish: 'foil', source: { name: 'OpenRift' } } }).metadata;
+  assert.deepEqual(promo, { alternate_art: false, overnumbered: false, signature: false, promo: true, promo_label: 'Nexus Night · Spiritforged', foil_only: true, finish: 'foil' });
   assert.equal(slim.name, card.name);
   assert.deepEqual(slim.bans, []);
 });

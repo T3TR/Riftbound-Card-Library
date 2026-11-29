@@ -25,7 +25,7 @@ const showCount = computed(() => !props.bubbles && props.count > 1);
   <span v-if="bubbles?.length" class="variant-stack">
     <span v-if="hasTags" class="variant-labels">
       <span v-if="banned" class="variant-label banned-label" title="Banned in Standard Constructed">BANNED</span>
-      <span v-for="code in codes" :key="code" class="variant-label">{{ code }}</span>
+      <span v-for="code in codes" :key="code" class="variant-label" :title="code === 'PRM' ? card._n.promoLabel || undefined : undefined">{{ code }}</span>
     </span>
     <span class="qty-bubbles">
       <span v-for="b in bubbles" :key="b.label" class="qty-bubble" :title="b.title || undefined">{{ b.label }}</span>
@@ -33,7 +33,7 @@ const showCount = computed(() => !props.bubbles && props.count > 1);
   </span>
   <span v-else-if="hasTags || showCount" class="variant-labels">
     <span v-if="banned" class="variant-label banned-label" title="Banned in Standard Constructed">BANNED</span>
-    <span v-for="code in codes" :key="code" class="variant-label">{{ code }}</span>
+    <span v-for="code in codes" :key="code" class="variant-label" :title="code === 'PRM' ? card._n.promoLabel || undefined : undefined">{{ code }}</span>
     <span v-if="showCount" class="variant-label printing-badge" :title="countTitle || undefined">×{{ count }}</span>
   </span>
 </template>

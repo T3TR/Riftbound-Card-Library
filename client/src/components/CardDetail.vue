@@ -33,11 +33,12 @@ const owned = computed(() => ownedLabel(props.card, ownedMap.value));
 const treatments = computed(() => ownedTreatments(props.card, ownedMap.value));
 collectionStore.init();
 
-// "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown)
+// "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown); a promo adds where
+// it came from ("Spiritforged · SFD-R01b · ALT · PRM · Nexus Night · Spiritforged")
 const printingLabel = (p) => {
   const codes = printingCodes(p);
   const suffix = codes.length ? codes.join(' · ') : p.name.match(/\(([^)]*)\)\s*$/)?.[1];
-  return [p.set?.label, p.public_code ?? p.riftbound_id, suffix].filter(Boolean).join(' · ');
+  return [p.set?.label, p.public_code ?? p.riftbound_id, suffix, p._n?.promoLabel].filter(Boolean).join(' · ');
 };
 
 // Market buttons, when prices are on (POKEWALLET_API_KEY set on the server).

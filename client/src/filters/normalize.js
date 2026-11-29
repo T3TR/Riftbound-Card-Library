@@ -75,7 +75,9 @@ export function normalizeCard(card, ctx = {}) {
     isAlt: Boolean(meta.alternate_art),
     isOver: Boolean(meta.overnumbered),
     isSig: Boolean(meta.signature),
-    isPromo: PROMO_SETS.has(setId),
+    isPromo: PROMO_SETS.has(setId) || Boolean(meta.promo), // promo sets, and OpenRift's promo printings
+    promoLabel: meta.promo_label ?? null, // where a promo came from ("Nexus Night · Spiritforged")
+    foilOnly: Boolean(meta.foil_only), // a printing only made in foil (most promos)
     hasSuffix: /\([^)]*\)\s*$/.test(name),
     printingKey: printingKey(name),
     collectorNumber: card.collector_number ?? Number.MAX_SAFE_INTEGER,

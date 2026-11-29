@@ -159,14 +159,67 @@ export function buildPriceIndex(cache, { only } = {}) {
       index.set(row.key, list);
     }
   }
+  // The promo products, for matchPromoPrice
+  index.promoRows = [...index].filter(([key]) => promoSetOf(key)).map(([, rows]) => rows);
   return index;
+}
+
+// PokéWallet's promo products: TCGplayer's "Organized Play Promotional Cards" (OPP), "Promotional
+// Cards" (PR), "Judge Promotional Cards" (JDG), product sets (Secret Garden, K/DA Couture, T1),
+// and Cardmarket's promo lines (PROMO-RIFT, Project K promos)
+const PROMO_PRICE_SETS = ['OPP', 'PR', 'PRK', 'PROMO', 'JDG', 'NNP', 'SGN', 'T1S', 'T1A', 'RXK/DA', 'KDA', 'W26'];
+const PRODUCT_LINES = { SGN: 'SGN', T1S: 'T1S', T1A: 'T1A', 'RXK/DA': 'KDA', KDA: 'KDA', W26: 'W26' };
+const promoSetOf = (key) => PROMO_PRICE_SETS.find((s) => String(key).startsWith(`${s}-`)) ?? null;
+const numberPart = (key) => String(key).replace(/^[^-]+-/, '').replace(/^RIFT-/, '');
+const bareNumber = (n) => String(n).toUpperCase().split('/')[0].replace(/[^0-9]/g, '').replace(/^0+/, '');
+
+/**
+ * Which of PokéWallet's promo product lines a promo printing belongs to, most likely first:
+ * its own set for product exclusives (Secret Garden, K/DA, T1), Judge cards, then TCGplayer's
+ * organized play line (Nexus Nights, prize walls), then the general promo lines.
+ */
+export function promoLines(card) {
+  const set = card.set?.set_id ?? '';
+  const kinds = card.metadata?.promo_kinds ?? [];
+  const lines = [];
+  if (set === 'KDA') lines.push('RXK/DA');
+  if (['SGN', 'T1S', 'T1A', 'W26'].includes(set)) lines.push(set);
+  if (kinds.includes('judge')) lines.push('JDG');
+  if (kinds.some((k) => /^(nexus|regional|summoner|champion|top-|attendee|convergence)/.test(k))) lines.push('OPP');
+  lines.push('PR', 'OPP', 'PROMO', 'PRK', 'NNP');
+  return [...new Set(lines)];
+}
+
+/**
+ * The price row for a promo printing: a promo product with the card's name, the likeliest
+ * product line first (promoLines), then the same collector number. Never the standard
+ * printing's row (it shares the number). null when PokéWallet has none.
+ */
+export function matchPromoPrice(card, index) {
+  const name = cardNameKey(card.name);
+  const lines = promoLines(card);
+  const ourNumber = bareNumber(numberPart(codeKey(card.public_code)));
+  let best = null;
+  for (const rows of index.promoRows ?? []) {
+    for (const r of rows) {
+      if (cardNameKey(r.name) !== name) continue;
+      const line = promoSetOf(r.key);
+      // A product exclusive's line (Secret Garden, K/DA, T1, Worlds) prices that product's printings only
+      if (PRODUCT_LINES[line] && PRODUCT_LINES[line] !== (card.set?.set_id ?? '')) continue;
+      const rank = lines.indexOf(line);
+      const score = (rank === -1 ? 0 : 10 * (lines.length - rank)) + (bareNumber(numberPart(r.key)) === ourNumber ? 2 : 0);
+      if (!best || score > best.score) best = { r, score };
+    }
+  }
+  return best?.r ?? null;
 }
 
 /**
  * The price row for one of our printings: same set + number; when several products
- * share that number, the one whose name matches ours.
+ * share that number, the one whose name matches ours. Promo printings: matchPromoPrice.
  */
 export function matchPrice(card, index) {
+  if (card.metadata?.promo) return matchPromoPrice(card, index);
   const rows = index.get(codeKey(card.public_code));
   if (!rows?.length) return null;
   if (rows.length === 1) return rows[0];
@@ -174,11 +227,15 @@ export function matchPrice(card, index) {
   return rows.find((r) => cardNameKey(r.name) === ours) ?? rows[0];
 }
 
-/** The price fields merged into the card payload, or null. */
+/** The price fields merged into the card payload, or null. A foil-only printing shows its foil price. */
 export function priceFields(card, index) {
   const row = matchPrice(card, index);
   if (!row) return null;
-  const { usd, usdFinish, eur, eurFinish, usdFoil, eurFoil } = rowPrices(row);
+  let { usd, usdFinish, eur, eurFinish, usdFoil, eurFoil } = rowPrices(row);
+  if (card.metadata?.foil_only) {
+    if (usdFoil !== null) [usd, usdFinish] = [usdFoil, 'Foil'];
+    if (eurFoil !== null) [eur, eurFinish] = [eurFoil, 'foil'];
+  }
   if (usd === null && eur === null && !row.tcgplayerUrl && !row.cardmarketUrl) return null;
   return { usd, usdFinish, eur, eurFinish, usdFoil, eurFoil, tcgplayerUrl: row.tcgplayerUrl, cardmarketUrl: row.cardmarketUrl };
 }
@@ -231,7 +288,7 @@ export function nameQueries(cards, cache, numbers) {
   const index = buildPriceIndex(cache, { only: new Set(numbers) });
   const names = new Set();
   for (const c of cards) {
-    if (index.has(codeKey(c.public_code))) continue;
+    if (c.metadata?.promo ? matchPromoPrice(c, index) : index.has(codeKey(c.public_code))) continue;
     const q = nameQuery(c.name);
     if (q.length >= 2) names.add(q);
   }

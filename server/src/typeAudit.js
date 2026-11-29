@@ -70,7 +70,7 @@ const isToken = (c) => /-T\d+/i.test(codeOf(c)) || /token/i.test(c.classificatio
 export function auditTypes(cards, { openrift = new Map(), riftcodex = new Map() } = {}) {
   const out = [];
   for (const c of cards) {
-    if (isToken(c)) continue;
+    if (isToken(c) || c.metadata?.promo) continue; // promos copy their card's classification
     const code = codeOf(c);
     const cls = c.classification ?? {};
     const base = { code, name: c.name, set: c.set?.set_id ?? code.split('-')[0] };
