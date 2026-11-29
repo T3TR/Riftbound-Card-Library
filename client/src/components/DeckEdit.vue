@@ -92,11 +92,6 @@ function removed(section, next) {
     query.value = '';
   }
 }
-// "+ Sideboard" under a mainboard result
-function addSideboard(card) {
-  apply(addTo(props.deck, 'sideboard', card, props.lookup));
-}
-
 // --- + Add combo: a combo's cards ×1, ×2 or ×3, each to its own section ------------------------
 const comboPicker = ref(false);
 const comboBox = ref(null);
@@ -237,7 +232,6 @@ function openRow(row) {
             <DeckTile :card="c" :id="c.id" :label="`Add ${c.name}`" preview @open="addResult(c)" />
             <button type="button" class="ed-info" :aria-label="`${c.name}: details`" title="Details" @click.stop="details(c)">i</button>
             <span v-if="countOf(c)" class="ed-tile-count" :title="`${countOf(c)} in the deck`">×{{ countOf(c) }}</span>
-            <button v-if="tab === 'main'" type="button" class="ed-to-side" :aria-label="`Add ${c.name} to the sideboard`" @click.stop="addSideboard(c)">+ Sideboard</button>
           </div>
         </div>
         <p v-else class="status">No cards match.</p>
