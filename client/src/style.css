@@ -5137,15 +5137,8 @@ a.price-label:focus-visible {
   width: 18px;
   height: 18px;
 }
-.ed-power.hybrid {
-  display: inline-flex;
-  padding: 0 2px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.ed-power.hybrid .glyph {
-  width: 13px;
-  height: 13px;
+.ed-cost .ed-power {
+  font-size: 13px;
 }
 .ed-unknown {
   color: var(--muted);
@@ -5624,6 +5617,16 @@ a.price-label:focus-visible {
   width: 115%;
   max-width: none;
   height: auto;
+}
+/* A hybrid pill: Riot's power symbol in white over the two colours */
+.domain-pill-power {
+  display: block;
+  width: 125%;
+  flex: none;
+  aspect-ratio: 1;
+  background: #fff;
+  -webkit-mask: var(--symbol) center / contain no-repeat;
+  mask: var(--symbol) center / contain no-repeat;
 }
 @media (max-width: 1000px) {
   .ov-side {

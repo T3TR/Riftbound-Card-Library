@@ -26,6 +26,7 @@ import { hoverPreview } from '../library/hoverPreview.js';
 import { EDIT_TABS, REORDER, addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab } from '../builder/edit.js';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
+import DomainPill from './DomainPill.vue';
 
 const props = defineProps({
   deck: { type: Object, required: true },
@@ -329,9 +330,7 @@ function openRow(section, row) {
                     <GlyphIcon v-if="energyGlyph(r.energy)" :glyph="energyGlyph(r.energy)" class="ed-energy" />
                     <b v-else>{{ r.energy }}</b>
                   </template>
-                  <span v-for="(p, pi) in r.power" :key="pi" :class="['ed-power', { hybrid: p.length > 1 }]">
-                    <template v-for="d in p" :key="d"><GlyphIcon v-if="glyphStore.domainGlyph(d)" :glyph="glyphStore.domainGlyph(d)" /></template>
-                  </span>
+                  <DomainPill v-for="(p, pi) in r.power" :key="pi" :domains="p" class="ed-power" />
                 </span>
               </td>
               <td class="ed-x">
