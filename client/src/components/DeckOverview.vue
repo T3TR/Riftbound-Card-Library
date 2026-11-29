@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
         <div class="ov-side">
           <TypeCurve class="ov-curve-box" :deck="deck" :lookup="lookup" />
           <div class="ov-box ov-pies">
-            <DomainPie title="Power Costs" :rows="powerShares.rows" :total="powerShares.total" hint="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once." />
+            <DomainPie title="Power Costs" named :rows="powerShares.rows" :total="powerShares.total" hint="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once." />
             <DomainPie title="Rune Split" :rows="runeShares.rows" :total="runeShares.total" empty="No Runes" />
           </div>
         </div>
