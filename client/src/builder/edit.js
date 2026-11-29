@@ -16,10 +16,10 @@ export const EDIT_TABS = [
 ];
 export const BATTLEFIELDS = 3;
 export const RUNES = 12;
-/** The tables, one after another in this order. */
-export const TABLE_ORDER = ['legend', 'champion', 'battlefields', 'main', 'sideboard', 'runes'];
+/** The deck's sections, in this order (the mainboard table includes the champion). */
+export const TABLE_ORDER = ['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'];
 const LABELS = { legend: 'Legend', champion: 'Champion', battlefields: 'Battlefields', runes: 'Runes', main: 'Mainboard', sideboard: 'Sideboard' };
-const LIMITS = { legend: 1, champion: 1, battlefields: BATTLEFIELDS, runes: RUNES, main: 39, sideboard: 10 };
+const LIMITS = { legend: 1, champion: 1, battlefields: BATTLEFIELDS, runes: RUNES, main: 40, sideboard: 10 };
 
 const isChampionUnit = (c) => c?._n.type === 'Unit' && c._n.supertype === 'Champion';
 const OWN = { Legend: 'legend', Battlefield: 'battlefields', Rune: 'runes' };
@@ -44,7 +44,7 @@ export function fitsChosen(card, domains) {
 }
 
 /**
- * The search results for a tab: base printings only, matching the name search and, except on the
+ * The search results for a tab: base printings only, matching the search (name or rules text) and, except on the
  * Legend tab, the chosen domains. Sorted by energy then name (legends and battlefields by name).
  */
 export function searchTab(cards, { tab, query, domains, deck, lookup }) {
@@ -52,22 +52,22 @@ export function searchTab(cards, { tab, query, domains, deck, lookup }) {
   const any = q.words.length || q.phrases.length;
   const byCost = tab !== 'legend' && tab !== 'battlefields';
   return cards
-    .filter((c) => isDeckCard(c) && fitsTab(c, tab, deck, lookup) && (!any || matchesSearch(c._n.name, q, { words: 'together' })) && (tab === 'legend' || fitsChosen(c, domains)))
+    .filter((c) => isDeckCard(c) && fitsTab(c, tab, deck, lookup) && (!any || matchesSearch(c._n.search ?? c._n.name, q)) && (tab === 'legend' || fitsChosen(c, domains)))
     .sort((a, b) => (byCost ? (a._n.energy ?? 99) - (b._n.energy ?? 99) : 0) || a.name.localeCompare(b.name));
 }
 
-/** Copies of a card (any printing) in the champion slot, main deck and sideboard. */
-export function copiesOf(deck, card, lookup) {
+/** Copies of a card (any printing) in one section. */
+export function copiesOf(deck, card, lookup, section = 'sideboard') {
   const k = key(card);
-  return [...idsOf(deck, 'champion'), ...(deck.main ?? []), ...(deck.sideboard ?? [])].filter((id) => key(lookup.get(id)) === k).length;
+  return idsOf(deck, section).filter((id) => key(lookup.get(id)) === k).length;
 }
 
 /**
  * Add one copy of `card` to `section`. Legend and champion replace the one there. A battlefield
- * the deck already has, a fourth battlefield, a 13th rune or a fourth copy (champion, main deck
- * and sideboard together) is refused.
+ * the deck already has, a fourth battlefield, a 13th rune or a fourth copy in the sideboard is
+ * refused. The mainboard takes any number of copies.
  * @returns {{ deck, next? } | { error }} next: the tab to move to (the order Legend, Champion,
- *   Battlefields, then the main deck once three battlefields are in; never past the main deck)
+ *   Battlefields, then the mainboard once three battlefields are in; never past the mainboard)
  */
 export function addTo(deck, section, card, lookup) {
   if (!card) return { error: 'Unknown card' };
@@ -77,8 +77,6 @@ export function addTo(deck, section, card, lookup) {
   if (section === 'legend') return { deck: { ...deck, legend: card.id }, next: 'champion' };
   if (section === 'champion') {
     if (!deck.legend) return { error: 'Choose a legend first' };
-    const without = { ...deck, champion: null };
-    if (copiesOf(without, card, lookup) >= MAX_COPIES) return { error: `Already ${MAX_COPIES} copies of ${card.name}` };
     return { deck: { ...deck, champion: card.id }, next: 'battlefields' };
   }
   if (section === 'battlefields') {
@@ -92,7 +90,7 @@ export function addTo(deck, section, card, lookup) {
     if ((deck.runes ?? []).length >= RUNES) return { error: `Already ${RUNES} runes` };
     return { deck: { ...deck, runes: [...(deck.runes ?? []), card.id] } };
   }
-  if (copiesOf(deck, card, lookup) >= MAX_COPIES) return { error: `Already ${MAX_COPIES} copies of ${card.name}` };
+  if (section === 'sideboard' && copiesOf(deck, card, lookup) >= MAX_COPIES) return { error: `Already ${MAX_COPIES} copies of ${card.name}` };
   return { deck: { ...deck, [section]: [...(deck[section] ?? []), card.id] } };
 }
 
@@ -115,30 +113,45 @@ export function removeAll(deck, section, id) {
 export function canAddCopy(deck, section, card, lookup) {
   if (!card || section === 'legend' || section === 'champion' || section === 'battlefields') return false;
   if (section === 'runes') return (deck.runes ?? []).length < RUNES;
-  return copiesOf(deck, card, lookup) < MAX_COPIES;
+  return section === 'main' || copiesOf(deck, card, lookup) < MAX_COPIES;
+}
+
+/** The tab a removal from `section` takes you back to (the legend, champion and battlefields have their own). */
+export const backTo = (section) => (['legend', 'champion', 'battlefields'].includes(section) ? section : null);
+
+/** The tab the Edit tab opens on: the first of Legend, Champion, Battlefields that isn't full, else the mainboard. */
+export function startTab(deck) {
+  if (!deck?.legend) return 'legend';
+  if (!deck.champion) return 'champion';
+  if ((deck.battlefields ?? []).length < BATTLEFIELDS) return 'battlefields';
+  return 'main';
 }
 
 /**
- * The deck as tables, in TABLE_ORDER: [{ id, label, count, limit, rows: [{ id, card, name, qty,
- * type, energy, power: [domains per symbol] }] }]. Rows keep the order cards were added.
+ * The deck by section, in TABLE_ORDER: [{ id, label, count, limit, rows: [{ id, card, name, qty,
+ * inSection, type, energy, power: [domains per symbol] }] }]. Rows keep the order cards were
+ * added. The mainboard includes the champion (first): `qty` counts it, `inSection` doesn't.
  */
 export function deckTables(deck, lookup) {
   return TABLE_ORDER.map((id) => {
-      const list = idsOf(deck, id);
-      const counts = new Map();
-      for (const x of list) counts.set(x, (counts.get(x) ?? 0) + 1);
-      const rows = [...counts].map(([cardId, qty]) => {
-        const card = lookup.get(cardId) ?? null;
-        return { id: cardId, card, qty, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
-      });
-      return { id, label: LABELS[id], count: list.length, limit: LIMITS[id], rows };
+    const own = idsOf(deck, id);
+    const list = id === 'main' ? [...idsOf(deck, 'champion'), ...own] : own;
+    const counts = new Map();
+    for (const x of list) counts.set(x, (counts.get(x) ?? 0) + 1);
+    const rows = [...counts].map(([cardId, qty]) => {
+      const card = lookup.get(cardId) ?? null;
+      const inSection = own.filter((x) => x === cardId).length;
+      return { id: cardId, card, qty, inSection, name: card?.name ?? `Unknown card (${cardId})`, type: card?._n.type ?? '', energy: card?._n.energy ?? null, power: powerSymbols(card) };
+    });
+    return { id, label: LABELS[id], count: list.length, limit: LIMITS[id], rows };
   });
 }
 
-/** Copies of `card` (any printing) in one section: the count shown on a search result. */
+/** Copies of `card` (any printing) in one section (the mainboard's include the champion): the count shown on a search result. */
 export function countIn(deck, section, card, lookup) {
   const k = key(card);
-  return idsOf(deck, section).filter((id) => key(lookup.get(id)) === k).length;
+  const ids = section === 'main' ? [...idsOf(deck, 'champion'), ...idsOf(deck, 'main')] : idsOf(deck, section);
+  return ids.filter((id) => key(lookup.get(id)) === k).length;
 }
 
 /** Remove one copy of `card` (any printing, the last added) from a section: a right-click on a result. */

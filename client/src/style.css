@@ -4683,15 +4683,13 @@ a.price-label:focus-visible {
   --pile-h: var(--card-h);
   --pile-w: var(--hero-w);
 }
+/* Energy Curve over Power Costs over Average Energy, stacked */
 .ov-side {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(0, 3fr) minmax(auto, 2fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
   gap: 10px;
   min-width: 0;
-}
-.ov-side .ov-curve {
-  grid-column: 1 / -1;
 }
 .ov-curve.deck-curve {
   min-height: 0;
@@ -4727,7 +4725,7 @@ a.price-label:focus-visible {
   gap: 4px;
 }
 .ov-power .dv-types {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .ov-power .dv-types li {
   grid-template-columns: 30px minmax(0, 1fr) auto;
@@ -5165,4 +5163,69 @@ a.price-label:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Edit tab: Legend | Champion, Battlefields | Runes as plain lists above the mainboard and sideboard */
+.ed-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+.ed-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+.ed-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+}
+.ed-list li:hover {
+  background: var(--accent-soft, rgb(240 190 80 / 0.12));
+}
+.ed-list .ed-name-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-list-qty {
+  color: var(--muted);
+}
+.ed-list .ed-remove {
+  margin-left: auto;
+  flex: none;
+}
+/* The × sits in the middle of its button */
+.ed-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.ed-remove svg {
+  display: block;
+}
+
+/* Overview: Average Energy with its value beneath, the card types spread evenly to the right */
+.ov-average {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 24px;
+}
+.ov-average .dv-average {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+.ov-average .dv-types {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 16px;
+  margin: 0;
 }

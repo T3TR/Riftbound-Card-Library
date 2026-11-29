@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTo, canAddCopy, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
+import { addTo, backTo, canAddCopy, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -37,6 +37,10 @@ describe('search by tab', () => {
     const r = searchTab(cards, { tab: 'main', query: '', domains: ['Mind', 'Body'], deck: empty, lookup });
     expect(r.map((c) => c.id)).toEqual(['bolt', 'axe', 'hybrid', 'ahri-c']);
   });
+  it('the search reads rules text too', () => {
+    const text = new Map([...lookup, ['defy', { id: 'defy', name: 'Defy', _n: { isBase: true, type: 'Spell', domains: ['Mind'], energy: 2, printingKey: 'defy', name: 'defy', search: 'defy counter a spell.' } }]]);
+    expect(searchTab([...text.values()], { tab: 'main', query: 'counter', domains: ['Mind'], deck: empty, lookup: text }).map((c) => c.id)).toEqual(['defy']);
+  });
   it('runes keep to the domains; a name search narrows any tab', () => {
     expect(searchTab(cards, { tab: 'runes', query: '', domains: ['Mind'], deck: empty, lookup }).map((c) => c.id)).toEqual(['mind-rune']);
     expect(searchTab(cards, { tab: 'battlefields', query: 'temple', domains: [], deck: empty, lookup }).map((c) => c.id)).toEqual(['bf3']);
@@ -44,7 +48,7 @@ describe('search by tab', () => {
 });
 
 describe('adding moves through the tabs', () => {
-  it('legend -> champion -> battlefields -> main deck after the third battlefield', () => {
+  it('legend -> champion -> battlefields -> mainboard after the third battlefield; runes never move on', () => {
     let r = addTo(empty, 'legend', lookup.get('ahri'), lookup);
     expect(r.next).toBe('champion');
     r = addTo(r.deck, 'champion', lookup.get('ahri-c'), lookup);
@@ -54,22 +58,40 @@ describe('adding moves through the tabs', () => {
     r = addTo(r.deck, 'battlefields', lookup.get('bf2'), lookup);
     r = addTo(r.deck, 'battlefields', lookup.get('bf3'), lookup);
     expect(r.next).toBe('main');
-    // swap a battlefield: back to the main deck again
+    // swap a battlefield: on to the mainboard again
     const swapped = addTo(removeOne(r.deck, 'battlefields', 'bf2'), 'battlefields', lookup.get('bf4'), lookup);
     expect(swapped.next).toBe('main');
     expect(swapped.deck.battlefields).toEqual(['bf1', 'bf3', 'bf4']);
+    let deck = swapped.deck;
+    for (let i = 0; i < 12; i++) {
+      r = addTo(deck, 'runes', lookup.get('mind-rune'), lookup);
+      expect(r.next).toBeUndefined();
+      deck = r.deck;
+    }
   });
   it('never moves on from the main deck or the sideboard', () => {
     expect(addTo(empty, 'main', lookup.get('bolt'), lookup).next).toBeUndefined();
     expect(addTo(empty, 'sideboard', lookup.get('bolt'), lookup).next).toBeUndefined();
   });
-  it('refuses a repeated or fourth battlefield, a fourth copy and the wrong card type', () => {
+  it('a removal from the legend, champion or battlefields goes back to that tab', () => {
+    expect(['legend', 'champion', 'battlefields', 'runes', 'main', 'sideboard'].map(backTo)).toEqual(['legend', 'champion', 'battlefields', null, null, null]);
+  });
+  it('opens on the first section that is not full', () => {
+    expect(startTab(empty)).toBe('legend');
+    expect(startTab({ ...empty, legend: 'ahri' })).toBe('champion');
+    expect(startTab({ ...empty, legend: 'ahri', champion: 'ahri-c', battlefields: ['bf1'] })).toBe('battlefields');
+    expect(startTab({ ...empty, legend: 'ahri', champion: 'ahri-c', battlefields: ['bf1', 'bf2', 'bf3'] })).toBe('main');
+  });
+  it('refuses a repeated or fourth battlefield, a fourth sideboard copy and the wrong card type', () => {
     const three = { ...empty, battlefields: ['bf1', 'bf2', 'bf3'] };
     expect(addTo(three, 'battlefields', lookup.get('bf4'), lookup).error).toMatch(/remove one/);
     expect(addTo({ ...empty, battlefields: ['bf1'] }, 'battlefields', lookup.get('bf1'), lookup).error).toMatch(/already/);
-    const deck = { ...empty, main: ['bolt', 'bolt'], sideboard: ['bolt'] };
-    expect(addTo(deck, 'main', lookup.get('bolt'), lookup).error).toMatch(/3 copies/);
-    expect(canAddCopy(deck, 'main', lookup.get('bolt'), lookup)).toBe(false);
+    const deck = { ...empty, main: ['bolt', 'bolt', 'bolt'], sideboard: ['bolt', 'bolt', 'bolt'] };
+    // the mainboard takes any number of copies; the sideboard three
+    expect(addTo(deck, 'main', lookup.get('bolt'), lookup).deck.main).toHaveLength(4);
+    expect(canAddCopy(deck, 'main', lookup.get('bolt'), lookup)).toBe(true);
+    expect(addTo(deck, 'sideboard', lookup.get('bolt'), lookup).error).toMatch(/3 copies/);
+    expect(canAddCopy(deck, 'sideboard', lookup.get('bolt'), lookup)).toBe(false);
     expect(addTo(empty, 'main', lookup.get('bf1'), lookup).error).toBeTruthy();
     expect(addTo(empty, 'champion', lookup.get('ahri-c'), lookup).error).toMatch(/legend first/);
   });
@@ -92,13 +114,18 @@ describe('search results: copies and right-click', () => {
 });
 
 describe('deck tables', () => {
-  it('one table per section in order, with counts; rows in the order added', () => {
-    const deck = { ...empty, legend: 'ahri', main: ['hybrid', 'bolt', 'hybrid'] };
+  it('one table per section in order, with counts; rows in the order added; the mainboard has the champion', () => {
+    const deck = { ...empty, legend: 'ahri', champion: 'ahri-c', main: ['hybrid', 'bolt', 'hybrid', 'ahri-c'] };
     const tables = deckTables(deck, lookup);
-    expect(tables.map((s) => s.label)).toEqual(['Legend', 'Champion', 'Battlefields', 'Mainboard', 'Sideboard', 'Runes']);
-    const main = tables[3];
-    expect(main.rows.map((r) => [r.name, r.qty, r.type, r.energy])).toEqual([['Twin Strike', 2, 'Spell', 4], ['Bolt', 1, 'Spell', 1]]);
-    expect(main).toMatchObject({ count: 3, limit: 39 });
+    expect(tables.map((s) => s.label)).toEqual(['Legend', 'Champion', 'Battlefields', 'Runes', 'Mainboard', 'Sideboard']);
+    const main = tables[4];
+    expect(main.rows.map((r) => [r.name, r.qty, r.inSection, r.type, r.energy])).toEqual([
+      ['Ahri, Nine-Tailed Fox', 2, 1, 'Unit', 5],
+      ['Twin Strike', 2, 2, 'Spell', 4],
+      ['Bolt', 1, 1, 'Spell', 1],
+    ]);
+    expect(main).toMatchObject({ count: 5, limit: 40 });
+    expect(countIn(deck, 'main', lookup.get('ahri-c'), lookup)).toBe(2);
   });
   it('power: one entry per symbol, both domains for a two-domain card', () => {
     expect(powerSymbols(lookup.get('fire'))).toEqual([['Fury']]);
