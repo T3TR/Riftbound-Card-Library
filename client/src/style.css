@@ -5277,3 +5277,29 @@ a.price-label:focus-visible {
 .ov-average .dv-types {
   align-self: end;
 }
+
+/* Edit tab: + Add combo after the tabs; "+ Sideboard" under each mainboard result */
+.ed-combo {
+  margin-left: auto;
+}
+.ed-to-side {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-top: 4px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.ed-to-side:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ed-tile:has(.ed-to-side) .ed-tile-count {
+  bottom: 32px;
+}

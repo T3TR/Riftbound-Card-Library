@@ -17,9 +17,11 @@
 // Changes go out through `change`.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
+import { groupStore } from '../stores/library.js';
+import { insertSummary } from '../library/deck.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { hoverPreview } from '../library/hoverPreview.js';
-import { EDIT_TABS, REORDER, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
+import { EDIT_TABS, REORDER, addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -90,6 +92,37 @@ function removed(section, next) {
     query.value = '';
   }
 }
+// "+ Sideboard" under a mainboard result
+function addSideboard(card) {
+  apply(addTo(props.deck, 'sideboard', card, props.lookup));
+}
+
+// --- + Add combo: a combo's cards ×1, ×2 or ×3, each to its own section ------------------------
+const comboPicker = ref(false);
+const comboBox = ref(null);
+const combos = computed(() => groupStore.state.list.filter((g) => g.type === 'combo'));
+function toggleCombos() {
+  comboPicker.value = !comboPicker.value;
+  if (comboPicker.value) groupStore.init().then(() => groupStore.refreshList()).catch(() => {});
+}
+async function insertCombo(id, times) {
+  comboPicker.value = false;
+  let combo;
+  try {
+    const res = await fetch(`/api/groups/${id}`);
+    if (!res.ok) throw new Error(String(res.status));
+    combo = await res.json();
+  } catch {
+    return say("Couldn't load the combo");
+  }
+  const r = addCombo(props.deck, combo.cards ?? [], times, props.lookup);
+  if (r.added) emit('change', r.deck);
+  say(`${combo.name} ×${times}: ${insertSummary(r)}`);
+}
+const closeCombos = (e) => comboPicker.value && !comboBox.value?.contains(e.target) && (comboPicker.value = false);
+document.addEventListener('pointerdown', closeCombos);
+onBeforeUnmount(() => document.removeEventListener('pointerdown', closeCombos));
+
 const countOf = (card) => countIn(props.deck, tab.value, card, props.lookup);
 const removeResult = (card) => {
   hoverPreview.leave();
@@ -184,6 +217,18 @@ function openRow(row) {
         <nav class="segmented ed-tabs" aria-label="What to add">
           <button v-for="t in EDIT_TABS" :key="t.id" type="button" :class="{ active: tab === t.id }" :aria-pressed="tab === t.id" @click="tab = t.id">{{ t.label }}</button>
         </nav>
+        <div ref="comboBox" class="combo-insert ed-combo">
+          <button type="button" class="deck-button" :aria-expanded="comboPicker ? 'true' : 'false'" @click="toggleCombos">+ Add combo</button>
+          <div v-if="comboPicker" class="combo-picker" role="dialog" aria-label="Add a combo" @keydown.esc="comboPicker = false">
+            <p v-if="!combos.length" class="deck-note">No combos yet: add one in the side nav (Card Groups › Combos).</p>
+            <div v-for="g in combos" :key="g.id" class="combo-pick">
+              <span>{{ g.name }} <small>{{ g.cardCount }} {{ g.cardCount === 1 ? 'card' : 'cards' }}</small></span>
+              <span class="combo-times">
+                <button v-for="n in 3" :key="n" type="button" class="tile-action" :title="`Add ${g.name} ×${n}`" @click="insertCombo(g.id, n)">×{{ n }}</button>
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
       <p v-if="message" class="deck-message ed-message" role="alert">{{ message }}</p>
       <div class="ov-box ed-results" :aria-label="`Add to ${EDIT_TABS.find((t) => t.id === tab).label}`">
@@ -192,6 +237,7 @@ function openRow(row) {
             <DeckTile :card="c" :id="c.id" :label="`Add ${c.name}`" preview @open="addResult(c)" />
             <button type="button" class="ed-info" :aria-label="`${c.name}: details`" title="Details" @click.stop="details(c)">i</button>
             <span v-if="countOf(c)" class="ed-tile-count" :title="`${countOf(c)} in the deck`">×{{ countOf(c) }}</span>
+            <button v-if="tab === 'main'" type="button" class="ed-to-side" :aria-label="`Add ${c.name} to the sideboard`" @click.stop="addSideboard(c)">+ Sideboard</button>
           </div>
         </div>
         <p v-else class="status">No cards match.</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
+import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeOne, searchTab } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -170,5 +170,17 @@ describe('rune rows', () => {
   it('most copies first, whatever the order added', () => {
     const deck = { ...empty, runes: ['mind-rune', 'fury-rune', 'fury-rune'] };
     expect(deckTables(deck, lookup).find((t) => t.id === 'runes').rows.map((r) => [r.id, r.qty])).toEqual([['fury-rune', 2], ['mind-rune', 1]]);
+  });
+});
+
+describe('adding a combo', () => {
+  it('puts each card in its own section, times over, and counts what it skips', () => {
+    const deck = { ...empty, legend: 'jinx', battlefields: ['bf1'] };
+    const r = addCombo(deck, ['bolt', 'bf1', 'mind-rune', 'ahri', 'nope'], 2, lookup);
+    expect(r.deck.main).toEqual(['bolt', 'bolt']);
+    expect(r.deck.runes).toEqual(['mind-rune', 'mind-rune']);
+    expect(r.deck.legend).toBe('jinx');
+    expect(r.added).toBe(4);
+    expect(r.skipped).toEqual({ 'abandoned hall is already one of the battlefields': 2, 'the deck already has a legend': 2, 'unknown card': 2 });
   });
 });

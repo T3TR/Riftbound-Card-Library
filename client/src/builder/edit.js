@@ -211,3 +211,29 @@ export function moveRow(deck, from, id, to, before, lookup) {
   const next = order.flatMap((x) => Array(count(x)).fill(x));
   return { deck: { ...deck, ...(from === to ? {} : { [from]: left }), [to]: next } };
 }
+
+/**
+ * Add a combo's cards, `times` over: each card to its own section (legends only into an empty
+ * slot; units, spells and gear to the mainboard), refusals skipped and counted by reason.
+ * @returns {{ deck, added, skipped: { [reason]: count } }} (insertSummary in library/deck.js words it)
+ */
+export function addCombo(deck, ids, times, lookup) {
+  let next = deck;
+  let added = 0;
+  const skipped = {};
+  for (const id of ids) {
+    const card = lookup.get(id);
+    for (let i = 0; i < times; i++) {
+      const section = card ? OWN[card._n.type] ?? 'main' : null;
+      const r = !card ? { error: 'unknown card' } : section === 'legend' && next.legend ? { error: next.legend === id ? 'legend already in the deck' : 'the deck already has a legend' } : addTo(next, section, card, lookup);
+      if (r.error) {
+        const why = r.error.toLowerCase();
+        skipped[why] = (skipped[why] ?? 0) + 1;
+      } else {
+        next = r.deck;
+        added++;
+      }
+    }
+  }
+  return { deck: next, added, skipped };
+}
