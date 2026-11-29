@@ -62,10 +62,16 @@ function grow() {
     grow();
   });
 }
-watch(results, () => {
-  shown.value = BATCH;
-  grow();
-}, { immediate: true });
+// A new search (tab, words or domains) starts from the top; a change to the deck (adding or
+// removing a card) keeps what's drawn, so the results don't jump
+watch(
+  () => [tab.value, query.value, domains.value.join()],
+  () => {
+    shown.value = BATCH;
+    grow();
+  },
+);
+watch(results, grow, { immediate: true });
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 const visible = computed(() => results.value.slice(0, shown.value));
 
