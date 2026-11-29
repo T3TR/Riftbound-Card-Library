@@ -49,7 +49,7 @@ async function rename(name) {
 }
 async function copy() {
   try {
-    await navigator.clipboard.writeText(deckText(deck.value, lookup.value));
+    await navigator.clipboard.writeText(deckText(deck.value, lookup.value, { ordered: true }));
     say('List copied');
   } catch {
     say("Couldn't copy the list");

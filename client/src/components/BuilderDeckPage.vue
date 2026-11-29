@@ -15,6 +15,7 @@ import ConfirmModal from './ConfirmModal.vue';
 import { deckStore, followRename } from '../stores/library.js';
 import { cardStore } from '../stores/cards.js';
 import { deckText, withSections } from '../library/deck.js';
+import { swapPrinting, tidyDeck } from '../builder/edit.js';
 
 const props = defineProps({
   deckId: { type: String, required: true },
@@ -24,6 +25,21 @@ const lookup = computed(() => cardStore.lookup.value);
 const deck = ref(null);
 const error = ref('');
 const selected = ref(null);
+// The card window, opened from one of the Edit tab's deck rows ({ section, id }): choosing
+// another version there puts that printing in the deck in its place
+const openedFrom = ref(null);
+function openCard(card, from = null) {
+  selected.value = card;
+  openedFrom.value = from;
+}
+function selectPrinting(card) {
+  const from = openedFrom.value;
+  if (from && tab.value === 'edit' && deck.value && card?.id !== from.id) {
+    change(swapPrinting(deck.value, from.section, from.id, card.id));
+    openedFrom.value = { ...from, id: card.id };
+  }
+  selected.value = card;
+}
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'owned', label: 'Owned / Missing' },
@@ -69,7 +85,7 @@ const deleting = ref(false);
 async function onMenu(id) {
   if (id === 'delete') return (confirming.value = true);
   try {
-    await navigator.clipboard.writeText(deckText(deck.value, lookup.value));
+    await navigator.clipboard.writeText(deckText(deck.value, lookup.value, { ordered: true }));
     say('List copied');
   } catch {
     say("Couldn't copy the list");
@@ -131,7 +147,7 @@ async function put(next) {
   }
 }
 function change(next) {
-  deck.value = { ...next, id: currentId.value };
+  deck.value = { ...tidyDeck(next, lookup.value), id: currentId.value };
   pending = deck.value;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, SAVE_DELAY_MS);
@@ -163,11 +179,11 @@ const onTag = (tag) => change({ ...deck.value, tags: toggleTag(deck.value.tags, 
           <span v-if="notice" class="deck-note" role="status">{{ notice }}</span>
         </template>
       </DeckView>
-      <DeckOverview v-if="tab === 'overview'" :deck="deck" :lookup="lookup" @open="selected = $event" />
-      <DeckEdit v-else-if="tab === 'edit'" :deck="deck" :lookup="lookup" @change="change" @open="selected = $event" />
+      <DeckOverview v-if="tab === 'overview'" :deck="deck" :lookup="lookup" @open="openCard" />
+      <DeckEdit v-else-if="tab === 'edit'" :deck="deck" :lookup="lookup" @change="change" @open="openCard" />
       <p v-else class="status">Coming next.</p>
     </template>
   </main>
   <ConfirmModal v-if="confirming" :message="`Delete the deck “${deck?.name}”? This can't be undone.`" :busy="deleting" @yes="confirmDelete" @no="confirming = false" />
-  <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" @select="selected = $event" @close="selected = null" />
+  <CardDetail v-if="selected" :card="selected" :printings="cardStore.printingsOf(selected)" :printings-note="openedFrom && tab === 'edit' ? 'Choosing a printing puts it in the deck in place of this one.' : ''" @select="selectPrinting" @close="openCard(null)" />
 </template>

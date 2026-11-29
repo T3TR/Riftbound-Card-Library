@@ -60,7 +60,7 @@ const copied = ref('');
 let copiedTimer = 0;
 async function copyList() {
   try {
-    await navigator.clipboard.writeText(deckText(props.deck, props.lookup));
+    await navigator.clipboard.writeText(deckText(props.deck, props.lookup, { ordered: true }));
     copied.value = 'Copied';
   } catch {
     copied.value = "Couldn't copy";

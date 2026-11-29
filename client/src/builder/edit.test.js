@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab } from './edit.js';
+import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab, swapPrinting, tidyDeck } from './edit.js';
 import { toggleTag, tagClass } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
@@ -200,6 +200,29 @@ describe("the mainboard's champion row", () => {
     expect(names(moveRow(merged, 'main', 'ahri-c', 'sideboard', null, lookup).deck)).toEqual(['bolt:1', 'ahri-c:1', 'axe:1']);
     // and when rows above it go
     expect(names(removeMainRow({ ...deck, championAt: 2 }, 'bolt'))).toEqual(['axe:2', 'ahri-c:1']);
+  });
+});
+
+describe('the order a deck is saved in', () => {
+  const deck = { ...empty, legend: 'ahri', champion: 'ahri-c', main: ['bolt', 'axe'], championAt: 1 };
+  const rows = (d) => deckTables(d, lookup)[4].rows.map((r) => `${r.id}:${r.qty}`);
+  it("a second copy of the champion joins its row where it is; other copies go beside theirs", () => {
+    const r = addTo(deck, 'main', lookup.get('ahri-c'), lookup).deck;
+    expect(r.main).toEqual(['bolt', 'ahri-c', 'axe']);
+    expect('championAt' in r).toBe(false);
+    expect(rows(r)).toEqual(['bolt:1', 'ahri-c:2', 'axe:1']);
+    expect(addTo({ ...deck, championAt: 0 }, 'main', lookup.get('ahri-c'), lookup).deck.main).toEqual(['ahri-c', 'bolt', 'axe']);
+    expect(addTo(r, 'main', lookup.get('bolt'), lookup).deck.main).toEqual(['bolt', 'bolt', 'ahri-c', 'axe']);
+  });
+  it('tidyDeck: copies together in the order shown, runes most copies first', () => {
+    const t = tidyDeck({ ...empty, main: ['bolt', 'axe', 'bolt'], sideboard: ['fire', 'axe', 'fire'], runes: ['mind-rune', 'fury-rune', 'fury-rune'] }, lookup);
+    expect(t).toMatchObject({ main: ['bolt', 'bolt', 'axe'], sideboard: ['fire', 'fire', 'axe'], runes: ['fury-rune', 'fury-rune', 'mind-rune'] });
+  });
+  it('swapPrinting: the row becomes the chosen version, in place', () => {
+    expect(swapPrinting({ ...deck, main: ['bolt', 'axe', 'bolt'] }, 'main', 'bolt', 'bolt-alt').main).toEqual(['bolt-alt', 'axe', 'bolt-alt']);
+    expect(swapPrinting(deck, 'main', 'ahri-c', 'ahri-c-alt')).toMatchObject({ champion: 'ahri-c-alt', main: ['bolt', 'axe'] });
+    expect(swapPrinting(deck, 'legend', 'ahri', 'ahri-alt').legend).toBe('ahri-alt');
+    expect(swapPrinting({ ...empty, battlefields: ['bf1', 'bf2'] }, 'battlefields', 'bf2', 'bf2-alt').battlefields).toEqual(['bf1', 'bf2-alt']);
   });
 });
 

@@ -197,9 +197,10 @@ function dragEnd() {
 const dropBefore = (section, row) => dropAt.value?.section === section && dropAt.value.before === row.id;
 const dropEnd = (section) => dropAt.value?.section === section && dropAt.value.before === null;
 
-function openRow(row) {
+// A deck row's card window: choosing another version there swaps the row to it (see BuilderDeckPage)
+function openRow(section, row) {
   hoverPreview.leave();
-  if (row.card) emit('open', row.card);
+  if (row.card) emit('open', row.card, { section, id: row.id });
 }
 </script>
 
@@ -261,7 +262,7 @@ function openRow(row) {
               @dragend="dragEnd"
               @contextmenu.prevent="removeCopy(id, r)"
             >
-              <button type="button" class="ed-name-button" v-on="nameHover(r)" @click="openRow(r)">{{ r.name }}</button>
+              <button type="button" class="ed-name-button" v-on="nameHover(r)" @click="openRow(id, r)">{{ r.name }}</button>
               <span v-if="r.qty > 1" class="ed-list-qty">×{{ r.qty }}</span>
               <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click="removeRow(id, r)">
                 <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -313,7 +314,7 @@ function openRow(row) {
                 </span>
               </td>
               <td class="ed-name">
-                <button type="button" class="ed-name-button" v-on="nameHover(r)" @click.stop="openRow(r)">{{ r.name }}</button>
+                <button type="button" class="ed-name-button" v-on="nameHover(r)" @click.stop="openRow(s.id, r)">{{ r.name }}</button>
               </td>
               <td class="ed-type">{{ r.champion ? 'Champion' : r.type }}</td>
               <td class="ed-cost">
