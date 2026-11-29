@@ -1,5 +1,5 @@
-// Cards reach the collection only from the Cards page's + menu and the Collection
-// page's own Add mode, never from decks, combos or synergies.
+// Cards reach the collection only from the Cards page's + menu, the Collection page's own Add
+// mode and the deck page's Owned / Missing + (Daniel, 2026-11-29); never from combos or synergies.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -15,8 +15,11 @@ describe('where cards can be added to the collection', () => {
       expect(s).not.toMatch(/collectionStore|addToCollection/);
       expect(s).not.toMatch(/<AddToLibrary[^>]*\bcollection\b/);
     }
-    // The deck page's Owned / Missing tab only reads the collection
-    expect(src('components/DeckOwnedMissing.vue')).not.toMatch(/addToCollection|collectionStore\.(add|update)/);
+    // The deck page's Owned / Missing tab adds only through its + (one copy of the deck's printing)
+    const om = src('components/DeckOwnedMissing.vue');
+    expect(om).not.toMatch(/addToCollection|collectionStore\.update/);
+    expect(om.match(/collectionStore\.add\(/g)).toHaveLength(1);
+    expect(om).toMatch(/collectionStore\.add\(row\.id, 1, \{ foil: finishFor\(card\) \}\)/);
     // The synergy cards' + lists decks only, and the menu hides the collection there
     expect(src('components/GroupBuilder.vue')).toMatch(/<AddToLibrary[^>]*decks-only/);
     expect(src('components/AddToLibrary.vue')).toMatch(/v-if="collection && !decksOnly"/);
