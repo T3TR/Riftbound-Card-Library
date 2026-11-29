@@ -1,6 +1,6 @@
 {
-  "note": "Fixes for mistakes in Riot's card gallery feed, applied by every sync to every printing of the card (matched by name, like legality.json). Riot's Radiance (RAD) data gives some cards another domain's colour or none at all (and a few no card type); each entry was checked against the printed card (the name banner's colour and the type line). `npm run audit:domains` re-checks every card's banner colour and compares the older sets with Riftcodex. 'riot' is what Riot's feed said when the fix was added: the sync log says when Riot's own data matches the fix, so that entry can be removed.",
-  "checked": "2026-11-19",
+  "note": "Fixes for mistakes in Riot's card gallery feed, applied by every sync to every printing of the card (matched by name, like legality.json). Riot's Radiance (RAD) data gives some cards another domain's colour or none at all (and a few no card type); each entry was checked against the printed card (the name banner's colour and the type line). `npm run audit:domains` re-checks every card's banner colour and compares the older sets with Riftcodex. Radiance also swaps some cards' types (a spell listed as Gear) and gives many no tags: `npm run audit:types` compares type, supertype and tags with the type in Riot's own image description, OpenRift's catalog and Riftcodex; its type fixes are where two of those agree against Riot's field, its tag fixes where OpenRift and Riftcodex agree, or OpenRift's tags for a card Riot gives none (`--write` adds them here). 'riot' is what Riot's feed said when the fix was added: the sync log says when Riot's own data matches the fix, so that entry can be removed.",
+  "checked": "2026-11-29",
   "cards": [
     {
       "set": "RAD",
@@ -20,10 +20,14 @@
       "riot": {
         "domain": [
           "Body"
-        ]
+        ],
+        "tags": []
       },
       "domain": [
         "Fury"
+      ],
+      "tags": [
+        "Bilgewater"
       ]
     },
     {
@@ -32,10 +36,15 @@
       "riot": {
         "domain": [
           "Chaos"
-        ]
+        ],
+        "tags": []
       },
       "domain": [
         "Fury"
+      ],
+      "tags": [
+        "Bandle City",
+        "Yordle"
       ]
     },
     {
@@ -71,11 +80,13 @@
       "riot": {
         "domain": [
           "Chaos"
-        ]
+        ],
+        "type": "Unit"
       },
       "domain": [
         "Fury"
-      ]
+      ],
+      "type": "Gear"
     },
     {
       "set": "RAD",
@@ -95,10 +106,16 @@
       "riot": {
         "domain": [
           "Mind"
-        ]
+        ],
+        "type": "Spell",
+        "tags": []
       },
       "domain": [
         "Fury"
+      ],
+      "type": "Unit",
+      "tags": [
+        "Shurima"
       ]
     },
     {
@@ -180,11 +197,13 @@
       "riot": {
         "domain": [
           "Order"
-        ]
+        ],
+        "type": "Unit"
       },
       "domain": [
         "Mind"
-      ]
+      ],
+      "type": "Spell"
     },
     {
       "set": "RAD",
@@ -243,10 +262,14 @@
       "riot": {
         "domain": [
           "Fury"
-        ]
+        ],
+        "tags": []
       },
       "domain": [
         "Body"
+      ],
+      "tags": [
+        "Freljord"
       ]
     },
     {
@@ -255,10 +278,15 @@
       "riot": {
         "domain": [
           "Fury"
-        ]
+        ],
+        "tags": []
       },
       "domain": [
         "Chaos"
+      ],
+      "tags": [
+        "Bandle City",
+        "Yordle"
       ]
     },
     {
@@ -306,11 +334,13 @@
       "riot": {
         "domain": [
           "Fury"
-        ]
+        ],
+        "type": "Unit"
       },
       "domain": [
         "Chaos"
-      ]
+      ],
+      "type": "Gear"
     },
     {
       "set": "RAD",
@@ -355,11 +385,13 @@
       "riot": {
         "domain": [
           "Body"
-        ]
+        ],
+        "type": "Gear"
       },
       "domain": [
         "Order"
-      ]
+      ],
+      "type": "Spell"
     },
     {
       "set": "RAD",
@@ -387,6 +419,612 @@
         "type": null
       },
       "type": "Spell"
+    },
+    {
+      "set": "OGN",
+      "name": "Karma - Channeler",
+      "riot": {
+        "tags": [
+          "Vi",
+          "Ionia"
+        ]
+      },
+      "tags": [
+        "Karma",
+        "Ionia"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Lingering Animus",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shadow Isles",
+        "Spirit"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Rally for War",
+      "riot": {
+        "type": "Gear"
+      },
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "War Scout",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Demacia",
+        "Yordle"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Incorrigible Construct",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Piltover",
+        "Mech"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Shimmering Swimmer",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bilgewater"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Drakehound Packmaster",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Noxus"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Firebrand Raider",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Consult the Heavens",
+      "riot": {
+        "type": "Unit"
+      },
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Iridescent Avian",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Ixtal",
+        "Bird"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Sanctum Conservator",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shurima"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Stoic Ferryman",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bilgewater",
+        "Sentinel"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Command: Attack",
+      "riot": {
+        "type": "Gear"
+      },
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Invigorating Bloom",
+      "riot": {
+        "type": "Unit"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Storm Raptor",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord",
+        "Bird"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Watchful Curator",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Piltover"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Ephemeral Ward",
+      "riot": {
+        "type": "Unit"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Heartening Soul",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shadow Isles",
+        "Spirit"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Hunting Blind",
+      "riot": {
+        "type": "Unit"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Resplendent Rostrum",
+      "riot": {
+        "type": "Spell"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Mysterious Chronomancer",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shurima"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Strigian Oracle",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord",
+        "Bird"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Trinket Peddler",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bandle City",
+        "Yordle"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Clanging Sentry",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Piltover",
+        "Mech"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Improvised Projectile",
+      "riot": {
+        "type": "Gear"
+      },
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Piltovan Guidebot",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Piltover",
+        "Mech"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Riptide Mage",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bilgewater"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Scrutinizing Scope",
+      "riot": {
+        "type": "Spell"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Spirit of the Forge",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord",
+        "Spirit"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Zero Point Inflection",
+      "riot": {
+        "type": "Spell"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Overloaded Traveler",
+      "riot": {
+        "type": "Spell",
+        "tags": []
+      },
+      "type": "Unit",
+      "tags": [
+        "Bandle City",
+        "Yordle"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Raving Witness",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Skystrike Squadron",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Demacia",
+        "Elite",
+        "Bird"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Sneaky Zeebles",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Mount Targon"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Wrath of the Freljord",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord",
+        "Spirit"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Armored Tusker",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Noxus"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Bloodscent Swarm",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shurima"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Stalwart Goatherd",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Mount Targon"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Portable Portal",
+      "riot": {
+        "type": "Unit"
+      },
+      "type": "Gear"
+    },
+    {
+      "set": "RAD",
+      "name": "Staunch Survivor",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Freljord"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Explosimian",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Zaun"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Momentary Companion",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shadow Isles",
+        "Demon"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Siren of the Shallows",
+      "riot": {
+        "type": "Spell",
+        "tags": []
+      },
+      "type": "Unit",
+      "tags": [
+        "Bilgewater"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Suave Negotiator",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bilgewater",
+        "Demon"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "An Offer You Can't Refuse",
+      "riot": {
+        "type": "Gear"
+      },
+      "type": "Spell"
+    },
+    {
+      "set": "RAD",
+      "name": "Gutter Guardian",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Zaun"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Reckless Innovator",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Piltover"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Bedeviling Stranger",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shadow Isles",
+        "Demon"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Angler Wyrm",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bilgewater",
+        "Dragon"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Transpositionist",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Bilgewater"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Herald of the Emperor",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Shurima"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Hunting Dog",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Demacia",
+        "Dog"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Meticulous Restorationist",
+      "riot": {
+        "type": "Gear"
+      },
+      "type": "Unit"
+    },
+    {
+      "set": "RAD",
+      "name": "Party Crasher",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Zaun"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Dune Devourer",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "The Void"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Steadfast Outrider",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Demacia"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Trifarian Captain",
+      "riot": {
+        "tags": []
+      },
+      "tags": [
+        "Noxus",
+        "Trifarian"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Battlefield Armorer",
+      "riot": {
+        "type": "Spell",
+        "tags": []
+      },
+      "type": "Unit",
+      "tags": [
+        "Demacia"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Demacian Illuminators",
+      "riot": {
+        "type": "Spell",
+        "tags": []
+      },
+      "type": "Unit",
+      "tags": [
+        "Demacia"
+      ]
+    },
+    {
+      "set": "RAD",
+      "name": "Dockside Lock-Up",
+      "riot": {
+        "type": "Unit"
+      },
+      "type": "Gear"
     }
   ]
 }

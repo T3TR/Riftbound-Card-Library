@@ -103,7 +103,8 @@ const sameList = (a = [], b = []) => a.length === b.length && a.every((x, i) => 
 /**
  * Fix the fields Riot's feed gets wrong, on every printing of each listed card (matched
  * by name, and by set when the entry names one): `domain`, and `type`, `supertype` and
- * `tags` where given. Returns { printings, unmatched: [names], riotFixed: [names] }:
+ * `tags` where given (tags fill in a card without any, or replace Riot's when they're still what
+ * `riot.tags` recorded). Returns { printings, unmatched: [names], riotFixed: [names] }:
  * how many printings changed, entries that matched no card, and entries where Riot's
  * own data already says the same (so the entry can be removed).
  */
@@ -128,8 +129,11 @@ export function applyCorrections(cards, corrections = loadCorrections()) {
         changed = true;
       }
     }
-    if (e.tags && !sameList(card.tags, e.tags) && !(card.tags?.length)) {
-      card.tags = [...e.tags]; // only fills in missing tags
+    // Tags: fills in missing ones, or replaces what Riot gave when the entry was written (riot.tags);
+    // if Riot's tags have changed since, Riot's are kept
+    const sorted = (t = []) => [...t].sort();
+    if (e.tags && !sameList(card.tags, e.tags) && (!card.tags?.length || (e.riot?.tags?.length && sameList(sorted(card.tags), sorted(e.riot.tags))))) {
+      card.tags = [...e.tags];
       changed = true;
     }
     if (changed) {

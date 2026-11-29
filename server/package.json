@@ -13,6 +13,7 @@
     "tournaments:uvs": "node src/uvs-sync.js",
     "tournaments:uvs:backfill": "node src/uvs-sync.js --backfill",
     "audit:domains": "node src/audit-domains.js",
+    "audit:types": "node src/audit-types.js",
     "glyphs:refresh": "node src/glyphs.js",
     "test": "node --test"
   },

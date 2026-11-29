@@ -77,7 +77,8 @@ test('shared/card-corrections.json is well formed', () => {
     assert.ok(e.name && e.set && e.riot, JSON.stringify(e));
     assert.ok(!names.has(e.name), `${e.name} is listed twice`);
     names.add(e.name);
-    assert.ok(e.domain || e.type, `${e.name} fixes nothing`);
+    assert.ok(e.domain || e.type || e.tags, `${e.name} fixes nothing`);
+    if (e.tags) assert.ok(Array.isArray(e.tags) && e.tags.every((t) => typeof t === 'string' && t.trim()), e.name);
     if (e.domain) assert.ok(e.domain.length && e.domain.every((d) => DOMAINS.includes(d)), e.name);
     if (e.type) assert.ok(TYPES.includes(e.type), e.name);
   }

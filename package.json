@@ -19,6 +19,7 @@
     "tournaments:uvs": "npm run tournaments:uvs -w server",
     "tournaments:uvs:backfill": "npm run tournaments:uvs:backfill -w server --",
     "audit:domains": "npm run audit:domains -w server --",
+    "audit:types": "npm run audit:types -w server --",
     "glyphs:refresh": "npm run glyphs:refresh -w server",
     "build": "npm run build -w client",
     "test": "npm test --workspaces",
