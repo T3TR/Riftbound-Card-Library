@@ -6,11 +6,23 @@ import { deckRowSummary, groupRowSummary, touchRow } from '../library/listOrder.
 import { reactive, readonly, ref } from 'vue';
 import { emptyDeck, withSections } from '../library/deck.js';
 import { emptyGroup, withCards } from '../library/group.js';
+import { router } from '../tabs/router.js';
 
 const SAVE_DELAY_MS = 600;
 
 /** The id of an item just made with "+ Add new": its page starts by renaming it. */
 export const pendingRename = ref(null);
+
+/**
+ * A renamed deck moves to a new id: an address ending in the old one (the deck's page) is
+ * switched to the new one in place, without a page change, and the router follows.
+ */
+export function followRename(from, to, loc = typeof window === 'undefined' ? null : window.location, hist = typeof history === 'undefined' ? null : history) {
+  if (!loc || !hist) return;
+  const old = `/${encodeURIComponent(from)}`;
+  if (loc.hash.endsWith(old)) hist.replaceState(hist.state, '', `${loc.hash.slice(0, -old.length)}/${encodeURIComponent(to)}`);
+  if (router.activeItem.value === from) router.activeItem.value = to;
+}
 
 async function api(url, options = {}) {
   const res = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -134,12 +146,15 @@ function createCollection(kind, { noun, empty, normalize, fields, summary = () =
   async function save() {
     clearTimeout(saveTimer);
     saveTimer = 0;
+    if (saving) await saving.catch(() => {}); // one at a time: a rename may change the id
     const item = state.item;
     if (!item) return;
     state.status = 'saving';
-    saving = api(`${url}/${item.id}`, { method: 'PUT', body: JSON.stringify(payload(item)) });
+    const id = item.id;
+    saving = api(`${url}/${id}`, { method: 'PUT', body: JSON.stringify(payload(item)) });
     try {
       const saved = await saving;
+      if (saved.id !== id) renamed(id, saved.id);
       if (state.item?.id === saved.id) state.item.updatedAt = saved.updatedAt;
       listed(saved);
       state.status = 'saved';
@@ -149,6 +164,14 @@ function createCollection(kind, { noun, empty, normalize, fields, summary = () =
     } finally {
       saving = null;
     }
+  }
+
+  /** A renamed item's file (its id) changed: follow it here, in the address and the list. */
+  function renamed(from, to) {
+    if (state.item?.id === from) state.item.id = to;
+    if (storage.get(lastKey) === from) storage.set(lastKey, to);
+    followRename(from, to);
+    refreshList().catch(() => {});
   }
 
   /** Save now if an edit is waiting (before switching items). */
@@ -179,13 +202,18 @@ function createCollection(kind, { noun, empty, normalize, fields, summary = () =
     if (state.item?.id === id) {
       const r = change(state.item);
       if (r.item) update(r.item);
-      return { ...r, name: state.item.name };
+      return { ...r, name: state.item.name, id };
     }
     try {
       const current = normalize(await api(`${url}/${id}`));
       const r = change(current);
-      if (r.item) listed(await api(`${url}/${id}`, { method: 'PUT', body: JSON.stringify(payload(r.item)) }));
-      return { ...r, name: current.name };
+      let saved = null;
+      if (r.item) {
+        saved = await api(`${url}/${id}`, { method: 'PUT', body: JSON.stringify(payload(r.item)) });
+        if (saved.id !== id) renamed(id, saved.id);
+        else listed(saved);
+      }
+      return { ...r, name: current.name, id: saved?.id ?? id };
     } catch (err) {
       return { error: `Could not update the ${noun}: ${err.message}` };
     }

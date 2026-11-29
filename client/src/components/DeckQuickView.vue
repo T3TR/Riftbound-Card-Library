@@ -12,7 +12,9 @@ import DeckView from './DeckView.vue';
 const props = defineProps({
   deckId: { type: String, required: true },
 });
-const emit = defineEmits(['close', 'delete']); // delete: { id, name }
+const emit = defineEmits(['close', 'delete', 'renamed']); // delete: { id, name }; renamed: the new id
+// A rename moves the deck to a file named after it: its id changes
+const id = ref(props.deckId);
 
 const CardDetail = defineAsyncComponent(() => import('./CardDetail.vue'));
 const lookup = computed(() => cardStore.lookup.value);
@@ -28,7 +30,7 @@ const say = (text) => {
 
 async function load() {
   try {
-    const res = await fetch(`/api/decks/${encodeURIComponent(props.deckId)}`);
+    const res = await fetch(`/api/decks/${encodeURIComponent(id.value)}`);
     if (!res.ok) throw new Error(`${res.status}`);
     deck.value = withSections(await res.json());
   } catch (err) {
@@ -37,9 +39,13 @@ async function load() {
 }
 
 async function rename(name) {
-  const r = await deckStore.editById(props.deckId, (d) => ({ item: { ...d, name } }));
-  if (r.error) say(r.error);
-  else deck.value = { ...deck.value, name };
+  const r = await deckStore.editById(id.value, (d) => ({ item: { ...d, name } }));
+  if (r.error) return say(r.error);
+  deck.value = { ...deck.value, name };
+  if (r.id && r.id !== id.value) {
+    id.value = r.id;
+    emit('renamed', r.id);
+  }
 }
 async function copy() {
   try {
@@ -67,7 +73,7 @@ async function duplicate() {
     duplicating.value = false;
   }
 }
-const edit = () => (window.location.hash = `#/builder/decks/${encodeURIComponent(props.deckId)}`);
+const edit = () => (window.location.hash = `#/builder/decks/${encodeURIComponent(id.value)}`);
 
 const view = ref(null);
 const selected = ref(null); // the card whose details are open
@@ -108,7 +114,7 @@ onBeforeUnmount(() => {
         @edit="edit"
         @copy="copy"
         @duplicate="duplicate"
-        @delete="emit('delete', { id: deckId, name: deck.name })"
+        @delete="emit('delete', { id, name: deck.name })"
         @close="emit('close')"
         @open="selected = $event"
       />

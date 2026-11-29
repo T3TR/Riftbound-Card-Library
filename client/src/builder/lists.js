@@ -56,12 +56,16 @@ const fold = (s) =>
  * its cards that match the search, when its own name doesn't.
  *   query   matches a row's name, or the name of a card in it
  *   domain  { values, mode }: or (And/Or) = any selected domain; exact = only those domains
+ *   tags    the deck tags picked: a row needs every one of them
  */
-export function filterRows(rows, { query = '', domain = { values: [], mode: 'or' } } = {}) {
+export function filterRows(rows, { query = '', domain = { values: [], mode: 'or' }, tags = [] } = {}) {
   const q = fold(query).trim();
   const picked = domain.values ?? [];
+  const wanted = (tags ?? []).map((t) => t.toLowerCase());
   const out = [];
   for (const row of rows) {
+    // Tags: every one picked (a deck's own labels; synergies and combos have none)
+    if (wanted.length && !wanted.every((t) => (row.tags ?? []).some((x) => x.toLowerCase() === t))) continue;
     if (picked.length) {
       // Exactly: the row's domains are the selected ones; otherwise (And/Or) any selected domain
       const keep = domain.mode === 'exact' ? row.domains.length === picked.length && picked.every((d) => row.domains.includes(d)) : picked.some((d) => row.domains.includes(d));

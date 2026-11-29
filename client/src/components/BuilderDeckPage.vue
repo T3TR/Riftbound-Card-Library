@@ -12,7 +12,7 @@ import DeckEdit from './DeckEdit.vue';
 import { toggleTag } from '../builder/tags.js';
 import ItemMenu from './ItemMenu.vue';
 import ConfirmModal from './ConfirmModal.vue';
-import { deckStore } from '../stores/library.js';
+import { deckStore, followRename } from '../stores/library.js';
 import { cardStore } from '../stores/cards.js';
 import { deckText, withSections } from '../library/deck.js';
 
@@ -42,7 +42,16 @@ async function load(id) {
     error.value = `Couldn't open the deck: ${err.message}`;
   }
 }
-watch(() => props.deckId, load, { immediate: true });
+// Open the deck; another one later (not this deck's own rename: that keeps the page as it is)
+load(props.deckId);
+watch(
+  () => props.deckId,
+  (id) => {
+    if (id === currentId.value) return;
+    currentId.value = id;
+    load(id);
+  },
+);
 // The ☰ menu beside the name: Copy list, Delete (asks first, then back to My Decks)
 const MENU = [
   { id: 'copy', label: 'Copy list' },
@@ -69,7 +78,8 @@ async function onMenu(id) {
 async function confirmDelete() {
   deleting.value = true;
   deckStore.state.error = null;
-  await deckStore.remove(props.deckId);
+  await saving;
+  await deckStore.remove(latest(currentId.value));
   deleting.value = false;
   confirming.value = false;
   if (deckStore.state.error) error.value = deckStore.state.error;
@@ -80,26 +90,48 @@ const FIELDS = ['name', 'tags', 'legend', 'champion', 'battlefields', 'runes', '
 const SAVE_DELAY_MS = 600;
 let saveTimer = 0;
 let pending = null; // the deck waiting to be saved
-async function save() {
+// Renaming moves the deck to a file named after it, so its id can change under the page: saves
+// go one at a time, each to the deck's latest id
+const currentId = ref(props.deckId);
+const movedTo = new Map(); // old id -> new id
+const latest = (id) => {
+  while (movedTo.has(id)) id = movedTo.get(id);
+  return id;
+};
+let saving = Promise.resolve();
+function save() {
   clearTimeout(saveTimer);
   saveTimer = 0;
   const next = pending;
   pending = null;
-  if (!next) return;
+  if (next) saving = saving.then(() => put(next));
+  return saving;
+}
+async function put(next) {
+  const id = latest(next.id);
   try {
-    const res = await fetch(`/api/decks/${encodeURIComponent(next.id)}`, {
+    const res = await fetch(`/api/decks/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, next[f]]))),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `${res.status}`);
+    const saved = await res.json();
+    if (saved.id && saved.id !== id) {
+      movedTo.set(id, saved.id);
+      if (currentId.value === id) {
+        currentId.value = saved.id;
+        if (deck.value) deck.value = { ...deck.value, id: saved.id };
+      }
+      followRename(id, saved.id);
+    }
     deckStore.refreshList().catch(() => {});
   } catch (err) {
     say(`Couldn't save: ${err.message}`);
   }
 }
 function change(next) {
-  deck.value = { ...next, id: props.deckId };
+  deck.value = { ...next, id: currentId.value };
   pending = deck.value;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, SAVE_DELAY_MS);
