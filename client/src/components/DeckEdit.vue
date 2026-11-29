@@ -10,7 +10,8 @@
 // The search matches names and rules text and keeps to the legend's domains. Adding moves along
 // the tabs: a legend opens Champion, a champion Battlefields, the third battlefield the
 // mainboard; never further. Removing a legend, champion or battlefield goes back to its tab. Legend, champion, battlefields and runes are plain lists (hover a name for a
-// larger image, click it for details, right-click removes a copy, × the card); the mainboard and
+// larger image, click it for details, right-click removes a copy, × the card; a click elsewhere on a
+// rune's row adds a copy, up to 12); the mainboard and
 // sideboard are tables (No. − n + | Name | Type | Cost | ×; click a row to add a copy,
 // right-click or − to remove one, × to remove the card). The champion is listed in the mainboard
 // and removed or dragged there like any card.
@@ -147,6 +148,8 @@ function addCopy(section, row) {
   if (!canAdd(section, row)) return;
   apply(addTo(props.deck, section, row.card, props.lookup));
 }
+// A click on a rune's row (not its name): one more copy, as on the mainboard (a full rune deck says so)
+const addRune = (row) => row.card && apply(addTo(props.deck, 'runes', row.card, props.lookup));
 // Right-click or −: one copy (the mainboard's last copy of the champion removes the champion)
 const removeCopy = (section, row) => {
   hoverPreview.leave();
@@ -267,11 +270,12 @@ function openRow(section, row) {
               @dragstart="dragStart($event, id, r)"
               @dragover="dragOverRow($event, id, r)"
               @dragend="dragEnd"
+              @click="id === 'runes' && addRune(r)"
               @contextmenu.prevent="removeCopy(id, r)"
             >
-              <button type="button" class="ed-name-button" v-on="nameHover(r)" @click="openRow(id, r)">{{ r.name }}</button>
+              <button type="button" class="ed-name-button" v-on="nameHover(r)" @click.stop="openRow(id, r)">{{ r.name }}</button>
               <span v-if="r.qty > 1" class="ed-list-qty">×{{ r.qty }}</span>
-              <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click="removeRow(id, r)">
+              <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click.stop="removeRow(id, r)">
                 <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
               </button>
             </li>
