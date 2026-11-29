@@ -41,6 +41,7 @@ const props = defineProps({
   missing: { type: Array, default: () => [] }, // card names we couldn't match (tournament decks)
   notice: { type: String, default: '' },
   headOnly: { type: Boolean, default: false }, // just the header (the deck page, above its tabs)
+  emptyTags: { type: Boolean, default: false }, // keep the tags' place with "No tags" (the deck page)
 });
 const emit = defineEmits(['rename', 'edit', 'copy', 'duplicate', 'delete', 'close', 'open']);
 
@@ -120,8 +121,9 @@ defineExpose({ renaming });
           />
           <h2 v-else-if="renamable"><button type="button" class="quick-name" title="Click to rename" v-on="previewOn" @click="startRename">{{ title }}</button></h2>
           <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
-          <span v-if="tags.length" class="quick-tags">
+          <span v-if="tags.length || emptyTags" class="quick-tags" aria-label="Tags">
             <span v-for="t in tags" :key="t" class="b-tag">{{ t }}</span>
+            <span v-if="!tags.length" class="b-tag b-tag-empty">No tags</span>
           </span>
         </div>
         <div v-if="pricesOn" class="dv-prices cost" :title="totals.missingUsd || totals.missingEur ? `Without a price: ${totals.missingUsd} on TCGplayer, ${totals.missingEur} on Cardmarket` : 'Every card, sideboard included'">
