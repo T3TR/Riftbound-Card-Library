@@ -1,15 +1,18 @@
 <script setup>
-// The deck page's Owned / Missing tab, read-only: two lists side by side, each the deck top to
+// The deck page's Owned / Missing tab: two lists side by side, each the deck top to
 // bottom (Legend, Champion, Battlefields, Runes, Mainboard, Sideboard) as No. | Name | Version |
 // Price, one line per version. Owned: what the collection covers, rows tinted green (every copy
 // owned), orange (some) or red (none). Missing: the copies still needed, in the deck's printing.
-// Each heading has Copy list (just the cards, no title) and the list's total price.
+// Each heading has Copy list (just the cards, no title) and the list's total price. Each card's
+// green + (Add) puts one copy of the deck's printing into the collection (as you trade), and both
+// lists update from it.
 // The matching rules are in builder/owned.js.
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { collectionStore } from '../stores/collection.js';
 import { hoverPreview } from '../library/hoverPreview.js';
 import { formatEur, formatUsd } from '../prices.js';
 import { linesText, ownedMissing } from '../builder/owned.js';
+import { finishFor } from '../library/collection.js';
 
 const props = defineProps({
   deck: { type: Object, required: true },
@@ -51,6 +54,19 @@ const nameHover = (card) => ({
   mouseleave: () => hoverPreview.leave(),
 });
 onBeforeUnmount(() => hoverPreview.leave());
+// One copy of the deck's printing into the collection (foil where the card only comes in foil)
+const adding = ref(false);
+async function addCopy(row) {
+  const card = props.lookup.get(row.id);
+  if (!card || adding.value) return;
+  adding.value = true;
+  try {
+    const r = await collectionStore.add(row.id, 1, { foil: finishFor(card) });
+    if (r?.error) notice.value = { ...notice.value, owned: r.error };
+  } finally {
+    adding.value = false;
+  }
+}
 const statusText = { all: 'Every copy owned', some: 'Some copies owned', none: 'None owned' };
 </script>
 
@@ -78,11 +94,12 @@ const statusText = { all: 'Every copy owned', some: 'Some copies owned', none: '
             <th>Name</th>
             <th class="om-version">Version</th>
             <th class="om-price">Price</th>
+            <th class="om-add"><span class="visually-hidden">Add</span></th>
           </tr>
         </thead>
         <tbody v-for="s in list.sections" :key="s.id">
           <tr class="om-section">
-            <th colspan="4" scope="colgroup">{{ s.label }}</th>
+            <th colspan="5" scope="colgroup">{{ s.label }}</th>
           </tr>
           <template v-for="r in s.rows" :key="r.id">
             <tr
@@ -99,6 +116,19 @@ const statusText = { all: 'Every copy owned', some: 'Some copies owned', none: '
               <td class="om-price">
                 <template v-if="l.usd !== null || l.eur !== null">{{ money(formatUsd, l.usd) }} <span class="cost-sep" aria-hidden="true">/</span> {{ money(formatEur, l.eur) }}</template>
                 <template v-else>–</template>
+              </td>
+              <td class="om-add">
+                <button
+                  v-if="i === 0 && lookup.has(r.id)"
+                  type="button"
+                  class="ed-remove om-add-button"
+                  :aria-label="`Add a copy of ${r.name} to your collection`"
+                  title="Add"
+                  :disabled="adding"
+                  @click="addCopy(r)"
+                >
+                  <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </button>
               </td>
             </tr>
           </template>
