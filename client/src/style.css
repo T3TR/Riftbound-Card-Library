@@ -5359,3 +5359,87 @@ a.price-label:focus-visible {
   grid-template-columns: max-content minmax(220px, 1fr);
   justify-content: start;
 }
+
+/* Deck page, Owned / Missing tab: two read-only lists side by side */
+.om-root {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.om-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.om-head h3 {
+  margin: 0;
+}
+.om-total {
+  margin-left: auto;
+}
+.om-table tbody tr {
+  cursor: default;
+  user-select: text;
+}
+.om-table tbody tr:hover {
+  background: none;
+}
+.om-table .om-no {
+  width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.om-table .om-version {
+  width: 132px;
+  white-space: nowrap;
+}
+.om-table .om-price {
+  width: 142px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.om-table td.om-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.om-table .om-section th {
+  padding-top: 12px;
+  color: var(--text);
+  font-size: 0.78rem;
+  border-bottom: 1px solid var(--border);
+}
+.om-table tbody:first-of-type .om-section th {
+  padding-top: 4px;
+}
+.om-code {
+  font-weight: 600;
+  font-size: 0.74rem;
+}
+.om-version small {
+  color: var(--muted);
+}
+/* Owned rows: every copy owned, some, none (mostly transparent) */
+.om-table tr.om-all,
+.om-table tr.om-all:hover {
+  background: rgb(60 190 100 / 0.13);
+}
+.om-table tr.om-some,
+.om-table tr.om-some:hover {
+  background: rgb(240 150 40 / 0.15);
+}
+.om-table tr.om-none,
+.om-table tr.om-none:hover {
+  background: rgb(230 70 70 / 0.15);
+}
+.om-table tr.om-more td {
+  border-top: none;
+}
+@media (max-width: 900px) {
+  .om-root {
+    grid-template-columns: 1fr;
+  }
+}
