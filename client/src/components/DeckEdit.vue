@@ -11,13 +11,15 @@
 // the tabs: a legend opens Champion, a champion Battlefields, the third battlefield the
 // mainboard; never further. Removing a legend, champion or battlefield goes back to its tab. Legend, champion, battlefields and runes are plain lists (hover a name for a
 // larger image, click it for details, × removes); the mainboard and sideboard are tables
-// (No. + n − | Name | Type | Cost | ×; click a row to add a copy, right-click to remove one).
+// (No. − n + | Name | Type | Cost | ×; click a row to add a copy, right-click to remove one).
+// Drag rows to reorder the battlefields, mainboard and sideboard, or to move cards between the
+// mainboard and sideboard.
 // Changes go out through `change`.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { glyphStore } from '../stores/glyphs.js';
 import { hoverPreview } from '../library/hoverPreview.js';
-import { EDIT_TABS, addTo, backTo, canAddCopy, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
+import { EDIT_TABS, REORDER, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, legendDomains, removeAll, removeCardFrom, removeOne, searchTab } from '../builder/edit.js';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -126,6 +128,48 @@ const nameHover = (row) => ({
   mousemove: (e) => hoverPreview.move(at(e)),
   mouseleave: () => hoverPreview.leave(),
 });
+// --- dragging rows (battlefields, mainboard, sideboard) -------------------------------------------
+const drag = ref(null); // { section, id }
+const dropAt = ref(null); // { section, before: row id or null (the end) }
+const canDrag = (section, row) => REORDER.has(section) && row.inSection > 0;
+const canDrop = (section) => drag.value && REORDER.has(section) && (section === drag.value.section || (section !== 'battlefields' && drag.value.section !== 'battlefields'));
+function dragStart(e, section, row) {
+  hoverPreview.leave();
+  drag.value = { section, id: row.id };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', row.id);
+}
+// Over a row: in before it (top half) or after it (bottom half); only rows of the section's own
+// cards count (the mainboard's champion row stays first)
+function dragOverRow(e, section, row) {
+  if (!canDrop(section)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const rows = tables.value[section].rows;
+  const box = e.currentTarget.getBoundingClientRect();
+  let i = rows.findIndex((x) => x.id === row.id) + (e.clientY > box.top + box.height / 2 ? 1 : 0);
+  while (i < rows.length && !rows[i].inSection) i++;
+  dropAt.value = { section, before: rows[i]?.id ?? null };
+}
+function dragOverSection(e, section) {
+  if (!canDrop(section)) return;
+  e.preventDefault();
+  if (dropAt.value?.section !== section) dropAt.value = { section, before: null };
+}
+function dropRow(e) {
+  e.preventDefault();
+  const d = drag.value;
+  const at = dropAt.value;
+  dragEnd();
+  if (d && at) apply(moveRow(props.deck, d.section, d.id, at.section, at.before, props.lookup));
+}
+function dragEnd() {
+  drag.value = null;
+  dropAt.value = null;
+}
+const dropBefore = (section, row) => dropAt.value?.section === section && dropAt.value.before === row.id;
+const dropEnd = (section) => dropAt.value?.section === section && dropAt.value.before === null;
+
 function openRow(row) {
   hoverPreview.leave();
   if (row.card) emit('open', row.card);
@@ -156,12 +200,28 @@ function openRow(row) {
 
     <div class="ov-box ed-deck" aria-label="The deck">
       <div class="ed-lists">
-        <section v-for="id in LISTS" :key="id" :class="['ed-section', 'ed-list', `ed-list-${id}`]" :aria-label="tables[id].label">
+        <section
+          v-for="id in LISTS"
+          :key="id"
+          :class="['ed-section', 'ed-list', `ed-list-${id}`, { 'ed-drop-end': dropEnd(id) }]"
+          :aria-label="tables[id].label"
+          @dragover="dragOverSection($event, id)"
+          @drop="dropRow"
+        >
           <h3 class="dv-stat-label">
             {{ tables[id].label }} <span v-if="tables[id].limit > 1" :class="['deck-count', { over: tables[id].count > tables[id].limit }]">{{ tables[id].count }}/{{ tables[id].limit }}</span>
           </h3>
           <ul v-if="tables[id].rows.length">
-            <li v-for="r in tables[id].rows" :key="r.id" :class="{ 'ed-unknown': !r.card }" @contextmenu.prevent="removeListed(id, r)">
+            <li
+              v-for="r in tables[id].rows"
+              :key="r.id"
+              :class="{ 'ed-unknown': !r.card, 'ed-drop-before': dropBefore(id, r), 'ed-dragging': drag?.section === id && drag.id === r.id }"
+              :draggable="canDrag(id, r)"
+              @dragstart="dragStart($event, id, r)"
+              @dragover="dragOverRow($event, id, r)"
+              @dragend="dragEnd"
+              @contextmenu.prevent="removeListed(id, r)"
+            >
               <button type="button" class="ed-name-button" v-on="nameHover(r)" @click="openRow(r)">{{ r.name }}</button>
               <span v-if="r.qty > 1" class="ed-list-qty">×{{ r.qty }}</span>
               <button type="button" class="ed-remove" :aria-label="`Remove ${r.name}`" title="Remove" @click="removeListed(id, r)">
@@ -173,7 +233,14 @@ function openRow(row) {
         </section>
       </div>
 
-      <section v-for="s in [tables.main, tables.sideboard]" :key="s.id" class="ed-section" :aria-label="s.label">
+      <section
+        v-for="s in [tables.main, tables.sideboard]"
+        :key="s.id"
+        :class="['ed-section', { 'ed-drop-end': dropEnd(s.id) }]"
+        :aria-label="s.label"
+        @dragover="dragOverSection($event, s.id)"
+        @drop="dropRow"
+      >
         <h3 class="dv-stat-label">
           {{ s.label }} <span :class="['deck-count', { over: s.count > s.limit }]">{{ s.count }}/{{ s.limit }}</span>
         </h3>
@@ -188,12 +255,22 @@ function openRow(row) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in s.rows" :key="r.id" :class="{ 'ed-unknown': !r.card }" @click="addCopy(s.id, r)" @contextmenu.prevent="removeCopy(s.id, r)">
+            <tr
+              v-for="r in s.rows"
+              :key="r.id"
+              :class="{ 'ed-unknown': !r.card, 'ed-drop-before': dropBefore(s.id, r), 'ed-dragging': drag?.section === s.id && drag.id === r.id }"
+              :draggable="canDrag(s.id, r)"
+              @dragstart="dragStart($event, s.id, r)"
+              @dragover="dragOverRow($event, s.id, r)"
+              @dragend="dragEnd"
+              @click="addCopy(s.id, r)"
+              @contextmenu.prevent="removeCopy(s.id, r)"
+            >
               <td class="ed-no">
                 <span class="ed-counter">
-                  <button type="button" class="ed-step" :disabled="!canAdd(s.id, r)" :aria-label="`Add a copy of ${r.name}`" @click.stop="addCopy(s.id, r)">+</button>
-                  <b>{{ r.qty }}</b>
                   <button type="button" class="ed-step" :disabled="!r.inSection" :aria-label="`Remove a copy of ${r.name}`" @click.stop="removeCopy(s.id, r)">−</button>
+                  <b>{{ r.qty }}</b>
+                  <button type="button" class="ed-step" :disabled="!canAdd(s.id, r)" :aria-label="`Add a copy of ${r.name}`" @click.stop="addCopy(s.id, r)">+</button>
                 </span>
               </td>
               <td class="ed-name">
