@@ -74,6 +74,36 @@ watch(
   },
 );
 watch(results, grow, { immediate: true });
+// Adding or removing a card redraws the deck list beside the results (a new row, a count). Keep
+// the results and the page where they were scrolled to, so the card just added stays in view.
+const resultsBox = ref(null);
+let kept = null;
+let nextTab = false; // an add that moves on to the next tab starts that tab from the top
+watch(
+  () => props.deck,
+  () => {
+    if (nextTab) return (nextTab = false), (kept = null);
+    kept = { box: resultsBox.value?.scrollTop ?? 0, page: window.scrollY, tab: tab.value };
+  },
+  { flush: 'pre' },
+);
+function restoreScroll() {
+  if (!kept || kept.tab !== tab.value) return;
+  const el = resultsBox.value;
+  if (el && el.scrollTop !== kept.box) el.scrollTop = kept.box;
+  if (window.scrollY !== kept.page) window.scrollTo(window.scrollX, kept.page);
+}
+watch(
+  () => props.deck,
+  () => {
+    restoreScroll();
+    const k = kept;
+    requestAnimationFrame(() => {
+      if (kept === k) restoreScroll();
+    });
+  },
+  { flush: 'post' },
+);
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 const visible = computed(() => results.value.slice(0, shown.value));
 
@@ -87,6 +117,7 @@ function addResult(card) {
   const r = addTo(props.deck, section, card, props.lookup);
   if (!apply(r)) return;
   if (r.next) {
+    nextTab = true;
     tab.value = r.next;
     query.value = '';
   }
@@ -236,7 +267,7 @@ function openRow(section, row) {
         </div>
       </div>
       <p v-if="message" class="deck-message ed-message" role="alert">{{ message }}</p>
-      <div class="ov-box ed-results" :aria-label="`Add to ${EDIT_TABS.find((t) => t.id === tab).label}`">
+      <div ref="resultsBox" class="ov-box ed-results" :aria-label="`Add to ${EDIT_TABS.find((t) => t.id === tab).label}`">
         <div v-if="visible.length" class="ed-results-grid">
           <div v-for="c in visible" :key="c.id" class="ed-tile" @contextmenu.prevent="removeResult(c)">
             <DeckTile :card="c" :id="c.id" :label="`Add ${c.name}`" preview @open="addResult(c)" />
