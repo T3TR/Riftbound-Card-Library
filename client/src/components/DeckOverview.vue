@@ -18,7 +18,7 @@ import { glyphStore } from '../stores/glyphs.js';
 import { sizedImage } from '../images.js';
 import { deckSections, deckStats } from '../builder/deckView.js';
 import { deckList, deckText } from '../library/deck.js';
-import { NAV_OPEN } from '../library/hoverPreview.js';
+import { NAV_OPEN, anchoredPosition, previewSize } from '../library/hoverPreview.js';
 import DeckTile from './DeckTile.vue';
 import { costColumns, powerSummary, sideboardStacks } from '../builder/overview.js';
 import DeckCurve from './DeckCurve.vue';
@@ -82,19 +82,19 @@ const sideCards = computed(() => sideboard.value.map((s) => ({ ...s, cards: plac
 const thumb = (card) => sizedImage(card?.media?.image_url, 240);
 
 // --- the larger image, over the hovered card ------------------------------------------------
-const POP_W = 300;
-const POP_H = Math.round((POP_W * 1039) / 744);
-const pop = reactive({ card: null, left: 0, top: 0, failed: false });
+// (as the app's other previews: 300px wide, a landscape battlefield as wide as a card is tall)
+const pop = reactive({ card: null, left: 0, top: 0, width: 0, height: 0, failed: false });
 let popOwner = null;
 function show(card, e) {
   if (!card?.media?.image_url) return hide();
   popOwner = e.currentTarget;
   const r = popOwner.getBoundingClientRect();
-  const margin = 8;
+  const size = previewSize(card);
   pop.card = card;
   pop.failed = false;
-  pop.left = Math.round(Math.max(margin, Math.min(r.left + r.width / 2 - POP_W / 2, window.innerWidth - POP_W - margin)));
-  pop.top = Math.round(Math.max(margin, Math.min(r.top + r.height / 2 - POP_H / 2, window.innerHeight - POP_H - margin)));
+  pop.width = size.width;
+  pop.height = size.height;
+  Object.assign(pop, anchoredPosition(r, size, { width: window.innerWidth, height: window.innerHeight }));
 }
 function hide() {
   pop.card = null;
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
     </template>
 
     <Teleport to="body">
-      <div v-if="pop.card" class="ov-pop" :style="{ left: `${pop.left}px`, top: `${pop.top}px`, width: `${POP_W}px`, height: `${POP_H}px` }" aria-hidden="true">
+      <div v-if="pop.card" class="ov-pop" :style="{ left: `${pop.left}px`, top: `${pop.top}px`, width: `${pop.width}px`, height: `${pop.height}px` }" aria-hidden="true">
         <img :src="popSrc" alt="" @error="pop.failed = true" />
       </div>
     </Teleport>

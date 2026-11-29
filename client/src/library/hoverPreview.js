@@ -1,5 +1,6 @@
-// The deck builder's hover preview: a larger image of the card under the pointer, shown
-// after a short pause, next to the cursor and always inside the window. Plain JS (the
+// The app's hover preview: a larger image of the card under the pointer, shown after a short
+// pause and always inside the window. It stays still: over the hovered card's image (centred on
+// it), or beside a hovered name; only without an element does it sit by the pointer. Plain JS (the
 // timer is injectable), unit-tested in hoverPreview.test.js; HoverPreview.vue draws it.
 import { reactive } from 'vue';
 
@@ -32,13 +33,35 @@ export function previewPosition(pointer, size, viewport, gap = 16, margin = 8) {
   return { left: Math.round(left), top: Math.round(top) };
 }
 
+/** A plain copy of an element's box (or null). */
+const boxOf = (el) => {
+  const r = el?.getBoundingClientRect?.();
+  return r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
+};
+/** Is the hovered element a card image (the preview goes over it) rather than a name (beside it)? */
+const isImage = (el) => Boolean(el && (el.tagName === 'IMG' || el.querySelector?.('img')));
+
+/**
+ * Where a still preview goes. Over a card image: centred on it. Beside a name: to its right (or
+ * left when only that side has room), level with it. Always inside the viewport.
+ */
+export function anchoredPosition(box, size, viewport, over = true, gap = 12, margin = 8) {
+  const clampX = (x) => Math.round(Math.max(margin, Math.min(x, viewport.width - margin - size.width)));
+  const clampY = (y) => Math.round(Math.max(margin, Math.min(y, viewport.height - margin - size.height)));
+  const top = clampY(box.top + box.height / 2 - size.height / 2);
+  if (over) return { left: clampX(box.left + box.width / 2 - size.width / 2), top };
+  const right = box.left + box.width + gap;
+  const fitsRight = right + size.width <= viewport.width - margin;
+  return { left: clampX(fitsRight ? right : box.left - gap - size.width), top };
+}
+
 /**
  * A preview controller: enter() starts the delay, move() follows the pointer, leave() hides.
  * `owner` is the hovered element: the preview never shows (and leaveIf() hides it) once that
  * element is gone, e.g. when the page changes under the pointer before mouseleave can fire.
  */
 export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
-  const state = reactive({ card: null, visible: false, x: 0, y: 0 });
+  const state = reactive({ card: null, visible: false, x: 0, y: 0, box: null, over: true });
   let timer = 0;
   let owner = null;
   const cancel = () => {
@@ -50,6 +73,7 @@ export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTim
     owner = null;
     state.visible = false;
     state.card = null;
+    state.box = null;
   };
   return {
     state,
@@ -60,14 +84,19 @@ export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTim
       state.card = card;
       state.x = pointer.x;
       state.y = pointer.y;
+      state.box = boxOf(el);
+      state.over = isImage(el);
       if (card) {
         timer = setTimer(() => {
           if (owner && owner.isConnected === false) return leave(); // its tile went away meanwhile
+          state.box = boxOf(owner) ?? state.box; // where it is now (it may have moved meanwhile)
           state.visible = true;
         }, delay);
       }
     },
+    /** Follow the pointer: only a preview with no element to stay by. */
     move(pointer) {
+      if (state.box) return;
       state.x = pointer.x;
       state.y = pointer.y;
     },

@@ -1,14 +1,15 @@
 <script setup>
-// The larger card image for the deck builder's hover preview (library/hoverPreview.js).
+// The larger card image for the app's hover preview (library/hoverPreview.js): still, over the
+// hovered card or beside a hovered name.
 // It never takes the pointer (pointer-events: none), so clicks and drag and drop work as usual.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { bindPreviewCleanup, hoverPreview, previewPosition, previewSize } from '../library/hoverPreview.js';
+import { anchoredPosition, bindPreviewCleanup, hoverPreview, previewPosition, previewSize } from '../library/hoverPreview.js';
 import { sizedImage } from '../images.js';
 
 const s = hoverPreview.state;
 const size = computed(() => previewSize(s.card));
 const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
-const pos = computed(() => previewPosition({ x: s.x, y: s.y }, size.value, viewport.value));
+const pos = computed(() => (s.box ? anchoredPosition(s.box, size.value, viewport.value, s.over) : previewPosition({ x: s.x, y: s.y }, size.value, viewport.value)));
 // Full-size image, the thumbnail if that fails
 const failed = ref(false);
 watch(() => s.card, () => {
