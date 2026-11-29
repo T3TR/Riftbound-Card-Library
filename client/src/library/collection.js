@@ -318,39 +318,6 @@ export function ownedTreatments(card, owned) {
 }
 
 /**
- * How much of a deck you own, by card across any printing and capped at the copies the
- * deck needs: { owned, total } for the deck (legend, champion, battlefields, runes, main
- * deck) and { owned, total } for the sideboard, which gets whatever copies the deck
- * itself doesn't use.
- */
-export function deckOwned(deck, owned, lookup) {
-  const keyOf = (id) => lookup.get(id)?._n.printingKey ?? null;
-  const need = (ids) => {
-    const m = new Map();
-    for (const id of ids) {
-      const k = keyOf(id);
-      if (k) m.set(k, (m.get(k) ?? 0) + 1);
-      else m.set(`?${id}`, (m.get(`?${id}`) ?? 0) + 1); // unknown card: never owned
-    }
-    return m;
-  };
-  const mainIds = [deck.legend, deck.champion, ...(deck.battlefields ?? []), ...(deck.runes ?? []), ...(deck.main ?? [])].filter(Boolean);
-  const sideIds = deck.sideboard ?? [];
-  const left = new Map([...owned].map(([k, o]) => [k, o.total]));
-  const count = (ids) => {
-    let have = 0;
-    for (const [k, n] of need(ids)) {
-      const take = Math.min(n, left.get(k) ?? 0);
-      have += take;
-      if (take) left.set(k, left.get(k) - take);
-    }
-    return { owned: have, total: ids.length };
-  };
-  const main = count(mainIds);
-  return { ...main, sideboard: count(sideIds) };
-}
-
-/**
  * A copy as the grid shows it: the card with `_foil` (the shimmer and foil prices), `_lang` and its
  * own `_key`, so a printing's finishes and languages are separate tiles. `image` is that language's image URL (null: the English image stays, with the
  * badge). Cached per card so the grid keeps the same objects between renders.

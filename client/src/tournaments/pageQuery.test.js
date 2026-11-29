@@ -14,7 +14,7 @@ describe('each page keeps its own search text', () => {
     expect(PAGE_KEYS.breakdown).not.toContain('q');
   });
   it("no other page reads the gallery's ?q=", () => {
-    for (const f of ['views/CollectionView.vue', 'views/BreakdownView.vue', 'views/LibraryView.vue', 'components/CardSearch.vue', 'components/DeckBuilder.vue']) {
+    for (const f of ['views/CollectionView.vue', 'views/BreakdownView.vue', 'views/LibraryView.vue', 'components/CardSearch.vue', 'components/DeckEdit.vue']) {
       expect(src(f)).not.toMatch(/readQuery\('q'\)|searchParams\.get\('q'\)/);
     }
   });

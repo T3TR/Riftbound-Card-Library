@@ -5,18 +5,14 @@ import {
   deckList,
   deckText,
   deckTotals,
-  deckWarnings,
   emptyDeck,
   fitsDomains,
-  removeCard,
   replacePrinting,
   searchDeckCards,
   targetSection,
   insertSummary,
   insertCombo,
-  moveCard,
   placeCard,
-  sectionStatus,
   slotProblem,
   withSections,
 } from './deck.js';
@@ -99,7 +95,7 @@ describe('adding and removing', () => {
     deck = add(deck, rune, { sideboard: true }); // runes always go to the runes
     expect(deck.runes).toEqual(['rune', 'rune']);
   });
-  it('lets sections go past their size (flagged as over), and replaces the legend', () => {
+  it('lets sections go past their size, and replaces the legend', () => {
     let deck = emptyDeck();
     for (const b of battlefields) deck = add(deck, b); // 4 of 3
     for (let i = 0; i < 40; i++) deck = add(deck, unit); // 40 of 39
@@ -108,14 +104,6 @@ describe('adding and removing', () => {
     expect([deck.battlefields.length, deck.main.length, deck.runes.length, deck.sideboard.length]).toEqual([4, 40, 13, 11]);
     deck = add(deck, legend);
     expect(add(deck, legend).legend).toBe('legend');
-    expect(sectionStatus(deck)).toEqual([
-      { section: 'champion', label: 'Champion', count: 0, limit: 1, state: 'short' },
-      { section: 'battlefields', label: 'Battlefields', count: 4, limit: 3, state: 'over' },
-      { section: 'runes', label: 'Runes', count: 13, limit: 12, state: 'over' },
-      { section: 'main', label: 'Main deck', count: 40, limit: 39, state: 'over' },
-      { section: 'sideboard', label: 'Sideboard', count: 11, limit: 10, state: 'over' },
-    ]);
-    expect(sectionStatus({ ...emptyDeck(), legend: 'legend', champion: 'champ', battlefields: ['bf1', 'bf2', 'bf3'], runes: Array(12).fill('rune'), main: Array(39).fill('unit') })).toEqual([]);
   });
   it('champion slot: only with a matching legend, never overwritten', () => {
     const noLegend = add(emptyDeck(), champ);
@@ -128,45 +116,11 @@ describe('adding and removing', () => {
     expect(placeCard(withLegend, champAlt, 'champion', 0, lookup).error).toBe('Remove the current champion first');
     expect(add(add(emptyDeck(), legend), otherChamp).main).toEqual(['ahri']); // another champion's tag
   });
-  it('removes one copy, and swaps printings', () => {
-    let deck = { ...emptyDeck(), champion: 'champ', main: ['champ', 'unit', 'champ'] };
-    deck = removeCard(deck, 'main', 'champ');
-    expect(deck.main).toEqual(['champ', 'unit']);
-    expect(removeCard(deck, 'champion', 'champ').champion).toBeNull();
+  it('swaps printings', () => {
+    let deck = { ...emptyDeck(), champion: 'champ', main: ['champ', 'unit'] };
     deck = replacePrinting(deck, 'main', 'champ', 'champ-a');
     expect(deck.main).toEqual(['champ-a', 'unit']);
     expect(replacePrinting(deck, 'champion', 'champ', 'champ-a').champion).toBe('champ-a');
-  });
-});
-
-describe('warnings', () => {
-  it('flags copies over 3 (any printing), wrong champion, domains, signatures, duplicate battlefields and unknown ids', () => {
-    const deck = {
-      ...emptyDeck(),
-      legend: 'legend',
-      champion: 'ahri',
-      battlefields: ['bf1', 'bf1'],
-      main: ['champ', 'champ-a', 'champ', 'champ-a', 'calm', 'sig', 'osig', 'gone-001'],
-    };
-    const w = deckWarnings(deck, lookup);
-    expect(w).toContain("Ahri - Inquisitive doesn't match the legend Jinx - Loose Cannon");
-    expect(w).toContain('Jinx - Demolitionist: 4 copies (at most 3)');
-    expect(w).toContain('Calm Thing is outside the legend\'s domains');
-    expect(w).toContain('Ahri - Inquisitive is outside the legend\'s domains');
-    expect(w).toContain("Icathian Rain - Kai'Sa is another champion's signature card");
-    expect(w).toContain('Battlefields must all be different');
-    expect(w).toContain('1 card no longer in the card data (kept in the deck)');
-    expect(w.some((x) => x.includes('Super Mega Death Rocket'))).toBe(false); // Jinx's own signature
-  });
-  it('a clean deck has no warnings', () => {
-    const deck = { ...emptyDeck(), legend: 'legend', champion: 'champ', battlefields: ['bf1', 'bf2', 'bf3'], runes: ['rune', 'rune'], main: ['champ', 'champ-a', 'unit', 'sig'] };
-    expect(deckWarnings(deck, lookup)).toEqual([]);
-  });
-  it("flags runes outside the legend's domains and cards in the wrong section", () => {
-    const deck = { ...emptyDeck(), legend: 'legend', runes: ['calm-rune'], main: ['bf1'] };
-    const w = deckWarnings(deck, lookup);
-    expect(w).toContain("Calm Rune is outside the legend's domains");
-    expect(w).toContain('Battlefield 1 is in the main deck: battlefields have their own slots');
   });
 });
 
@@ -219,18 +173,6 @@ describe('drag and drop', () => {
     expect(placeCard(base, unit, 'champion', 0, lookup).error).toMatch(/champion unit/);
     const full = { ...base, battlefields: ['bf1', 'bf2', 'bf3'] };
     expect(placeCard(full, battlefields[3], 'battlefields', 0, lookup).deck.battlefields).toEqual(['bf4', 'bf1', 'bf2', 'bf3']); // over 3: allowed, flagged
-  });
-  it('reorders within a section and moves one copy between sections', () => {
-    expect(moveCard(base, { section: 'main', id: 'sig' }, { section: 'main', index: 0 }, lookup).deck.main).toEqual(['sig', 'unit', 'unit', 'champ']);
-    expect(moveCard(base, { section: 'main', id: 'unit' }, { section: 'main', index: Infinity }, lookup).deck.main).toEqual(['champ', 'sig', 'unit', 'unit']);
-    expect(moveCard(base, { section: 'battlefields', id: 'bf2', index: 1 }, { section: 'battlefields', index: 0 }, lookup).deck.battlefields).toEqual(['bf2', 'bf1']);
-    const moved = moveCard(base, { section: 'main', id: 'unit' }, { section: 'sideboard', index: 0 }, lookup).deck;
-    expect(moved.main).toEqual(['unit', 'champ', 'sig']);
-    expect(moved.sideboard).toEqual(['unit', 'gear']);
-    const champion = moveCard(base, { section: 'main', id: 'champ' }, { section: 'champion', index: 0 }, lookup).deck;
-    expect([champion.champion, champion.main]).toEqual(['champ', ['unit', 'unit', 'sig']]);
-    expect(moveCard(base, { section: 'main', id: 'unit' }, { section: 'runes', index: 0 }, lookup).error).toBe('Only runes go here');
-    expect(moveCard({ ...base, champion: 'champ' }, { section: 'main', id: 'champ' }, { section: 'champion', index: 0 }, lookup).error).toMatch(/Remove the current champion/);
   });
 });
 

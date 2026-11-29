@@ -13,9 +13,9 @@ import { router } from '../tabs/router.js';
 
 const SCOPES = { collection: { section: '.collection-section', bar: '.collection-section .page-bar' } };
 const scope = computed(() => SCOPES[router.activeTabId.value] ?? null);
-// Pages without the buttons: the Meta Breakdown (short sections) and the deck builder
-// and the Deck Builder's deck page
-const HIDDEN = (tab, sub, item) => (tab === 'meta' && sub === 'breakdown') || (tab === 'library' && sub === 'decks') || (tab === 'builder' && sub === 'decks' && Boolean(item));
+// Pages without the buttons: the Meta Breakdown (short sections) and the Deck Builder's
+// deck page
+const HIDDEN = (tab, sub, item) => (tab === 'meta' && sub === 'breakdown') || (tab === 'builder' && sub === 'decks' && Boolean(item));
 const hidden = computed(() => HIDDEN(router.activeTabId.value, router.activeSub.value, router.activeItem.value));
 
 const atTop = ref(true);

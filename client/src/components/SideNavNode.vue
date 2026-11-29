@@ -1,6 +1,6 @@
 <script setup>
 // One entry of the side nav (see SideNav.vue): a link (Card Gallery), a section that opens
-// below itself to more entries (Library, Groups, Meta Analysis), or a list section (Decks, Combos,
+// below itself to more entries (Card Groups), or a list section (Combos,
 // Synergies) that opens to a search box, "+ Add new" and the saved items.
 import { computed, inject } from 'vue';
 import { isLinkActive, itemHref } from '../nav/tree.js';

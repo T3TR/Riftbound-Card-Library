@@ -9,7 +9,7 @@ export const MAX_RECENT = 4;
 export const RECENT_KEY = 'rbdb.recentPages';
 
 // The default sub-page of tabs that have them (so #/meta and #/meta/tournaments are one place)
-const DEFAULT_SUB = { meta: 'tournaments', builder: 'decks', library: 'decks' };
+const DEFAULT_SUB = { meta: 'tournaments', builder: 'decks', library: 'combos' };
 
 /** A place from a location hash: { tab, sub, item } (no query), e.g. #/builder/decks/abc?x=1. */
 export function placeOf(hash) {
@@ -37,7 +37,6 @@ const PAGE_LABELS = {
   'builder/decks': 'My Decks',
   'builder/synergies': 'My Synergies',
   'builder/combos': 'My Combos',
-  'library/decks': 'Decks',
   'library/combos': 'Combos',
   'library/synergies': 'Synergies',
 };

@@ -4,14 +4,13 @@
 // (right) edge, with any scrollbar just left of it; it closes shortly after the pointer
 // leaves, unless focus is inside, and Escape closes it.
 //
-// Inside, accordion menus (see nav/tree.js): Cards, and Library, which opens below
-// itself to Decks and Groups; Groups opens to Combos and Synergies. Decks, Combos and
-// Synergies open to a search box, "+ Add new" and the saved items (scrolling when
+// Inside, accordion menus (see nav/tree.js): links to the pages, and Card Groups, which
+// opens below itself to Combos and Synergies. Those open to a search box, "+ Add new" and the saved items (scrolling when
 // long). Several sections can be open at once; the open ones are remembered for the
 // session, and the path to the current page opens by itself.
 import { computed, onBeforeUnmount, provide, reactive, ref, watch } from 'vue';
 import { router } from '../tabs/router.js';
-import { deckStore, groupStore, pendingRename } from '../stores/library.js';
+import { groupStore, pendingRename } from '../stores/library.js';
 import { NAV, expandForRoute, itemHref, toggleSection, typeOfList } from '../nav/tree.js';
 import SideNavNode from './SideNavNode.vue';
 import { NAV_OPEN } from '../library/hoverPreview.js';
@@ -51,7 +50,6 @@ function show() {
   expanded.value = expandForRoute(expanded.value, router.activeTabId.value, router.activeSub.value); // the path to the current page
   open.value = true;
   window.dispatchEvent(new Event(NAV_OPEN)); // hover previews under it hide
-  deckStore.refreshList().catch(() => {});
   groupStore.refreshList().catch(() => {});
 }
 function hide({ refocus = false } = {}) {
@@ -72,10 +70,9 @@ function onFocusOut(e) {
 onBeforeUnmount(() => clearTimeout(closeTimer));
 
 // --- lists -------------------------------------------------------------------------------------
-const queries = reactive({ decks: '', combos: '', synergies: '' });
+const queries = reactive({ combos: '', synergies: '' });
 function itemsOf(list) {
-  const all =
-    list === 'decks' ? deckStore.state.list : groupStore.state.list.filter((g) => (list === 'combos' ? g.type === 'combo' : g.type !== 'combo'));
+  const all = groupStore.state.list.filter((g) => (list === 'combos' ? g.type === 'combo' : g.type !== 'combo'));
   const q = queries[list].trim().toLowerCase();
   return q ? all.filter((x) => x.name.toLowerCase().includes(q)) : all;
 }
@@ -85,8 +82,7 @@ function openItem(list, id) {
   hide();
 }
 async function addNew(node) {
-  const store = node.list === 'decks' ? deckStore : groupStore;
-  const created = await store.create(`New ${node.noun}`, node.list === 'decks' ? {} : { type: typeOfList(node.list) });
+  const created = await groupStore.create(`New ${node.noun}`, { type: typeOfList(node.list) });
   if (!created) return;
   pendingRename.value = created.id;
   openItem(node.list, created.id);

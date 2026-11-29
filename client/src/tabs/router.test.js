@@ -24,14 +24,10 @@ describe('tab router', () => {
     expect(tabFromHash('#/library/synergies')).toBe('library');
     expect(subFromHash('#/library/synergies')).toBe('synergies');
     expect(subFromHash('#/library')).toBe('');
-    expect(tabFromHash('#/decks')).toBe('library');
-    expect(subFromHash('#/decks')).toBe('decks');
   });
 
   it('reads the open item', () => {
     expect(itemFromHash('#/library/combos/burn-2')).toBe('burn-2');
-    expect(itemFromHash('#/library/decks')).toBe('');
-    expect(itemFromHash('#/decks/jinx')).toBe('jinx'); // old route
     expect(itemFromHash('#/cards?q=jinx')).toBe('');
   });
 
@@ -48,6 +44,11 @@ describe('Tournaments and Meta Breakdown routes', () => {
     expect(redirectHash('#/tournaments?x=1')).toBe('#/meta/tournaments?x=1');
     expect(redirectHash('#/tournamentsx')).toBe('#/tournamentsx');
     expect(redirectHash('#/cards')).toBe('#/cards');
+    expect(redirectHash('#/library/decks/jinx')).toBe('#/builder/decks/jinx');
+    expect(redirectHash('#/library/decks')).toBe('#/builder/decks');
+    expect(redirectHash('#/decks/jinx')).toBe('#/builder/decks/jinx');
+    expect(redirectHash('#/library/combos/burn')).toBe('#/library/combos/burn');
+    expect(redirectHash('#/builder/decks/x')).toBe('#/builder/decks/x');
   });
   it('keeps Card Gallery first (the default page)', () => {
     expect(TABS.map((t) => t.id)).toEqual(['cards', 'builder', 'library', 'collection', 'meta']);

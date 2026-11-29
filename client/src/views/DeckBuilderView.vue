@@ -159,7 +159,9 @@ watch(kind, () => (confirming.value = null));
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="loading && !allRows.length" class="status">Loading…</p>
     <p v-else-if="!allRows.length" class="status">
-      No {{ kind.plural }} yet. Make one with <b>+ Add new</b> under {{ kind.id === 'decks' ? 'Decks' : `Card Groups › ${kind.id === 'combos' ? 'Combos' : 'Synergies'}` }} in the side nav.
+      No {{ kind.plural }} yet. Make one with
+      <template v-if="kind.id === 'decks'"><b>+ New deck</b>.</template>
+      <template v-else><b>+ Add new</b> under Card Groups › {{ kind.id === 'combos' ? 'Combos' : 'Synergies' }} in the side nav.</template>
     </p>
     <p v-else-if="!rows.length" class="status">No {{ kind.plural }} match.</p>
 

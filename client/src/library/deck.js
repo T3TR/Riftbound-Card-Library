@@ -4,9 +4,7 @@
 // printing ids (copies repeat the id; the arrays keep the order shown). Cards are the
 // normalized cards from the card store, looked up by id. Slot rules are enforced when
 // adding or dropping (a legend only in the legend slot, and so on). Section sizes are
-// targets, not limits: cards can be added past them to make cutting easier, and
-// sectionStatus() reports sections that are over (or still short). Everything else
-// is a warning, so a deck in progress is never blocked.
+// targets, not limits: cards can be added past them to make cutting easier.
 
 import { matchesSearch, parseSearch } from '../filters/searchQuery.js';
 import { printingCodes } from '../filters/printings.js';
@@ -19,7 +17,6 @@ export const SECTIONS = [
   { id: 'main', label: 'Main deck', limit: 39 },
   { id: 'sideboard', label: 'Sideboard', limit: 10 },
 ];
-export const LIMIT = Object.fromEntries(SECTIONS.map((s) => [s.id, s.limit])); // the size each section should be
 export const LABEL = Object.fromEntries(SECTIONS.map((s) => [s.id, s.label]));
 export const MAX_COPIES = 3; // copies of one card (any printing) in the main deck plus champion
 
@@ -65,7 +62,6 @@ export function matchesLegend(card, legend) {
 }
 
 const isChampionUnit = (card) => card._n.type === 'Unit' && card._n.supertype === 'Champion';
-const isSignature = (card) => card._n.supertype === 'Signature';
 const OWN_SLOT = { Legend: 'legend', Battlefield: 'battlefields', Rune: 'runes' };
 
 // --- Search --------------------------------------------------------------------------
@@ -147,49 +143,7 @@ export function addCard(deck, card, lookup, options) {
   return { ...r, section };
 }
 
-/** Remove one copy of an id from a section (for battlefields, the one at `index` when given). */
-export function removeCard(deck, section, id, index) {
-  if (SINGLE.has(section)) return deck[section] === id ? { ...deck, [section]: null } : deck;
-  const ids = [...idsOf(deck, section)];
-  const at = Number.isInteger(index) && ids[index] === id ? index : ids.lastIndexOf(id);
-  if (at !== -1) ids.splice(at, 1);
-  return { ...deck, [section]: ids };
-}
-
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : hi));
-
-/**
- * Drag within or between sections. `from` = { section, id, index } (index: the
- * tile's position), `to` = { section, index }. Within a section this reorders (a
- * grouped tile moves with all its copies); between sections one copy moves.
- * @returns {{ deck } | { error }}
- */
-export function moveCard(deck, from, to, lookup) {
-  const card = lookup.get(from.id);
-  if (from.section === to.section) {
-    if (SINGLE.has(to.section)) return { deck };
-    const ids = idsOf(deck, to.section);
-    if (GROUPED.has(to.section)) {
-      const groups = groupIds(ids);
-      const at = groups.findIndex((g) => g.id === from.id);
-      if (at === -1) return { deck };
-      const [g] = groups.splice(at, 1);
-      groups.splice(clamp(to.index > at ? to.index - 1 : to.index, 0, groups.length), 0, g);
-      return { deck: { ...deck, [to.section]: expand(groups) } };
-    }
-    const next = [...ids];
-    const at = Number.isInteger(from.index) ? from.index : next.indexOf(from.id);
-    if (at < 0 || at >= next.length) return { deck };
-    next.splice(at, 1);
-    next.splice(clamp(to.index > at ? to.index - 1 : to.index, 0, next.length), 0, from.id);
-    return { deck: { ...deck, [to.section]: next } };
-  }
-  if (SINGLE.has(to.section) && deck[to.section]) {
-    return { error: `Remove the current ${LABEL[to.section].toLowerCase()} first` };
-  }
-  const removed = removeCard(deck, from.section, from.id, from.index);
-  return placeCard(removed, card, to.section, to.index, lookup);
-}
 
 /** Swap every copy of one printing in a section for another printing. */
 export function replacePrinting(deck, section, fromId, toId) {
@@ -240,73 +194,6 @@ export function insertSummary({ added, skipped }) {
   const parts = Object.entries(skipped);
   const total = parts.reduce((n, [, c]) => n + c, 0);
   return `Added ${added}` + (total ? `, skipped ${total}: ${parts.map(([r, c]) => (parts.length > 1 ? `${r} (${c})` : r)).join(', ')}` : '');
-}
-
-// --- Checks ----------------------------------------------------------------------------
-
-/**
- * Sections whose size is off: `over` (more than the deck should have: flagged red)
- * or `short` (still being built: shown neutrally). The sideboard is optional, so it
- * is only ever over. [{ section, label, count, limit, state }]
- */
-export function sectionStatus(deck) {
-  const out = [];
-  for (const s of SECTIONS) {
-    const count = idsOf(deck, s.id).length;
-    if (count > s.limit) out.push({ section: s.id, label: s.label, count, limit: s.limit, state: 'over' });
-    else if (count < s.limit && s.id !== 'sideboard') out.push({ section: s.id, label: s.label, count, limit: s.limit, state: 'short' });
-  }
-  return out;
-}
-
-/** Rule problems, as short messages (never blocking). */
-export function deckWarnings(deck, lookup) {
-  const warnings = [];
-  const legend = lookup.get(deck.legend);
-  const card = (id) => lookup.get(id);
-  const unknown = allIds(deck).filter((id) => !lookup.has(id));
-  if (unknown.length) warnings.push(`${unknown.length} card${unknown.length > 1 ? 's' : ''} no longer in the card data (kept in the deck)`);
-
-  const champion = card(deck.champion);
-  if (champion && legend && !matchesLegend(champion, legend)) warnings.push(`${champion.name} doesn't match the legend ${legend.name}`);
-  if (champion && !isChampionUnit(champion)) warnings.push(`${champion.name} isn't a champion unit`);
-
-  // Copies of a card (any printing) across the champion slot and main deck
-  const copies = new Map();
-  for (const id of [...idsOf(deck, 'champion'), ...deck.main]) {
-    const c = card(id);
-    if (!c) continue;
-    const entry = copies.get(c._n.printingKey) ?? { name: c.name, n: 0 };
-    entry.n++;
-    copies.set(c._n.printingKey, entry);
-  }
-  for (const { name, n } of copies.values()) if (n > MAX_COPIES) warnings.push(`${name}: ${n} copies (at most ${MAX_COPIES})`);
-
-  const battlefieldKeys = deck.battlefields.map((id) => card(id)?._n.printingKey).filter(Boolean);
-  if (new Set(battlefieldKeys).size < battlefieldKeys.length) warnings.push('Battlefields must all be different');
-
-  // Cards in the wrong section (e.g. from an older deck or a hand-edited file)
-  for (const s of SECTIONS) {
-    for (const id of new Set(idsOf(deck, s.id))) {
-      const c = card(id);
-      const problem = c && s.id !== 'champion' && slotProblem(c, s.id, deck, lookup);
-      if (problem) warnings.push(`${c.name} is in the ${s.label.toLowerCase()}: ${problem.toLowerCase()}`);
-    }
-  }
-
-  const seen = new Set();
-  for (const section of ['champion', 'battlefields', 'runes', 'main', 'sideboard']) {
-    for (const id of idsOf(deck, section)) {
-      const c = card(id);
-      if (!c || seen.has(c.id)) continue;
-      seen.add(c.id);
-      if (legend && !fitsDomains(c, legend)) warnings.push(`${c.name} is outside the legend's domains`);
-      if (legend && isSignature(c) && !matchesLegend(c, legend)) warnings.push(`${c.name} is another champion's signature card`);
-    }
-  }
-  const banned = [...new Set(allIds(deck).map(card).filter((c) => c?._n.banned).map((c) => c.name))];
-  for (const name of banned) warnings.push(`${name} is banned in Standard Constructed`);
-  return warnings;
 }
 
 // --- Prices and the text list -------------------------------------------------------------

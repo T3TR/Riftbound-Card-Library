@@ -764,9 +764,7 @@ input {
   gap: 4px 20px;
   padding-block: 12px 16px;
 }
-@media (max-width: 520px) {
 
-}
 .results {
   padding-top: 16px;
 }
@@ -1286,7 +1284,6 @@ input {
   font-weight: 700;
 }
 
-
 /* Floating scroll buttons: right edge of the card area, above everything */
 .scroll-buttons {
   position: fixed;
@@ -1447,26 +1444,6 @@ input {
   color: var(--banned-text);
 }
 
-.deck-layout {
-  display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(220px, 280px);
-  gap: 20px;
-  align-items: start;
-}
-@media (max-width: 1180px) {
-  .deck-layout {
-    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-  }
-  .deck-list {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 760px) {
-  .deck-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Search column: scrolls on its own beside the deck on wide screens */
 .deck-search {
   position: sticky;
@@ -1585,52 +1562,6 @@ input {
   word-break: break-all;
 }
 
-/* Deck sections */
-.deck-warnings {
-  margin: 0 0 14px;
-  padding: 10px 12px 10px 28px;
-  border: 1px solid rgb(255 77 87 / 0.4);
-  border-radius: 8px;
-  background: rgb(224 16 28 / 0.08);
-  color: var(--banned-text);
-  font-size: 0.8rem;
-}
-/* Row 1: Legend | Champion | energy curve (same height). Row 2: Runes | Battlefields. */
-.deck-top {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.deck-row {
-  display: grid;
-  gap: 16px;
-}
-/* Legend and champion take 3/5 of the row (about 1.5x their old size), the curve the rest */
-.deck-row-1 {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: stretch;
-}
-/* Runes, then the battlefields on a row of their own: a third of the width each, so they're
-   about as tall as the other cards and readable */
-.deck-row-2 {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-.deck-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.deck-top .deck-section {
-  margin-bottom: 0;
-}
-@media (max-width: 900px) {
-  .deck-row-1,
-  .deck-row-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Energy curve */
 .deck-curve {
   display: flex;
@@ -1705,64 +1636,20 @@ input {
 .deck-curve .deck-note {
   margin: 4px 0 0;
 }
-.deck-section {
-  margin-bottom: 16px;
-}
-.deck-section h3,
-.deck-list h4 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 0.9rem;
-}
+
 .deck-count {
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.deck-slots {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.deck-section.battlefields .deck-slots {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.deck-slots.grid {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-}
-.deck-empty {
-  display: grid;
-  place-content: center;
-  aspect-ratio: 744 / 1039;
-  border: 1px dashed var(--border);
-  border-radius: 7px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  text-align: center;
-}
-.battlefields .deck-empty,
+
 .battlefields .card-img {
   aspect-ratio: 1039 / 744;
 }
 
 /* Text list */
-.deck-list {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 0.85rem;
-}
-.deck-totals {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
+
 .deck-total {
   display: flex;
   align-items: center;
@@ -1779,55 +1666,14 @@ input {
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
-.deck-list ul {
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-}
-.deck-list li {
-  display: flex;
-  gap: 8px;
-  padding: 1px 0;
-}
-.deck-list .qty {
-  min-width: 1.4em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.deck-list .link-button {
-  padding: 0;
-  color: var(--text);
-  text-align: left;
-  text-decoration: none;
-}
-.deck-list .link-button:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
 
 /* ---- Library: drag and drop ---- */
-.drop-zone {
-  border-radius: 10px;
-  outline: 2px dashed transparent;
-  outline-offset: 4px;
-  transition: outline-color 0.1s ease, background 0.1s ease;
-}
-.drop-zone.drop-ok,
+
 .group-board.drop-ok {
   outline-color: #3fb950;
   background: rgb(63 185 80 / 0.08);
 }
-.drop-zone.drop-bad {
-  outline-color: var(--banned-text);
-  background: rgb(224 16 28 / 0.08);
-}
-.drop-reason {
-  margin: 6px 0 0;
-  color: var(--banned-text);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
+
 .deck-search.drop-remove {
   outline: 2px dashed var(--banned-text);
   outline-offset: 4px;
@@ -1848,33 +1694,6 @@ input {
   justify-content: flex-end;
 }
 
-.deck-section.runes .deck-slots {
-  grid-template-columns: repeat(var(--rune-cols, 3), clamp(62px, 5.4vw, 84px));
-  gap: 8px;
-}
-@media (max-width: 900px) {
-  .deck-section.runes .deck-slots {
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  }
-}
-.deck-section.runes .deck-empty {
-  aspect-ratio: 744 / 1039;
-}
-.deck-section.runes .tile-action {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-}
-.deck-board-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.deck-board-bar .combo-insert {
-  margin-left: auto;
-}
 .group-board .item-header {
   margin-bottom: 12px;
 }
@@ -2163,28 +1982,7 @@ input {
 }
 
 /* Deck summary and red flags */
-.deck-summary {
-  margin: 0 0 14px;
-}
-.deck-summary .deck-warnings {
-  margin: 0 0 6px;
-  padding: 8px 12px;
-  list-style: none;
-}
-.deck-summary .deck-warnings li {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.deck-summary .deck-warnings .flag-icon {
-  flex: none;
-  margin-top: 2px;
-}
-.deck-incomplete {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
+
 .flag-icon {
   color: var(--banned-text);
   vertical-align: -2px;
@@ -3024,18 +2822,7 @@ button.breakdown-legend {
   font-weight: 500;
   white-space: nowrap;
 }
-.deck-owned {
-  margin: 0 0 8px;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-}
-.deck-owned b {
-  font-size: 1.1rem;
-}
-.deck-owned small {
-  margin-left: 4px;
-  color: var(--muted);
-}
+
 .breakdown-table .num.cost {
   width: 150px;
   white-space: nowrap;
@@ -3070,21 +2857,6 @@ button.breakdown-legend {
   }
 }
 
-/* Deck builder: the header row above the search and the deck */
-.deck-head {
-  margin-bottom: 14px;
-}
-.deck-head .item-header {
-  flex: 1;
-  min-width: 0;
-}
-.deck-head .item-header .deck-status {
-  margin-left: auto; /* Saved sits at the right, just before + Add combo */
-}
-.deck-head .deck-owned {
-  margin: 0;
-  white-space: nowrap;
-}
 /* Energy curve: the title to the side of the chart, power costs below */
 .deck-curve-main {
   display: flex;
@@ -3281,24 +3053,6 @@ a.price-label:focus-visible {
   display: flex;
   padding: 4px 10px;
 }
-/* Deck builder: Saved right after the owned count; Add combo keeps the far right */
-.deck-head .item-header .deck-status {
-  margin-left: 0;
-}
-.deck-head .combo-insert {
-  margin-left: auto;
-}
-/* Row 1: legend | champion | runes in a column; the curve below runs the full width */
-.deck-row-1 {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 0.5fr);
-}
-.deck-section.runes .deck-slots {
-  grid-template-columns: minmax(0, 1fr);
-}
-.deck-top > .deck-curve {
-  min-height: 170px;
-}
-
 /* Power costs on one line */
 .deck-power {
   flex-wrap: nowrap;
@@ -3312,24 +3066,7 @@ a.price-label:focus-visible {
   margin-right: 4px;
   color: var(--muted);
 }
-.deck-top > .deck-curve {
-  min-height: 150px;
-}
-/* Runes: a column whose tiles are spaced (or overlap) to match the legend's height */
-.deck-section.runes .deck-slots {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.deck-section.runes .deck-slots > * + * {
-  margin-top: var(--rune-gap, 8px);
-}
-.deck-section.runes .deck-slots > * {
-  position: relative;
-}
-.deck-section.runes .deck-slots > *:hover {
-  z-index: 2; /* an overlapped rune comes forward under the pointer, with its − / + */
-}
+
 /* Collection hover buttons: icons centred in their circles */
 .tile-ctl svg {
   display: block;
