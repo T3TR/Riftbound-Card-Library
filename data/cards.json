@@ -13584,7 +13584,7 @@
       "accessibility_text": "Riftbound Unit: Karma, Channeler. [Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)\nWhen you recycle one or more cards, buff a friendly unit. (If it doesn't have a buff, it gets a +1 [M] buff. Runes aren't cards.)"
     },
     "tags": [
-      "Vi",
+      "Karma",
       "Ionia"
     ],
     "orientation": "portrait",
@@ -19714,7 +19714,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Amateur Demolitionist. When you play me, play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)"
     },
-    "tags": [],
+    "tags": [
+      "Bandle City",
+      "Yordle"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -19816,7 +19819,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Bilgewater Tracker. When you play me, deal 1 to each of up to 2 units."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -19916,7 +19921,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Lingering Animus. I enter ready if a friendly unit or gear died this turn."
     },
-    "tags": [],
+    "tags": [
+      "Shadow Isles",
+      "Spirit"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -19990,7 +19998,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Gear",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Common",
       "domain": [
@@ -20066,7 +20074,10 @@
       ],
       "accessibility_text": "Riftbound Unit: War Scout. [Accelerate] (You may pay [1][C] as an additional cost to have me enter ready.)\nWhen you play me, give a unit +2 [S] this turn."
     },
-    "tags": [],
+    "tags": [
+      "Demacia",
+      "Yordle"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -20220,7 +20231,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Incorrigible Construct. [Show Off] a Mech. (As you play me, you may reveal a Mech from hand or pick another friendly Mech.)\nI enter ready if you showed off."
     },
-    "tags": [],
+    "tags": [
+      "Piltover",
+      "Mech"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -20244,7 +20258,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -20370,7 +20384,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Shimmering Swimmer. You may kill a friendly unit or gear as an additional cost to play me.\nWhen you play me, if you paid the additional cost, deal 2 to a unit."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -20447,7 +20463,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Unit",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -20473,7 +20489,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Coalesced Energy. At the end of your turn, recycle all your runes, then channel 4 runes exhausted."
     },
-    "tags": [],
+    "tags": [
+      "Shurima"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -20575,7 +20593,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Drakehound Packmaster. When you play me, reveal the top card of each opponent's Main Deck. Choose one and banish it, then play it, ignoring its cost. Recycle the rest."
     },
-    "tags": [],
+    "tags": [
+      "Noxus"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -20625,7 +20645,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Firebrand Raider. I enter ready.\nWhen you play me, ready all enemy units.\nOther units enter ready.\nUnits don't ready during the Awaken Phase."
     },
-    "tags": [],
+    "tags": [
+      "Freljord"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -21061,7 +21083,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Common",
       "domain": [
@@ -21189,7 +21211,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Iridescent Avian. [T]: [Buff] a unit. If it's already buffed, give it +2 [S] this turn instead. (To buff a unit, give it a +1 [S] buff if it doesn't have one.)"
     },
-    "tags": [],
+    "tags": [
+      "Ixtal",
+      "Bird"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -21337,7 +21362,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Sanctum Conservator. When you play a card with Energy cost [7] or more, ready me."
     },
-    "tags": [],
+    "tags": [
+      "Shurima"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -21387,7 +21414,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Stoic Ferryman. [Shield 3] (+3 [S] while I'm a defender.)\nWhen you play me to a battlefield, you may move another unit you control here to your base."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater",
+      "Sentinel"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -21461,7 +21491,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Gear",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -21559,7 +21589,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -21635,7 +21665,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Storm Raptor. [Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\nWhen a stunned enemy unit here dies, draw 1."
     },
-    "tags": [],
+    "tags": [
+      "Freljord",
+      "Bird"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -21685,7 +21718,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Watchful Curator. Your gear have [Deflect]. (Opponents must pay [A] to choose each with a spell or ability.)"
     },
-    "tags": [],
+    "tags": [
+      "Piltover"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -21762,7 +21797,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -21838,7 +21873,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Heartening Soul. When you play me, ready a friendly legend.\nFriendly legends have \"[T]: Give a unit +3 [S] this turn.\""
     },
-    "tags": [],
+    "tags": [
+      "Shadow Isles",
+      "Spirit"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22144,7 +22182,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Epic",
       "domain": [
@@ -22298,7 +22336,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Epic",
       "domain": [
@@ -22526,7 +22564,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Mysterious Chronomancer. When you play me, [Predict 2]. (Look at the top 2 cards of your Main Deck. Recycle any of them and put the rest back in any order.)\n[Disarm 2] (When I attack, give an enemy unit here -2 [S] this turn.)"
     },
-    "tags": [],
+    "tags": [
+      "Shurima"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22678,7 +22718,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Strigian Oracle. When I become exhausted, [Predict]. (Look at the top card of your Main Deck. You may recycle it.)"
     },
-    "tags": [],
+    "tags": [
+      "Freljord",
+      "Bird"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22728,7 +22771,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Trinket Peddler. [Disarm] (When I attack, give an enemy unit here -1 [S] this turn.)"
     },
-    "tags": [],
+    "tags": [
+      "Bandle City",
+      "Yordle"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22778,7 +22824,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Clanging Sentry. Your Mechs have [Disarm]. (When each of us attacks, give an enemy unit there -1 [S] this turn.)"
     },
-    "tags": [],
+    "tags": [
+      "Piltover",
+      "Mech"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22802,7 +22851,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Gear",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -22878,7 +22927,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Piltovan Guidebot. When you play a card, you may have my base Might become equal to that card's Energy cost this turn."
     },
-    "tags": [],
+    "tags": [
+      "Piltover",
+      "Mech"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22928,7 +22980,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Riptide Mage. [Accelerate] (You may pay [1][C] as an additional cost to have me enter ready.)\nWhen you play me, give an enemy unit -3 [S] this turn."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -22952,7 +23006,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -23265,7 +23319,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -23445,7 +23499,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Spirit of the Forge. You may return a friendly gear to its owner's hand as an additional cost to play me.\nWhen you play me, if you paid the additional cost, ready me and give me +[S] this turn equal to the Energy cost of the gear you returned."
     },
-    "tags": [],
+    "tags": [
+      "Freljord",
+      "Spirit"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -23625,7 +23682,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Epic",
       "domain": [
@@ -23775,7 +23832,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Unit",
       "supertype": null,
       "rarity": "Common",
       "domain": [
@@ -23801,7 +23858,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Overloaded Traveler. While there's a friendly gear with [Deploy] at my battlefield, I have +1 [S]."
     },
-    "tags": [],
+    "tags": [
+      "Bandle City",
+      "Yordle"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -23901,7 +23961,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Raving Witness. When I move, reveal the top card of your Main Deck. If it's [Mighty], draw it. Otherwise, recycle it. (A unit is Mighty while it has 5+ [S].)"
     },
-    "tags": [],
+    "tags": [
+      "Freljord"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -23951,7 +24013,11 @@
       ],
       "accessibility_text": "Riftbound Unit: Skystrike Squadron. You may return a friendly gear to its owner's hand as an additional cost to play me. If you do, I cost [2] less.\n[Deflect] (Opponents must pay [A] to choose me with a spell or ability.)"
     },
-    "tags": [],
+    "tags": [
+      "Demacia",
+      "Elite",
+      "Bird"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24001,7 +24067,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Sneaky Zeebles. When I conquer, [Add] [A]. (Abilities that add resources can't be reacted to.)"
     },
-    "tags": [],
+    "tags": [
+      "Mount Targon"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24051,7 +24119,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Wrath of the Freljord. I enter ready.\n[Shield 3] (+3 [S] while I'm a defender.)"
     },
-    "tags": [],
+    "tags": [
+      "Freljord",
+      "Spirit"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24101,7 +24172,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Armored Tusker. [Shield 3] (+3 [S] while I'm a defender.)\n[Tank] (I must be assigned combat damage first.)\nWhen I move, you may deal damage equal to my [Shield] to a unit at a battlefield."
     },
-    "tags": [],
+    "tags": [
+      "Noxus"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24201,7 +24274,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Bloodscent Swarm. I cost [2] less for each battlefield you've conquered this turn."
     },
-    "tags": [],
+    "tags": [
+      "Shurima"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24251,7 +24326,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Elnuk Herd. [Hidden] (Hide now for [A] to react with later for [0].)\nWhen you play me, give another friendly unit +3 [S] this turn, then recycle me if I was played from face down."
     },
-    "tags": [],
+    "tags": [
+      "Freljord"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24351,7 +24428,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Stalwart Goatherd. [Shield 2] (+2 [S] while I'm a defender.)\nWhen you play me, you may kill a gear with Energy cost [4] or less."
     },
-    "tags": [],
+    "tags": [
+      "Mount Targon"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -24580,7 +24659,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -24656,7 +24735,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Staunch Survivor. [Assault 2], [Shield 2] (+2 [S] while I'm an attacker or defender.)"
     },
-    "tags": [],
+    "tags": [
+      "Freljord"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25018,7 +25099,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Disposal Expert. I enter ready if you control no other units.\n[Disarm 2] (When I attack, give an enemy unit here -2 [S] this turn.)"
     },
-    "tags": [],
+    "tags": [
+      "Bandle City",
+      "Yordle"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25068,7 +25152,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Explosimian. When I hold, play three Bomb gear tokens to a single battlefield. (They have [Deploy]. When each dies, deal 2 to an enemy there and kill your other Bombs there.)"
     },
-    "tags": [],
+    "tags": [
+      "Zaun"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25118,7 +25204,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Momentary Companion. [Hidden] (Hide now for [A] to react with later for [0].)\nWhen you play me, if it's not your turn, give me [Temporary]. (Kill me at the start of my controller's Beginning Phase, before scoring.)"
     },
-    "tags": [],
+    "tags": [
+      "Shadow Isles",
+      "Demon"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25192,7 +25281,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Unit",
       "supertype": null,
       "rarity": "Common",
       "domain": [
@@ -25218,7 +25307,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Siren of the Shallows. [Disarm] (When I attack, give an enemy unit here -1 [S] this turn.)\n[Ganking] (I can move from battlefield to battlefield.)"
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25318,7 +25409,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Suave Negotiator. When you play me, choose an opponent. You and that player each draw 1."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater",
+      "Demon"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25392,7 +25486,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Gear",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -25518,7 +25612,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Gutter Guardian. [Hidden] (Hide now for [A] to react with later for [0].)\n[Show Off] a card with [Hidden]. (As you play me, you may reveal such a card from hand or pick another friendly one on the board.)\nWhen you play me, if you showed off, [Add] [A]."
     },
-    "tags": [],
+    "tags": [
+      "Zaun"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25621,7 +25717,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Reckless Innovator. [Accelerate] (You may pay [1][C] as an additional cost to have me enter ready.)\nWhen I become exhausted, choose one —\n- Play a Gold gear token exhausted. (It has \"[Reaction][>] Kill this, [T]: [Add] [A].\")\n- Pay [C] to draw 1."
     },
-    "tags": [],
+    "tags": [
+      "Piltover"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25721,7 +25819,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Bedeviling Stranger. [Hidden] (Hide now for [A] to react with later for [0].)\nWhen you play me, choose a battlefield. If there are 4 or more units there, you may return an enemy unit there to its owner's hand."
     },
-    "tags": [],
+    "tags": [
+      "Shadow Isles",
+      "Demon"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -25745,7 +25846,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -26137,7 +26238,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Angler Wyrm. [Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\n[T]: Choose an opponent. They must move a unit they control to my battlefield."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater",
+      "Dragon"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26289,7 +26393,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Transpositionist. [C], [T]: Return a friendly unit to its owner's hand. You may play a unit with less Might than that unit had, ignoring its cost."
     },
-    "tags": [],
+    "tags": [
+      "Bilgewater"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26439,7 +26545,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Herald of the Emperor. When you play me, choose a friendly unit. Its base Might becomes 5 this turn."
     },
-    "tags": [],
+    "tags": [
+      "Shurima"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26489,7 +26597,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Hunting Dog. [Deathknell][>] Play a 1 [S] Bird unit token with [Deflect] to your base. (When I die, get the effect. Opponents must pay [A] to choose a [Deflect] unit with a spell or ability.)"
     },
-    "tags": [],
+    "tags": [
+      "Demacia",
+      "Dog"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26513,7 +26624,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Gear",
+      "type": "Unit",
       "supertype": null,
       "rarity": "Common",
       "domain": [
@@ -26641,7 +26752,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Party Crasher. I cost [1] less for each exhausted unit you control.\n[Tank] (I must be assigned combat damage first.)"
     },
-    "tags": [],
+    "tags": [
+      "Zaun"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26717,7 +26830,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Gear",
+      "type": "Spell",
       "supertype": null,
       "rarity": "Uncommon",
       "domain": [
@@ -26793,7 +26906,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Dune Devourer. You may kill a friendly unit as an additional cost to play me. If you do, I cost [2] less.\n[Deflect] (Opponents must pay [A] to choose me with a spell or ability.)"
     },
-    "tags": [],
+    "tags": [
+      "The Void"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26945,7 +27060,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Steadfast Outrider. [Tank] (I must be assigned combat damage first.)\nWhile there are 2 or more other friendly units and/or gear at my battlefield, I have +2 [S]."
     },
-    "tags": [],
+    "tags": [
+      "Demacia"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -26995,7 +27112,10 @@
       ],
       "accessibility_text": "Riftbound Unit: Trifarian Captain. When you play me, look at the top 4 cards of your Main Deck. You may reveal from among them a unit or gear with Energy cost no more than [3] and with Power cost no more than [A] and draw it. Recycle the rest."
     },
-    "tags": [],
+    "tags": [
+      "Noxus",
+      "Trifarian"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -27019,7 +27139,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Unit",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -27045,7 +27165,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Battlefield Armorer. When a friendly gear at a battlefield dies, you may pay [1] to return it to its owner's hand."
     },
-    "tags": [],
+    "tags": [
+      "Demacia"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -27069,7 +27191,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Spell",
+      "type": "Unit",
       "supertype": null,
       "rarity": "Rare",
       "domain": [
@@ -27095,7 +27217,9 @@
       ],
       "accessibility_text": "Riftbound Unit: Demacian Illuminators. When one or more friendly units die, [Buff] a friendly unit. (Give it a +1 [S] buff if it doesn't have one.)"
     },
-    "tags": [],
+    "tags": [
+      "Demacia"
+    ],
     "orientation": "portrait",
     "metadata": {
       "alternate_art": false,
@@ -27379,7 +27503,7 @@
       "might_bonus": null
     },
     "classification": {
-      "type": "Unit",
+      "type": "Gear",
       "supertype": null,
       "rarity": "Epic",
       "domain": [
