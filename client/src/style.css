@@ -4548,6 +4548,7 @@ a.price-label:focus-visible {
   flex: 1;
   min-height: 240px;
   overflow: auto;
+  overflow-anchor: none; /* adding a card never shifts the results */
 }
 .ed-results-grid {
   display: grid;
