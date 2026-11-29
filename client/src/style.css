@@ -4548,6 +4548,7 @@ a.price-label:focus-visible {
   flex: 1;
   min-height: 240px;
   overflow: auto;
+  overflow-anchor: none; /* adding a card never shifts the results */
 }
 .ed-results-grid {
   display: grid;
@@ -4943,6 +4944,28 @@ a.price-label:focus-visible {
 .om-table .om-version {
   width: 132px;
   white-space: nowrap;
+}
+/* Add: one copy of the card into the collection (the Edit tab's remove button, green and +) */
+.om-table .om-add {
+  width: 30px;
+  padding-left: 4px;
+  padding-right: 4px;
+  text-align: center;
+}
+.om-add-button {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ok, #3fb950);
+  border-color: color-mix(in srgb, var(--ok, #3fb950) 55%, var(--border));
+}
+.om-add-button:hover {
+  color: #fff;
+  border-color: var(--ok, #3fb950);
+  background: color-mix(in srgb, var(--ok, #3fb950) 35%, var(--surface-2));
+}
+.om-add-button:disabled {
+  opacity: 0.5;
+  cursor: progress;
 }
 .om-table .om-price {
   width: 142px;
