@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
-import { deckOwned, ownedByCard, ownedLabel, ownedTreatments } from './collection.js';
+import { ownedByCard, ownedLabel, ownedTreatments } from './collection.js';
 
 let n = 0;
 const card = (name, meta = {}, type = 'Unit') =>
@@ -42,14 +42,5 @@ describe('owned cards', () => {
       { codes: ['ALT'], qty: 1 },
     ]);
     expect(ownedTreatments(other, owned)).toEqual([]);
-  });
-  it('counts a deck\'s owned copies by card, capped at what the deck needs', () => {
-    const deck = { legend: 'o4', champion: null, battlefields: [], runes: Array(6).fill('o3'), main: ['o1', 'o1', 'o1', 'o5'], sideboard: ['o2', 'o2', 'o2'] };
-    const r = deckOwned(deck, owned, lookup);
-    // legend 0/1, runes 4/6, Cleave 3/3 (5 owned, any printing), Hextech Ray 0/1
-    expect([r.owned, r.total]).toEqual([7, 11]);
-    // the sideboard gets what the deck didn't use: 2 Cleave left
-    expect([r.sideboard.owned, r.sideboard.total]).toEqual([2, 3]);
-    expect(deckOwned({ main: ['nope'] }, owned, lookup)).toEqual({ owned: 0, total: 1, sideboard: { owned: 0, total: 0 } });
   });
 });

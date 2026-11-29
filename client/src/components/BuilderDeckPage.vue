@@ -1,9 +1,9 @@
 <script setup>
-// The new deck page (#/builder/decks/<id>), opened from the Deck Builder's table. The Decks
-// entry in the side nav keeps opening the old deck builder (#/library/decks/<id>).
+// The deck page (#/builder/decks/<id>), opened from the Deck Builder's table (old
+// #/library/decks/<id> links are redirected here).
 // In the page bar, tabs: Overview (the deck as stacks by energy cost), Owned / Missing (the deck
 // against the collection) and Edit (search and add cards, the deck as tables). Changes save a moment after the last
-// one, as the old deck builder does.
+// one.
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import PageBar from './PageBar.vue';
 import DeckView from './DeckView.vue';

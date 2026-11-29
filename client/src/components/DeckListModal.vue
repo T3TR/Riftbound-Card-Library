@@ -9,7 +9,6 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 
 import { deckText, leaderInfo, ordinal, parseDeck, toLibraryDeck, tournamentDeckName, uniqueName } from '../tournaments/tournaments.js';
 import { cardStore } from '../stores/cards.js';
 import { deckStore } from '../stores/library.js';
-import { itemHref } from '../nav/tree.js';
 import DeckView from './DeckView.vue';
 import LegendLabel from './LegendLabel.vue';
 
@@ -57,7 +56,7 @@ async function addToDecks() {
     if (!created) throw new Error(deckStore.state.error ?? 'the deck could not be saved');
     emit('added', {
       text: `Added "${created.name}" to your decks.` + (missing.length ? ` Not found in our cards, so left out: ${missing.join(', ')}.` : ''),
-      href: itemHref('decks', created.id),
+      href: `#/builder/decks/${encodeURIComponent(created.id)}`,
     });
   } catch (err) {
     emit('added', { text: `Couldn't add the deck: ${err.message}` });

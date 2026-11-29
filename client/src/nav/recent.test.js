@@ -33,7 +33,7 @@ describe('the recent-pages trail', () => {
     expect(placeLabel(p, nameOf)).toBe('Burn');
     expect(placeLabel(p, () => 'Big Burn')).toBe('Big Burn');
     expect(placeLabel(placeOf('#/builder/decks/unknown'), nameOf)).toBe('Deck');
-    expect(labels(walk(['#/library/decks', '#/library/synergies', '#/builder/combos']))).toEqual(['Decks', 'Synergies', 'My Combos']);
+    expect(labels(walk(['#/library/combos', '#/library/synergies', '#/builder/combos']))).toEqual(['Combos', 'Synergies', 'My Combos']);
   });
   it('is kept in localStorage; blocked storage or nonsense never breaks it', () => {
     const data = {};

@@ -17,7 +17,7 @@ const MetaView = defineAsyncComponent(() => import('../views/MetaView.vue'));
 export const TABS = [
   { id: 'cards', label: 'Card Gallery', component: CardsView },
   { id: 'builder', label: 'Deck Builder', component: DeckBuilderView }, // #/builder/decks, /synergies, /combos
-  { id: 'library', label: 'Decks and Card Groups', component: LibraryView }, // #/library/decks, /combos, /synergies
+  { id: 'library', label: 'Card Groups', component: LibraryView }, // #/library/combos, /synergies
   { id: 'collection', label: 'Collection', component: CollectionView },
   // Tournaments (#/meta/tournaments) and Meta Breakdown (#/meta/breakdown)
   { id: 'meta', label: 'Tournaments and Meta Breakdown', component: MetaView },
@@ -27,10 +27,14 @@ export const DEFAULT_TAB = TABS[0].id;
 
 // Old tab ids that now live elsewhere (#/decks is the Library's Decks sub-tab,
 // #/tournaments is Meta Analysis › Tournaments).
-export const TAB_ALIASES = { decks: 'library', tournaments: 'meta' };
+export const TAB_ALIASES = { tournaments: 'meta' };
 
 /** Old hashes rewritten to their current form when they're opened. */
-export const HASH_REDIRECTS = [[/^#\/?tournaments(?=$|[/?])/, '#/meta/tournaments']];
+export const HASH_REDIRECTS = [
+  [/^#\/?tournaments(?=$|[/?])/, '#/meta/tournaments'],
+  // The old deck editor is gone: its links open the deck in the Deck Builder
+  [/^#\/?(?:library\/)?decks(?=$|[/?])/, '#/builder/decks'],
+];
 
 export function findTab(id) {
   return TABS.find((t) => t.id === id) ?? null;

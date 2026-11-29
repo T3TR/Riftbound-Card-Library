@@ -3,7 +3,6 @@
 //   RBDB
 //   ├─ Card Gallery           #/cards
 //   ├─ Deck Builder           #/builder/decks (My Decks, My Synergies, My Combos)
-//   ├─ Decks                  a searchable list: + Add new, then the decks   #/library/decks/<id>
 //   ├─ Card Groups
 //   │  ├─ Combos              (stored type "combo")                          #/library/combos/<id>
 //   │  └─ Synergies           (stored type "synergy")                        #/library/synergies/<id>
@@ -20,7 +19,6 @@ export const NAV = {
   children: [
     { id: 'cards', label: 'Card Gallery', href: '#/cards' },
     { id: 'builder', label: 'Deck Builder', href: '#/builder/decks' },
-    { id: 'decks', label: 'Decks', list: 'decks', noun: 'deck' },
     {
       id: 'groups',
       label: 'Card Groups',
@@ -51,7 +49,7 @@ export function nodeAt(path, root = NAV) {
 }
 
 /** The library lists and where they live in the nav. */
-export const LIST_PATHS = { decks: ['decks'], combos: ['groups', 'combos'], synergies: ['groups', 'synergies'] };
+export const LIST_PATHS = { combos: ['groups', 'combos'], synergies: ['groups', 'synergies'] };
 
 /** The sections leading to the current page: the open library list, else nothing. */
 export function pathForRoute(tab, sub) {

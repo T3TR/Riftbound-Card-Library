@@ -1,23 +1,21 @@
 <script setup>
-// The open deck's or group's name (large), its ☰ menu (Copy list, Rename, Change
-// type for groups, Delete) and the save status. It sits at the top of the deck or
-// group display, since the Library has no header.
+// The open group's name (large), its ☰ menu (Copy list, Rename, Change type, Delete)
+// and the save status. It sits at the top of the group display, since the Library has
+// no header. (Decks have their own page in the Deck Builder.)
 import { computed, nextTick, ref, watch } from 'vue';
-import { deckText } from '../library/deck.js';
 import { TYPE_LABEL, hasCopies, setGroupType, groupText } from '../library/group.js';
-import { deckStore, pendingRename, groupStore } from '../stores/library.js';
+import { pendingRename, groupStore } from '../stores/library.js';
 import { itemHref, listOfType } from '../nav/tree.js';
 import ItemMenu from './ItemMenu.vue';
 
 const props = defineProps({
-  kind: { type: String, required: true }, // 'decks' | 'combos' | 'synergies'
+  kind: { type: String, required: true }, // 'combos' | 'synergies'
   lookup: { type: Map, required: true },
 });
 
-const isDeck = computed(() => props.kind === 'decks');
-const store = computed(() => (isDeck.value ? deckStore : groupStore));
-const item = computed(() => store.value.state.item);
-const noun = computed(() => (isDeck.value ? 'deck' : TYPE_LABEL[item.value?.type]?.toLowerCase() ?? 'group'));
+const store = computed(() => groupStore);
+const item = computed(() => groupStore.state.item);
+const noun = computed(() => TYPE_LABEL[item.value?.type]?.toLowerCase() ?? 'group');
 
 // --- rename ----------------------------------------------------------------------------------
 const renaming = ref(false);
@@ -56,7 +54,7 @@ function say(text) {
   noticeTimer = setTimeout(() => (notice.value = ''), 3000);
 }
 async function copyList() {
-  const text = (isDeck.value ? deckText : groupText)(item.value, props.lookup); // the list only
+  const text = groupText(item.value, props.lookup); // the list only
   try {
     await navigator.clipboard.writeText(text);
     say('List copied');
@@ -79,7 +77,7 @@ function remove() {
 const menuItems = computed(() => [
   { id: 'copy', label: 'Copy list' },
   { id: 'rename', label: 'Rename' },
-  ...(isDeck.value ? [] : [{ id: 'type', label: item.value?.type === 'combo' ? 'Make it a synergy' : 'Make it a combo' }]),
+  { id: 'type', label: item.value?.type === 'combo' ? 'Make it a synergy' : 'Make it a combo' },
   { id: 'delete', label: 'Delete', danger: true },
 ]);
 const onMenu = (id) => ({ copy: copyList, rename: startRename, type: changeType, delete: remove })[id]();
@@ -105,7 +103,6 @@ const status = computed(() => {
     />
     <h1 v-else class="item-title" :title="item.name"><img class="page-logo" src="/rbdb-logo.png" alt="" width="480" height="772" /><span>{{ item.name }}</span></h1>
     <ItemMenu :items="menuItems" :label="`${item.name}: options`" @select="onMenu" />
-    <slot /><!-- e.g. the deck's owned count -->
     <span :class="['deck-status', store.state.status]" role="status">{{ status }}</span>
   </div>
 </template>
