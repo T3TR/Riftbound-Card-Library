@@ -40,6 +40,7 @@ const props = defineProps({
   showActions: { type: Boolean, default: true },
   missing: { type: Array, default: () => [] }, // card names we couldn't match (tournament decks)
   notice: { type: String, default: '' },
+  headOnly: { type: Boolean, default: false }, // just the header (the deck page, above its tabs)
 });
 const emit = defineEmits(['rename', 'edit', 'copy', 'duplicate', 'delete', 'close', 'open']);
 
@@ -133,6 +134,7 @@ defineExpose({ renaming });
       <p v-if="subtitle" class="deck-note dv-subtitle">{{ subtitle }}</p>
     </div>
 
+    <template v-if="!headOnly">
     <div v-if="showActions" class="deck-modal-actions dv-actions">
       <button v-if="editable" type="button" class="deck-button" title="Open in the deck builder" @click="emit('edit')">Edit</button>
       <button type="button" class="deck-button" @click="emit('copy')">Copy list</button>
@@ -220,5 +222,6 @@ defineExpose({ renaming });
       <h3>Not in our card data</h3>
       <p class="deck-note">{{ missing.join(', ') }}</p>
     </section>
+    </template>
   </div>
 </template>
