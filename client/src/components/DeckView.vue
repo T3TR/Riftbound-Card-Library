@@ -5,14 +5,15 @@
 //   [domains] Name [tags]                     [TCGplayer] $ / [Cardmarket] €  [×]
 //   [Edit] [Copy list] [Duplicate | Add to decks] [Delete]
 //   Legend | Champion (large) | Battlefield 1 (Blind Pick) | Runes                     | Energy curve
-//                             | Battlefield 2 (Going 1st)  | Battlefield 3 (Going 2nd) | Average energy, types
+//                             | Battlefield 2 (Going 1st)  | Battlefield 3 (Going 2nd) | Power costs + rune split
 //   (the two rows as tall as the legend's image, their top and bottom level with it)
 //   Main deck
 //   Sideboard
 //
 // The name can be renamed by clicking it only where `renamable` is set (the Deck Builder).
-// The curve, the average and the type counts use the main deck and the champion, never the
-// sideboard. Hover a card for a larger image; click it for its details (`open`).
+// The energy curve (the deck page Overview's, compact: by type, with the average and type counts)
+// and the power costs (a donut, the rune split in its middle; keys stacked left) use the main
+// deck and the champion, never the sideboard. Hover a card for a larger image; click it for its details (`open`).
 import { computed, nextTick, ref } from 'vue';
 import { hoverPreview } from '../library/hoverPreview.js';
 import { cardStore } from '../stores/cards.js';
@@ -21,7 +22,9 @@ import { deckTotals } from '../library/deck.js';
 import { formatEur, formatUsd } from '../prices.js';
 import { deckDomains, deckSections, deckStats } from '../builder/deckView.js';
 import { DECK_TAGS, tagClass } from '../builder/tags.js';
-import DeckCurve from './DeckCurve.vue';
+import { powerPie, runeSplit } from '../builder/overview.js';
+import TypeCurve from './TypeCurve.vue';
+import DomainDonut from './DomainDonut.vue';
 import DeckTile from './DeckTile.vue';
 import GlyphIcon from './GlyphIcon.vue';
 
@@ -66,6 +69,8 @@ const pricesOn = computed(() => Boolean(cardStore.state.meta?.prices?.enabled));
 const totals = computed(() => deckTotals(props.deck, props.lookup));
 const whole = (fmt, v) => fmt(v)?.replace(/\.00$/, '') ?? '–'; // as the Meta Breakdown shows deck prices
 const hasCurve = computed(() => stats.value.counted > 0);
+const power = computed(() => powerPie(props.deck, props.lookup));
+const runeShares = computed(() => runeSplit(props.deck, props.lookup));
 const top = computed(() => ['legend', 'champion'].map((id) => sections.value[id]).filter(Boolean));
 // The battlefields one by one, in the deck's order (1st top left, 2nd and 3rd along the bottom)
 // The battlefields' roles, in the order they were added
@@ -183,8 +188,8 @@ defineExpose({ renaming });
            battlefield 1 | average energy + curve
            battlefield 2 | battlefield 3 -->
       <!-- Beside them, as tall as the legend's image (tops and bottoms level with it):
-           battlefield 1 | runes        | energy curve and power costs
-           battlefield 2 | battlefield 3 | average energy and card types -->
+           battlefield 1 | runes        | energy curve (with the average and card types)
+           battlefield 2 | battlefield 3 | power costs and rune split -->
       <div :class="['dv-grid', { 'no-runes': !runes }]">
         <h3 class="dv-grid-head dv-head-bf">Battlefields <span class="deck-count">{{ sections.battlefields?.count ?? 0 }}</span></h3>
         <h3 v-if="runes" class="dv-grid-head dv-head-runes">{{ runes.label }} <span class="deck-count">{{ runes.count }}</span></h3>
@@ -201,20 +206,14 @@ defineExpose({ renaming });
             </div>
           </div>
         </div>
-        <DeckCurve v-if="hasCurve" class="dv-quad dv-curve" :deck="deck" :lookup="lookup" trim compact />
-        <aside v-if="hasCurve" class="dv-quad dv-stats" aria-label="Card types">
-          <div class="dv-average">
-            <span class="dv-stat-label">Average Energy</span>
-            <b>{{ stats.average === null ? '–' : stats.average.toFixed(2) }}</b>
-          </div>
-          <ul class="dv-types">
-            <li v-for="t in stats.types" :key="t.type">
-              <GlyphIcon v-if="glyphStore.cardTypeGlyph(t.type)" :glyph="glyphStore.cardTypeGlyph(t.type)" />
-              <span>{{ t.label }}</span>
-              <b>{{ t.count }}</b>
-            </li>
-          </ul>
-        </aside>
+        <TypeCurve v-if="hasCurve" class="dv-quad dv-curve" :deck="deck" :lookup="lookup" compact />
+        <DomainDonut
+          v-if="hasCurve"
+          class="ov-box dv-quad dv-stats"
+          :power="power"
+          :runes="runeShares"
+          hint="Power symbols in the main deck and champion, every copy. A hybrid card's can be paid with either domain, so they count once."
+        />
       </div>
     </div>
     <!-- More than three battlefields (an overfilled deck): the rest on a row of their own -->

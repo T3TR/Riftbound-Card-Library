@@ -3,6 +3,7 @@
 // columns 0 to 7 and 8+, each bar stacked by card type from the bottom: Units (rose), Gear
 // (sand) and Spells (silver), its top corners slightly rounded. Beneath, in the same box, Average
 // Energy and each type in a bubble of its colour (icon, name, count). Hover a segment for its cards.
+// `compact`: the same, smaller, for the deck view's (quick view) curve quadrant.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { CURVE_TYPES, typeCurve } from '../builder/overview.js';
 import { deckStats } from '../builder/deckView.js';
@@ -12,6 +13,7 @@ import GlyphIcon from './GlyphIcon.vue';
 const props = defineProps({
   deck: { type: Object, required: true },
   lookup: { type: Map, required: true },
+  compact: { type: Boolean, default: false },
 });
 /** Muted colours that aren't any domain's: Units rose, Gear sand, Spells silver */
 const FILL = { Unit: '#E27D9F', Gear: '#C9A97E', Spell: '#B9C2CF' };
@@ -58,8 +60,8 @@ const tip = (b, s) => `${b.label} energy · ${s.label} · ${s.count}\n${s.names.
 </script>
 
 <template>
-  <figure class="ov-box ov-type-curve" aria-labelledby="ov-type-curve-title">
-    <span id="ov-type-curve-title" class="dv-stat-label">Energy Curve</span>
+  <figure :class="['ov-box', 'ov-type-curve', { 'ov-type-compact': compact }]" :aria-labelledby="`${uid}-title`">
+    <span :id="`${uid}-title`" class="dv-stat-label">Energy Curve</span>
     <div ref="plot" class="ov-type-curve-plot">
       <svg :viewBox="`0 0 ${W} ${H}`" :width="W" :height="H" role="img" :aria-label="`Energy curve by card type: ${curve.bars.map((b) => `${b.label}: ${b.total}`).join(', ')}`">
         <defs>

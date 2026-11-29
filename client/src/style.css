@@ -1573,27 +1573,7 @@ input {
   border-radius: 10px;
   background: var(--surface);
 }
-.deck-curve-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 2px;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-.deck-curve-plot {
-  flex: 1;
-  min-height: 90px;
-  position: relative;
-}
-.deck-curve-svg {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+
 .deck-curve-axis {
   stroke: var(--border);
   stroke-width: 1;
@@ -1607,9 +1587,7 @@ input {
   fill: var(--muted);
   font-size: 10px;
 }
-.deck-curve-seg:hover {
-  opacity: 0.85;
-}
+
 .deck-curve-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2857,56 +2835,6 @@ button.breakdown-legend {
   }
 }
 
-/* Energy curve: the title to the side of the chart, power costs below */
-.deck-curve-main {
-  display: flex;
-  flex-direction: column; /* a slim title line, then the curve from the far left */
-  flex: 1;
-  gap: 2px;
-  min-height: 0;
-}
-.deck-curve-main .deck-curve-head {
-  flex: 0 0 auto;
-  margin: 0;
-  font-size: 0.85rem;
-}
-.deck-curve-main .deck-curve-head .deck-count {
-  font-size: 0.68rem;
-  line-height: 1.3;
-}
-.deck-curve-main .deck-curve-plot {
-  flex: 1;
-}
-.deck-power {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-  font-size: 0.8rem;
-}
-.deck-power-title {
-  white-space: nowrap;
-  font-weight: 700;
-}
-.deck-power-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.deck-power-list li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.deck-power-list b {
-  font-variant-numeric: tabular-nums;
-}
 .page-bar-row .bar-search {
   flex: 1 1 240px;
   max-width: 460px;
@@ -3053,20 +2981,6 @@ a.price-label:focus-visible {
   display: flex;
   padding: 4px 10px;
 }
-/* Power costs on one line */
-.deck-power {
-  flex-wrap: nowrap;
-  gap: 8px;
-}
-.deck-power-list {
-  flex-wrap: wrap;
-  gap: 2px 8px;
-}
-.deck-power-sep {
-  margin-right: 4px;
-  color: var(--muted);
-}
-
 /* Collection hover buttons: icons centred in their circles */
 .tile-ctl svg {
   display: block;
@@ -4236,40 +4150,13 @@ a.price-label:focus-visible {
   border-radius: 10px;
   background: var(--surface);
 }
-.dv-average {
-  display: grid;
-  gap: 0;
-}
+
 .dv-stat-label {
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1.2;
 }
-.dv-average b {
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
-}
-.dv-types {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-  padding: 0;
-  font-size: 0.8rem;
-  list-style: none;
-}
-.dv-types li {
-  display: grid;
-  grid-template-columns: 16px 1fr auto;
-  align-items: center;
-  gap: 6px;
-}
-.dv-types .glyph {
-  width: 14px;
-  height: 14px;
-}
-.dv-types b {
-  font-variant-numeric: tabular-nums;
-}
+
 .dv-curve {
   min-width: 0;
   min-height: 0;
@@ -4280,19 +4167,7 @@ a.price-label:focus-visible {
   min-height: 0;
   padding: 6px 8px 4px;
 }
-.dv-curve .deck-curve-head {
-  white-space: nowrap;
-}
-.dv-curve .deck-curve-plot {
-  min-height: 40px;
-}
-.dv-curve .deck-power {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-}
-.dv-curve .deck-power-list {
-  gap: 2px 8px;
-}
+
 @media (max-width: 900px) {
   .dv-top {
     flex-wrap: wrap;
@@ -4454,52 +4329,12 @@ a.price-label:focus-visible {
   margin: 0;
   overflow: hidden;
 }
-.ov-curve .deck-curve-plot {
-  min-height: 40px;
-}
-/* Average energy and power costs, small */
-.ov-compact {
-  align-content: start;
-  gap: 4px;
-  padding: 6px 10px;
-  overflow: hidden;
-}
-.ov-compact .dv-average {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.ov-compact .dv-average b {
-  font-size: 1rem;
-}
-.ov-compact .dv-types {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px 12px;
-  font-size: 0.75rem;
-}
-.ov-compact .dv-types li {
-  grid-template-columns: 14px minmax(0, 1fr) auto;
-  gap: 4px;
-}
-.ov-power .dv-types {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.ov-power .dv-types li {
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-}
-.ov-compact .dv-types span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+
 .ov-power-icons {
   display: inline-flex;
   gap: 2px;
 }
-.ov-power .ov-power-total {
-  font-weight: 700;
-}
+
 /* Then the stacks (shrinking as needed) beside a fixed-width, two-column decklist */
 .ov-body {
   display: grid;
@@ -4962,25 +4797,6 @@ a.price-label:focus-visible {
   display: block;
 }
 
-/* Overview: Average Energy with its value beneath, the card types spread evenly to the right */
-.ov-average {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 24px;
-}
-.ov-average .dv-average {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-}
-.ov-average .dv-types {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px 16px;
-  margin: 0;
-}
-
 /* Edit tab: dragging rows. A gold line where the row will go; the dragged row dimmed. */
 .ed-list li[draggable='true'],
 .ed-table tr[draggable='true'] {
@@ -5001,32 +4817,6 @@ a.price-label:focus-visible {
   outline: 2px dashed var(--accent);
   outline-offset: 2px;
   border-radius: 6px;
-}
-
-/* Overview Power Costs: icon, name and count close together, the Total on the same line */
-.ov-power .dv-types {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 22px;
-}
-.ov-power .dv-types li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.ov-power .dv-types li > span:empty {
-  display: none;
-}
-.ov-power .ov-power-total {
-  margin-left: auto;
-}
-/* Average Energy: the card types sit at the bottom */
-.ov-average {
-  align-items: stretch;
-}
-.ov-average .dv-types {
-  align-self: end;
 }
 
 /* Edit tab: + Add combo after the tabs */
@@ -5261,6 +5051,97 @@ a.price-label:focus-visible {
 }
 .ov-type-chip .glyph {
   color: var(--type);
+}
+/* The deck view's (quick view) curve: the same, smaller */
+.ov-type-compact {
+  padding: 6px 8px 5px;
+}
+.ov-type-compact > .dv-stat-label {
+  margin-bottom: 2px;
+}
+.ov-type-compact .ov-type-foot {
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
+  padding-top: 4px;
+}
+.ov-type-compact .ov-type-average {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ov-type-compact .ov-type-average b {
+  font-size: 0.85rem;
+}
+.ov-type-compact .ov-type-average .dv-stat-label {
+  font-size: 0.75rem;
+}
+.ov-type-compact .ov-type-key {
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 4px;
+  font-size: 0.7rem;
+}
+.ov-type-compact .ov-type-chip {
+  gap: 3px;
+  padding: 0 6px;
+}
+.ov-type-compact .ov-type-chip .glyph {
+  width: 11px;
+  height: 11px;
+}
+
+/* The deck view's Power Costs + Rune Split: keys stacked left, the donut right */
+.dv-donut {
+  display: grid;
+  align-content: stretch;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+.dv-donut-keys {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.dv-donut-key {
+  display: grid;
+  gap: 1px;
+}
+.dv-donut-key .dv-stat-label b {
+  margin-left: 4px;
+  color: var(--text);
+}
+.dv-donut-key ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+}
+.dv-donut-key li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.dv-donut-key .domain-pill {
+  font-size: 0.65rem;
+}
+.dv-donut-key .deck-note {
+  font-size: 0.72rem;
+}
+.dv-donut-chart {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.dv-donut-hole {
+  fill: var(--surface);
 }
 /* Power Costs | Rune Split: one box, a line between the halves */
 .ov-pies {
