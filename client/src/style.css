@@ -1105,6 +1105,13 @@ input {
   flex: 1;
   min-width: 0;
 }
+/* Keyword options: the keyword's badge, as on the cards */
+.msd-kw {
+  font-size: 0.85rem;
+}
+.msd-option.selected .msd-kw .kw {
+  box-shadow: inset 0 0 0 99px rgba(255, 255, 255, 0.12);
+}
 .msd-count {
   color: var(--muted);
   font-size: 0.8rem;
