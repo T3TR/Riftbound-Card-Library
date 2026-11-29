@@ -77,6 +77,9 @@ describe('pie charts', () => {
     expect(s[0].d).toBe('M 50 50 L 50.000 0.000 A 50 50 0 0 1 50.000 100.000 Z');
     expect(s.map((x) => [x.lx, x.ly])).toEqual([[81, 50], [19, 50]]);
     expect(pieSlices([{ count: 3 }])[0]).toMatchObject({ lx: 50, ly: 50 });
+    // a donut's ring: the shares sit in the middle of the ring, a whole ring's at the top
+    expect(pieSlices([{ count: 1 }, { count: 1 }], { r: 40, labelAt: 0.75 })[0]).toMatchObject({ lx: 80, ly: 50 });
+    expect(pieSlices([{ count: 3 }], { r: 40, labelAt: 0.75 })[0]).toMatchObject({ lx: 50, ly: 20 });
     expect(pieSlices([{ count: 3 }])[0].d).toMatch(/^M 2 50 a 48 48/);
     expect(pieSlices([])).toEqual([]);
   });

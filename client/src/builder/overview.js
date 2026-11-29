@@ -130,7 +130,7 @@ export function runeSplit(deck, lookup) {
  * Pie slices as SVG paths around (cx, cy), starting at the top, clockwise:
  * [{ ...row, d, lx, ly }] (one full slice is a circle; lx, ly: where its share is written).
  */
-export function pieSlices(rows, { cx = 50, cy = 50, r = 48 } = {}) {
+export function pieSlices(rows, { cx = 50, cy = 50, r = 48, labelAt = null } = {}) {
   const total = rows.reduce((n, x) => n + x.count, 0);
   if (!total) return [];
   let a = -Math.PI / 2;
@@ -139,9 +139,10 @@ export function pieSlices(rows, { cx = 50, cy = 50, r = 48 } = {}) {
     const sweep = (row.count / total) * Math.PI * 2;
     const from = a;
     a += sweep;
-    // where the slice's share is written: two thirds out along its middle
+    // where the slice's share is written: two thirds out along its middle (`labelAt`: that
+    // fraction of r instead, even for a whole circle, e.g. the middle of a donut's ring)
     const mid = row.count === total ? -Math.PI / 2 : from + sweep / 2;
-    const lr = row.count === total ? 0 : r * 0.62;
+    const lr = labelAt !== null ? r * labelAt : row.count === total ? 0 : r * 0.62;
     const lx = Math.round((cx + lr * Math.cos(mid)) * 10) / 10;
     const ly = Math.round((cy + lr * Math.sin(mid)) * 10) / 10;
     const d =
