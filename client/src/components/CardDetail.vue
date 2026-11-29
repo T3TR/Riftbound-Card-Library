@@ -34,7 +34,7 @@ const treatments = computed(() => ownedTreatments(props.card, ownedMap.value));
 collectionStore.init();
 
 // "Origins · OGN-301*/298 · SIG · OVN" (same codes as the Printings dropdown); a promo adds where
-// it came from ("Spiritforged · SFD-R01b · ALT · PROMO · Nexus Night · Spiritforged")
+// it came from ("Spiritforged · SFD-R01b · ALT · PRM · Nexus Night · Spiritforged")
 const printingLabel = (p) => {
   const codes = printingCodes(p);
   const suffix = codes.length ? codes.join(' · ') : p.name.match(/\(([^)]*)\)\s*$/)?.[1];

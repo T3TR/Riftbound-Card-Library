@@ -66,7 +66,8 @@ const CATALOG = {
     P('p6', 'rune', 'SFD-R01c', { setId: 'sfd', artVariant: 'altart', finish: 'foil', distributionChannels: [{ channel: 'regional-qualifier-sfd-prize-wall' }] }),
     P('p7', 'kaisa', 'OGN-247', { finish: 'foil', markers: ['judge'] }),
     P('p8', 'tibbers', 'OGS-018', { setId: 'ogs', finish: 'foil', markers: ['promo'] }),
-    P('p9', 'seal', 'SGN-002', { setId: 'sgn', publicCode: 'SGN-002/003', finish: 'foil', distributionChannels: [{ channel: 'secret-garden' }], images: [] }), // a product exclusive, no image
+    P('p9', 'seal', 'SGN-002', { setId: 'sgn', publicCode: 'SGN-002/003', finish: 'foil', distributionChannels: [{ channel: 'secret-garden' }] }), // a product exclusive
+    P('p12', 'kaisa', 'OGN-299', { finish: 'metal', publicCode: 'OGN-299/298', isOvernumbered: true, markers: ['promo'], images: [] }), // a Metal edition OpenRift has no image for: left out
     P('p10', 'nobody', 'XYZ-001', { finish: 'foil', markers: ['promo'] }), // no card of ours
     P('p11', 'scorcher', 'OGN-001', { language: 'SC', markers: ['promo'] }), // another language: not ours
   ]),
@@ -98,13 +99,16 @@ test('buildPromoPrintings: promo printings as extra printings of our cards, stan
   assert.equal(printings[3].name, "Kai'Sa - Daughter of the Void (Promo)");
   assert.equal(printings[3].metadata.promo_label, 'Judge');
   assert.equal(printings[4].name, 'Tibbers - Annie (Promo)');
-  // A product exclusive: its own set, and the card's own image when OpenRift has none
+  // A product exclusive: its own set
   const seal = printings[5];
-  assert.deepEqual([seal.set.set_id, seal.set.label, seal.public_code, seal.media.image_url], ['SGN', 'Secret Garden', 'SGN-002/003', CARDS[4].media.image_url]);
+  assert.deepEqual([seal.set.set_id, seal.set.label, seal.public_code, seal.media.image_url], ['SGN', 'Secret Garden', 'SGN-002/003', promoImageUrl('img-p9')]);
+  // No promo without its own image: never another printing's art
+  assert.ok(printings.every((p) => p.media.image_url.startsWith('https://openrift.app/media/cards/')));
+  assert.deepEqual(stats.noImage, ["OGN-299 Kai'Sa - Daughter of the Void"]);
   assert.deepEqual(sets, [{ set_id: 'SGN', label: 'Secret Garden', promo: true }]);
   assert.deepEqual(stats.noCard, ['XYZ-001 Not Ours']);
   assert.equal(stats.foilOnly, 5);
-  assert.equal(stats.withImage, 5);
+  assert.equal(stats.withImage, 6);
   assert.equal(stats.byType.Rune, 2);
   // Run again on the same catalog: the same ids (collection entries stay with their printing)
   assert.deepEqual(buildPromoPrintings(CATALOG, CARDS).printings.map((p) => p.id), printings.map((p) => p.id));

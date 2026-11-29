@@ -26,7 +26,7 @@ const DATA_DIR = path.resolve(__dirname, '../../../data');
 export const PROMOS_FILE = path.join(DATA_DIR, 'promos.json');
 const OPENRIFT = 'https://openrift.app';
 const USER_AGENT = 'rbdb (personal project)';
-const VERSION = 1;
+const VERSION = 2; // bump when what counts as a promo changes: the catalog is read again in full
 
 export const promoImageUrl = (imageId, size = 'full') => `${OPENRIFT}/media/cards/${imageId}-${size}.webp`;
 
@@ -63,7 +63,8 @@ const kindsOf = (p, supplemental) => [...(p.markers ?? []), ...(p.distributionCh
  * `cards` are ours (Riot's, corrections applied); a promo takes its card's text and
  * classification from our base printing of that card (matched by name, preferring the same
  * set). `sets`: OpenRift's supplemental sets the promos belong to and we don't have.
- * `stats`: counts by type and channel kind, foil-only, images, and what didn't match a card.
+ * `stats`: counts by type and channel kind, foil-only, what didn't match a card, and what was left
+ * out for having no image on OpenRift (noImage).
  */
 export function buildPromoPrintings(catalog, cards) {
   const sets = new Map(list(catalog?.sets).map((s) => [s.id, s]));
@@ -114,7 +115,7 @@ export function buildPromoPrintings(catalog, cards) {
 
   // Promo printings, finishes merged: one printing per card, art, stamps, channels and set
   const groups = new Map();
-  const stats = { printings: 0, foilOnly: 0, withImage: 0, byType: {}, byKind: {}, noCard: [], skippedFoilTwins: 0 };
+  const stats = { printings: 0, foilOnly: 0, withImage: 0, byType: {}, byKind: {}, noCard: [], noImage: [], skippedFoilTwins: 0 };
   for (const p of list(catalog?.printings)) {
     if (p.language && p.language !== 'EN') continue;
     const set = sets.get(p.setId);
@@ -145,6 +146,13 @@ export function buildPromoPrintings(catalog, cards) {
       stats.noCard.push(`${codeOf(p)} ${card?.name ?? p.printedName ?? '?'}`);
       continue;
     }
+    // No image on OpenRift (e.g. the Metal editions): left out, so no promo shows another
+    // printing's art. It comes in on a later sync once OpenRift has one.
+    const imageId = (p.images?.[0] ?? g.printings.find((x) => x.images?.length)?.images[0])?.imageId ?? null;
+    if (!imageId) {
+      stats.noImage.push(`${codeOf(p)} ${base.name}`);
+      continue;
+    }
     const label = sourceLabel(p, { channels, markers, set: g.set });
     const metal = /^metal/.test(p.finish ?? '');
     const kinds = kindsOf(p, g.supplemental);
@@ -152,7 +160,6 @@ export function buildPromoPrintings(catalog, cards) {
     let id = `${base.id}-${slug([g.supplemental ? g.setSlug : '', ...kinds.filter((k) => k !== 'product'), p.artVariant !== 'normal' ? p.artVariant : '', p.isSigned ? 'signed' : '', metal ? p.finish : ''].filter(Boolean).join('-')) || 'promo'}`;
     for (let i = 2; ids.has(id); i++) id = `${id.replace(/-\d+$/, '')}-${i}`;
     ids.add(id);
-    const imageId = p.images?.[0]?.imageId ?? null;
     const foilOnly = !finishes.has('normal');
     const type = base.classification?.type ?? null;
     if (g.supplemental && !extraSets.has(g.setSlug)) extraSets.set(g.setSlug, { set_id: g.setSlug, label: g.set?.name ?? g.setSlug, promo: true });
@@ -166,7 +173,7 @@ export function buildPromoPrintings(catalog, cards) {
       set: g.supplemental ? { set_id: g.setSlug, label: g.set?.name ?? g.setSlug } : (setLabels.has(g.setSlug) ? { set_id: g.setSlug, label: setLabels.get(g.setSlug) } : base.set),
       media: {
         ...(base.media ?? {}),
-        image_url: imageId ? promoImageUrl(imageId) : base.media?.image_url ?? null,
+        image_url: promoImageUrl(imageId),
         artist: p.artist ?? base.media?.artist ?? null,
         artists: p.artist ? [p.artist] : base.media?.artists ?? [],
       },
@@ -240,6 +247,6 @@ export async function syncPromos({ cards, log = console.log, fetchImpl = fetch, 
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(`${file}.tmp`, JSON.stringify(body, null, 2), 'utf8');
   await rename(`${file}.tmp`, file);
-  log(`Promos: ${printings.length} promo printings from OpenRift (${stats.foilOnly} foil only, ${stats.withImage} with images${stats.noCard.length ? `, ${stats.noCard.length} match no card` : ''})`);
+  log(`Promos: ${printings.length} promo printings from OpenRift (${stats.foilOnly} foil only; ${stats.noImage.length} left out until OpenRift has their image${stats.noCard.length ? `, ${stats.noCard.length} match no card` : ''})`);
   return { printings, sets, status: 'updated', stats };
 }

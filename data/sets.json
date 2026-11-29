@@ -4,7 +4,7 @@
     "set_id": "OGN",
     "name": "Origins",
     "order": 0,
-    "card_count": 449,
+    "card_count": 437,
     "collector_number_max": 298
   },
   {
@@ -20,7 +20,7 @@
     "set_id": "SFD",
     "name": "Spiritforged",
     "order": 2,
-    "card_count": 362,
+    "card_count": 348,
     "collector_number_max": 221
   },
   {
@@ -28,7 +28,7 @@
     "set_id": "UNL",
     "name": "Unleashed",
     "order": 3,
-    "card_count": 368,
+    "card_count": 350,
     "collector_number_max": 219
   },
   {
@@ -36,7 +36,7 @@
     "set_id": "VEN",
     "name": "Vendetta",
     "order": 4,
-    "card_count": 305,
+    "card_count": 272,
     "collector_number_max": 166
   },
   {
@@ -44,7 +44,7 @@
     "set_id": "RAD",
     "name": "Radiance",
     "order": 5,
-    "card_count": 309,
+    "card_count": 275,
     "collector_number_max": 167
   },
   {
@@ -61,7 +61,7 @@
     "set_id": "T1S",
     "name": "T1 2025 Worlds Champion Signature Edition",
     "order": 7,
-    "card_count": 10,
+    "card_count": 5,
     "collector_number_max": null,
     "promo": true
   },

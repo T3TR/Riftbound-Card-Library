@@ -177,7 +177,7 @@ export const PRINTING_OPTIONS = [
   { value: 'alt', label: 'Alternate art (ALT)' },
   { value: 'ovn', label: 'Overnumbered (OVN)' },
   { value: 'sig', label: 'Signature (SIG)' },
-  { value: 'promo', label: 'Promo (PROMO)' },
+  { value: 'promo', label: 'Promo (PRM)' },
 ];
 /** A printing's kinds: "base" for a standard printing, else alt / ovn / sig / promo (a signature is often overnumbered too). */
 export function printingKinds(card) {

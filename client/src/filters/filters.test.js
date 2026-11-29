@@ -238,7 +238,7 @@ describe('printings', () => {
     expect(code('Jinx - Rebel (Alternate Art)')).toEqual(['ALT']);
     expect(code('Jinx - Loose Cannon (Overnumbered)')).toEqual(['OVN']);
     expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'OGN'))).toEqual([]);
-    expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'PR'))).toEqual(['PROMO']);
+    expect(printingCodes(cards.find((c) => c.name === 'Jinx - Rebel' && c.set.set_id === 'PR'))).toEqual(['PRM']);
     expect(printingCodes({ metadata: { signature: true, overnumbered: true } })).toEqual(['SIG', 'OVN']);
     expect(printingCodes({ metadata: { alternate_art: true, special: true } })).toEqual(['ALT']); // SP printings count as ALT
   });

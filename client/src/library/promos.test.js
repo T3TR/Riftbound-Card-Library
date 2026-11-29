@@ -1,6 +1,6 @@
 // Promo printings (from OpenRift, added by the sync): they're printings of the card like any
 // other, so the printings list, the Deck Builder's printing choice and Owned/Missing include
-// them; most are foil only; they show a PROMO badge, and OpenRift's images come in fixed sizes.
+// them; most are foil only; they show a PRM badge, and OpenRift's images come in fixed sizes.
 import { readFileSync } from 'node:fs';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
@@ -39,7 +39,7 @@ describe('promo printings', () => {
     expect(promo._n.isPromo).toBe(true);
     expect(promo._n.promoLabel).toBe('Nexus Night · Spiritforged');
     expect(printingKinds(promo)).toEqual(['alt', 'promo']);
-    expect(badgeCodes(promo)).toEqual(['ALT', 'PROMO']);
+    expect(badgeCodes(promo)).toEqual(['ALT', 'PRM']);
   });
   it('are foil only when OpenRift says so: copies of them are always foil', () => {
     expect(foilOnly(promo)).toBe(true);
@@ -60,12 +60,12 @@ describe('promo printings', () => {
     const { owned, missing } = ownedMissing(deck, collection, lookup);
     const rows = owned.sections.flatMap((s) => s.rows);
     expect(rows[0].have).toBe(1); // the promo copy counts for the deck's base printing
-    expect(rows[0].lines.find((l) => l.id === promo.id).version).toBe('ALT PROMO');
+    expect(rows[0].lines.find((l) => l.id === promo.id).version).toBe('ALT PRM');
     expect(missing.sections.flatMap((s) => s.rows)[0].need).toBe(1);
   });
-  it('show a PROMO badge, with where it came from as its title', async () => {
+  it('show a PRM badge, with where it came from as its title', async () => {
     const html = await renderToString(createSSRApp({ render: () => h(CardBadges, { card: asFoil(promo) }) }));
-    expect(html).toContain('PROMO');
+    expect(html).toMatch(/>PRM</);
     expect(html).toContain('title="Nexus Night · Spiritforged"');
   });
 });
