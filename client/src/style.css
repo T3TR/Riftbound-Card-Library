@@ -4782,6 +4782,10 @@ a.price-label:focus-visible {
 .ed-list-qty {
   color: var(--muted);
 }
+/* A rune's row adds a copy when clicked (right-click removes one) */
+.ed-list-runes li {
+  cursor: pointer;
+}
 .ed-list .ed-remove {
   margin-left: auto;
   flex: none;
