@@ -2538,6 +2538,11 @@ input {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.t-legend-filter {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 .tournaments-toast {
   z-index: 70; /* above the decklist popup */
 }

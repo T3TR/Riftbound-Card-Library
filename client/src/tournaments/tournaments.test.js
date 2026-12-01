@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPrintingGroups, normalizeCard } from '../filters/normalize.js';
 import SAMPLE from '../../../server/test/fixtures/topdeck-tournament.json';
-import { depthButtons, placeTier, DEFAULT_RANGE, RANGES, cardIndex, countryCode, deckLayout, deckText, filterTournaments, rangeOf, sinceOf, flagUrl, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
+import { depthButtons, placeTier, DEFAULT_RANGE, RANGES, cardIndex, countryCode, deckLayout, deckText, filterTournaments, rangeOf, sinceOf, flagUrl, standingsForSearch, hasDecklists, leaderInfo, legendIndex, ordinal, parseDeck, record, toLibraryDeck, tournamentDeckName, uniqueName } from './tournaments.js';
 
 let n = 0;
 const card = (name, type = 'Unit', domain = ['Fury'], meta = {}) =>
@@ -232,5 +232,29 @@ describe('standings tiers and depth', () => {
     expect(labels(100, 32)).toEqual(['Show all (100)', 'Show top 8']);
     expect(labels(100, Infinity)).toEqual(['Show top 8']);
     expect(depthButtons(100, 8).map((b) => b.depth)).toEqual([32, Infinity]);
+  });
+});
+
+describe('an open tournament under a legend search', () => {
+  const st = (standing, leader) => ({ standing, name: `P${standing}`, leader });
+  const rows = [st(1, 'Ornn, Fire Below the Mountain'), st(2, 'Irelia, Blade Dancer'), st(3, null), st(46, 'Ornn, Fire Below the Mountain'), st(52, 'Irelia, Fervent')];
+  const places = (r) => r.rows.map((s) => s.standing);
+  it("shows only that legend's players, in their real places", () => {
+    const r = standingsForSearch(rows, 'Ornn');
+    expect(places(r)).toEqual([1, 46]);
+    expect([r.filtered, r.label]).toEqual([true, 'Ornn']);
+    expect(places(standingsForSearch(rows, 'irelia'))).toEqual([2, 52]); // both Irelias
+    expect(standingsForSearch(rows, 'irelia').label).toBe('Irelia');
+    expect(places(standingsForSearch(rows, 'blade dancer'))).toEqual([2]);
+  });
+  it('place and tournament words are left out of the legend match', () => {
+    expect(places(standingsForSearch(rows, 'budapest ornn'))).toEqual([1, 46]);
+  });
+  it('a place search, no search, or no one legend: everyone', () => {
+    for (const q of ['budapest', '', '   ', 'ornn irelia']) {
+      const r = standingsForSearch(rows, q);
+      expect([r.filtered, r.rows]).toEqual([false, rows]);
+    }
+    expect(standingsForSearch([], 'ornn').filtered).toBe(false);
   });
 });
