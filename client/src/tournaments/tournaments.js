@@ -157,6 +157,27 @@ export function filterTournaments(list, { query = '', range = DEFAULT_RANGE, wit
   });
 }
 
+/**
+ * An open tournament's standings for a search: when the search names a legend (its words are
+ * in some shown player's legend), only that legend's players, in their real places; otherwise
+ * (a place or tournament name, or no search) every row. Words no shown legend has (a city, a
+ * tournament name) are left out of the legend match, so "budapest ornn" still means Ornn.
+ * -> { rows, filtered, label } (label: the legend's name before its comma when every row has
+ * the same legend, e.g. "Ornn", else the search's legend words).
+ */
+export function standingsForSearch(standings, query) {
+  const words = plain(query).split(' ').filter(Boolean);
+  const all = { rows: standings, filtered: false, label: '' };
+  if (!words.length || !standings.length) return all;
+  const leaders = standings.map((s) => plain(s.leader));
+  const legendWords = words.filter((w) => leaders.some((l) => l.includes(w)));
+  if (!legendWords.length) return all;
+  const rows = standings.filter((s, i) => legendWords.every((w) => leaders[i].includes(w)));
+  if (!rows.length) return all; // the words are spread over different legends: no one legend to show
+  const names = new Set(rows.map((s) => String(s.leader).split(',')[0].trim()));
+  return { rows, filtered: true, label: names.size === 1 ? [...names][0] : legendWords.join(' ') };
+}
+
 // --- decklists ----------------------------------------------------------------------------------------
 
 export const DECK_SECTIONS = [

@@ -7,7 +7,7 @@
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { tournamentStore } from '../tournaments/store.js';
 import { cardStore } from '../stores/cards.js';
-import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record, recordKnown } from '../tournaments/tournaments.js';
+import { DEFAULT_RANGE, RANGES, cardIndex, countryCode, depthButtons, filterTournaments, flagUrl, legendIndex, ordinal, placeTier, rangeOf, record, recordKnown, standingsForSearch } from '../tournaments/tournaments.js';
 import { readQuery, writeQuery } from '../tournaments/pageQuery.js';
 import DeckListModal from '../components/DeckListModal.vue';
 import LegendLabel from '../components/LegendLabel.vue';
@@ -133,7 +133,19 @@ const full = ref(new Map()); // tid -> every standing
 const standingsBusy = ref(null); // the tid being fetched
 const standingsError = ref('');
 const depthOf = (tid) => depth.value.get(tid) ?? 8;
-const standingsOf = (t) => (depthOf(t.tid) > 8 && full.value.has(t.tid) ? full.value.get(t.tid).slice(0, depthOf(t.tid)) : t.top);
+const placesOf = (t) => (depthOf(t.tid) > 8 && full.value.has(t.tid) ? full.value.get(t.tid).slice(0, depthOf(t.tid)) : t.top);
+// A legend search shows only that legend's players in an open tournament (the rows above still
+// show every tournament's winner); Show everyone turns it off for that tournament
+const everyone = ref(new Set()); // tids showing every player despite a legend search
+watch(query, () => (everyone.value = new Set()));
+const searchView = (t) => (everyone.value.has(t.tid) ? { rows: placesOf(t), filtered: false, label: '' } : standingsForSearch(placesOf(t), query.value));
+const standingsOf = (t) => searchView(t).rows;
+function showEveryone(t, on = true) {
+  const next = new Set(everyone.value);
+  if (on) next.add(t.tid);
+  else next.delete(t.tid);
+  everyone.value = next;
+}
 async function showDepth(t, n) {
   standingsError.value = '';
   if (n > 8 && !full.value.has(t.tid)) {
@@ -259,6 +271,15 @@ const updated = computed(() => (state.value.fetchedAt ? new Date(state.value.fet
             <span role="cell" class="num t-players">{{ t.players }}</span>
           </div>
           <div v-if="open.has(t.tid)" class="t-top" role="row">
+            <!-- A legend search: only that legend's players (their real places), with a way back to everyone -->
+            <p v-if="searchView(t).filtered" class="t-legend-filter" role="status">
+              Showing {{ standingsOf(t).length }} {{ searchView(t).label }} {{ standingsOf(t).length === 1 ? 'player' : 'players' }}
+              of the {{ depthOf(t.tid) > 8 ? (depthOf(t.tid) === Infinity ? 'whole field' : `top ${depthOf(t.tid)}`) : 'top 8' }} ·
+              <button type="button" class="link-button" @click="showEveryone(t)">Show everyone</button>
+            </p>
+            <p v-else-if="everyone.has(t.tid) && standingsForSearch(placesOf(t), query).filtered" class="t-legend-filter" role="status">
+              Showing everyone · <button type="button" class="link-button" @click="showEveryone(t, false)">Only {{ standingsForSearch(placesOf(t), query).label }}</button>
+            </p>
             <div class="t-standing t-standings-head" aria-hidden="true">
               <span>Placing</span>
               <span>Player</span>
