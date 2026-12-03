@@ -17,8 +17,10 @@
 // and removed or dragged there like any card.
 // Drag rows to reorder the battlefields, mainboard and sideboard, or to move cards between the
 // mainboard and sideboard.
+// The search bar (search, tabs, + Add combo) sticks just below the page bar while the page
+// scrolls, so it can always be used; the page bar's height is measured into --ed-top.
 // Changes go out through `change`.
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cardStore } from '../stores/cards.js';
 import { groupStore } from '../stores/library.js';
 import { insertSummary } from '../library/deck.js';
@@ -48,6 +50,21 @@ function say(text) {
   messageTimer = setTimeout(() => (message.value = ''), 3500);
 }
 onBeforeUnmount(() => clearTimeout(messageTimer));
+
+// Where the sticky search bar sits: below the page's own bar (sticky too), whatever its height
+const root = ref(null);
+let barObserver = null;
+onMounted(() => {
+  // The page bar is the page's first element, just before its <main>
+  let bar = root.value?.closest('main')?.previousElementSibling ?? null;
+  while (bar && !bar.classList.contains('page-bar')) bar = bar.previousElementSibling;
+  if (!bar || typeof ResizeObserver === 'undefined') return;
+  const set = () => root.value?.style.setProperty('--ed-top', `${Math.round(bar.getBoundingClientRect().height)}px`);
+  set();
+  barObserver = new ResizeObserver(set);
+  barObserver.observe(bar);
+});
+onBeforeUnmount(() => barObserver?.disconnect());
 
 // --- search results (drawn a batch per frame, so long lists don't block) --------------------
 const results = computed(() =>
@@ -246,7 +263,7 @@ function openRow(section, row) {
 </script>
 
 <template>
-  <div class="ed-root">
+  <div ref="root" class="ed-root">
     <div class="ed-search-side">
       <div class="ed-bar">
         <input v-model="query" type="search" class="search ed-search" placeholder="Search card names and text…" aria-label="Search card names and text" />

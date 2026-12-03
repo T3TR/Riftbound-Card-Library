@@ -4522,20 +4522,32 @@ a.price-label:focus-visible {
   gap: 14px;
   align-items: start;
 }
+.ed-root {
+  --ed-top: 60px; /* the page bar's height, measured by DeckEdit.vue */
+}
+/* Wide screens: the search column sticks below the page bar and scrolls its results on its own */
 .ed-search-side {
   position: sticky;
-  top: 12px;
+  top: calc(var(--header-h) + var(--ed-top) + 12px);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - var(--header-h) - var(--ed-top) - 24px);
   min-width: 0;
 }
+/* The search, its tabs and + Add combo stay on screen however far the page scrolls (also once
+   the column has been pushed up by the end of the deck), cards passing under them */
 .ed-bar {
+  position: sticky;
+  top: calc(var(--header-h) + var(--ed-top));
+  z-index: 6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  padding-block: 8px;
+  margin-block: -8px;
+  background: var(--bg);
 }
 .ed-search {
   flex: 1 1 220px;
@@ -4730,6 +4742,11 @@ a.price-label:focus-visible {
   .ed-search-side {
     position: static;
     max-height: none;
+  }
+  /* One column: the bar's box is the whole editor (not just the search side), so it stays
+     stuck over the deck below the results too */
+  .ed-search-side {
+    display: contents;
   }
   .ed-results {
     max-height: 420px;
