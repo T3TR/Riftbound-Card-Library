@@ -10,6 +10,7 @@ import { getTopdeckKey, refreshTournaments } from './sources/topdeck.js';
 import { refreshUvs, uvsEnabled } from './sources/uvs.js';
 import { openriftDecksEnabled, openriftEventsEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
 import { openUvsStore } from './sources/uvsStore.js';
+import { loadCoreRules, refreshCoreRules } from './sources/rules.js';
 import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
@@ -179,6 +180,35 @@ app.get('/api/languages', async (req, res, next) => {
   }
 });
 
+// The Core Rules (data/rules/core-rules.json): at startup (and once a day) the Rules Hub's
+// "last updated" date is checked and the PDF downloaded and parsed only when it changed.
+let rulesBody = null;
+let rulesCheck = null; // the running check, if any
+let rulesCheckedAt = null;
+function checkRules() {
+  rulesCheck ??= refreshCoreRules()
+    .then((result) => {
+      if (result.status === 'error') console.error('Rules: could not check the Rules Hub (keeping the saved copy):', result.message);
+      else rulesCheckedAt = result.checkedAt;
+      if (result.rules) rulesBody = prepareJson({ ...result.rules, checkedAt: rulesCheckedAt });
+    })
+    .finally(() => (rulesCheck = null));
+  return rulesCheck;
+}
+app.get('/api/rules/core', async (req, res, next) => {
+  try {
+    if (!rulesBody) {
+      const saved = await loadCoreRules();
+      if (saved) rulesBody = prepareJson({ ...saved, checkedAt: rulesCheckedAt });
+      else await checkRules(); // first run: nothing saved yet, so wait for the download
+    }
+    if (!rulesBody) return res.status(503).json({ error: 'The Core Rules could not be downloaded yet' });
+    sendPrepared(req, res, rulesBody);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.post('/api/sync', async (req, res) => {
   try {
     cache = await syncCards();
@@ -342,6 +372,8 @@ if (client) {
 app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`);
   runGlyphCheck();
+  checkRules();
+  setInterval(checkRules, 24 * 60 * 60 * 1000).unref();
   console.log(`Refreshing cards${PRICES_ENABLED ? ' and prices' : ''} every ${REFRESH_INTERVAL_MS / 60000} minutes.`);
   setTimeout(() => {
     scheduledRefresh();

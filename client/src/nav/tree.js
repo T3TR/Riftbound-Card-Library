@@ -8,7 +8,8 @@
 //   │  └─ Synergies           (stored type "synergy")                        #/library/synergies/<id>
 //   ├─ Collection             #/collection
 //   ├─ Tournaments            #/meta/tournaments (#/tournaments still works)
-//   └─ Meta Breakdown         #/meta/breakdown
+//   ├─ Meta Breakdown         #/meta/breakdown
+//   └─ Rules                  #/rules/core (Core Rules, Card Legality, Erratas, Patch Notes)
 //
 // Each section is an accordion that opens below itself; `expanded` is the set of open
 // section ids, and the path to the current page opens by itself.
@@ -30,6 +31,7 @@ export const NAV = {
     { id: 'collection', label: 'Collection', href: '#/collection' },
     { id: 'tournaments', label: 'Tournaments', href: '#/meta/tournaments', tab: 'meta', sub: 'tournaments' },
     { id: 'breakdown', label: 'Meta Breakdown', href: '#/meta/breakdown', tab: 'meta', sub: 'breakdown' },
+    { id: 'rules', label: 'Rules', href: '#/rules/core' },
   ],
 };
 

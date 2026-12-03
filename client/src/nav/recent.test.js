@@ -26,6 +26,9 @@ describe('the recent-pages trail', () => {
     expect(walk(['#/cards', '#/cards?q=jinx', '#/cards?sort=name'])).toHaveLength(1);
     expect(walk(['#/meta', '#/meta/tournaments', '#/meta/tournaments?range=6m', '#/tournaments'])).toHaveLength(1);
     expect(walk(['#/builder', '#/builder/decks'])).toHaveLength(1);
+    // a rules search (#/rules/core/144.3) is the Core Rules page, not a place of its own
+    expect(walk(['#/rules', '#/rules/core', '#/rules/core/144.3', '#/rules/core/standard%20move'])).toHaveLength(1);
+    expect(placeLabel(placeOf('#/rules/core/144.3'))).toBe('Core Rules');
     expect(placeHref(placeOf('#/library/combos/burn?x=1'))).toBe('#/library/combos/burn');
   });
   it('a deck or group is labelled with its current name (a rename shows), else its kind', () => {

@@ -9,13 +9,14 @@ export const MAX_RECENT = 4;
 export const RECENT_KEY = 'rbdb.recentPages';
 
 // The default sub-page of tabs that have them (so #/meta and #/meta/tournaments are one place)
-const DEFAULT_SUB = { meta: 'tournaments', builder: 'decks', library: 'combos' };
+const DEFAULT_SUB = { meta: 'tournaments', builder: 'decks', library: 'combos', rules: 'core' };
 
 /** A place from a location hash: { tab, sub, item } (no query), e.g. #/builder/decks/abc?x=1. */
 export function placeOf(hash) {
   const tab = tabFromHash(hash);
   const sub = tab === 'cards' || tab === 'collection' ? '' : subFromHash(hash) || DEFAULT_SUB[tab] || '';
-  return { tab, sub, item: tab === 'cards' || tab === 'collection' ? '' : itemFromHash(hash) };
+  // The Rules' item is a search (#/rules/core/144.3), not a place of its own
+  return { tab, sub, item: tab === 'cards' || tab === 'collection' || tab === 'rules' ? '' : itemFromHash(hash) };
 }
 
 /** A place's key and link: "#/builder/decks/abc". */
@@ -39,6 +40,10 @@ const PAGE_LABELS = {
   'builder/combos': 'My Combos',
   'library/combos': 'Combos',
   'library/synergies': 'Synergies',
+  'rules/core': 'Core Rules',
+  'rules/legality': 'Card Legality',
+  'rules/errata': 'Erratas',
+  'rules/patch-notes': 'Patch Notes',
 };
 const NOUNS = { decks: 'Deck', combos: 'Combo', synergies: 'Synergy' };
 
