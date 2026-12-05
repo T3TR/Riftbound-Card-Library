@@ -2,12 +2,12 @@
   "source": "Riot card gallery (riftbound-card-data)",
   "sourceId": "riot",
   "sourceUrl": "https://playriftbound.com/en-us/card-gallery/",
-  "sourceFetchedAt": "2026-12-03T15:41:07.887Z",
+  "sourceFetchedAt": "2026-12-05T11:38:34.640Z",
   "sourceOrigin": "live",
-  "syncedAt": "2026-12-03T15:41:08.085Z",
+  "syncedAt": "2026-12-05T11:38:35.014Z",
   "legalityChecked": "2026-11-17",
   "correctionsChecked": "2026-11-29",
-  "cardCount": 1756,
+  "cardCount": 1762,
   "setCount": 11,
-  "promoCount": 348
+  "promoCount": 354
 }

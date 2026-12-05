@@ -40,9 +40,9 @@ describe('side nav tree', () => {
 });
 
 describe('side nav order', () => {
-  it('lists Card Gallery, Deck Builder, Card Groups, Collection, Tournaments, Meta Breakdown at the top level', () => {
-    expect(NAV.children.map((n) => n.label)).toEqual(['Card Gallery', 'Deck Builder', 'Card Groups', 'Collection', 'Tournaments', 'Meta Breakdown']);
-    expect(NAV.children.filter((n) => n.href).map((n) => n.href)).toEqual(['#/cards', '#/builder/decks', '#/collection', '#/meta/tournaments', '#/meta/breakdown']);
+  it('lists Card Gallery, Deck Builder, Card Groups, Collection, Tournaments, Meta Breakdown, Rules at the top level', () => {
+    expect(NAV.children.map((n) => n.label)).toEqual(['Card Gallery', 'Deck Builder', 'Card Groups', 'Collection', 'Tournaments', 'Meta Breakdown', 'Rules']);
+    expect(NAV.children.filter((n) => n.href).map((n) => n.href)).toEqual(['#/cards', '#/builder/decks', '#/collection', '#/meta/tournaments', '#/meta/breakdown', '#/rules/core']);
   });
   it('marks Tournaments and Meta Breakdown current on their own pages (#/meta alone is Tournaments)', () => {
     const tournaments = nodeAt(['tournaments']);

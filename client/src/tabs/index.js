@@ -13,6 +13,7 @@ const DeckBuilderView = defineAsyncComponent(() => import('../views/DeckBuilderV
 const LibraryView = defineAsyncComponent(() => import('../views/LibraryView.vue'));
 const CollectionView = defineAsyncComponent(() => import('../views/CollectionView.vue'));
 const MetaView = defineAsyncComponent(() => import('../views/MetaView.vue'));
+const RulesView = defineAsyncComponent(() => import('../views/RulesView.vue'));
 
 export const TABS = [
   { id: 'cards', label: 'Card Gallery', component: CardsView },
@@ -21,6 +22,8 @@ export const TABS = [
   { id: 'collection', label: 'Collection', component: CollectionView },
   // Tournaments (#/meta/tournaments) and Meta Breakdown (#/meta/breakdown)
   { id: 'meta', label: 'Tournaments and Meta Breakdown', component: MetaView },
+  // Core Rules (#/rules/core, the default), Card Legality, Erratas, Patch Notes
+  { id: 'rules', label: 'Rules', component: RulesView },
 ];
 
 export const DEFAULT_TAB = TABS[0].id;

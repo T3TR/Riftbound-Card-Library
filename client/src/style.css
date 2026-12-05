@@ -5327,3 +5327,391 @@ a.price-label:focus-visible {
 .ed-bar .ed-combo {
   margin-left: 0;
 }
+
+/* --- Rules (#/rules): Core Rules with an index and search; Card Legality, Erratas, Patch Notes --- */
+.rules-page {
+  --rules-top: 120px; /* below the sticky page bar */
+  padding-bottom: 48px;
+}
+.rules-bar .search {
+  flex: 0 1 360px;
+  min-width: 200px;
+}
+.rules-updated {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.rules-updated b {
+  color: var(--text);
+}
+.rules-updated a {
+  margin-left: 10px;
+  color: var(--accent);
+}
+.rules-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 16px;
+}
+.rules-page .rn {
+  flex: none;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* The index */
+.rules-index {
+  position: sticky;
+  top: var(--rules-top);
+  max-height: calc(100vh - var(--rules-top) - 16px);
+  overflow-y: auto;
+  padding: 16px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+.rules-index ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rules-index-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 8px;
+  color: var(--text);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+}
+.rules-index-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.rules-index-section:hover,
+.rules-index a:hover {
+  background: var(--surface-2);
+}
+.rules-index .chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.rules-index-section[aria-expanded='true'] .chevron,
+.rule-card.open .rule-card-head .chevron {
+  transform: rotate(90deg);
+}
+.rules-index-topics {
+  padding-left: 12px !important;
+}
+.rules-index a {
+  display: flex;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.rules-index a.rules-index-topic {
+  margin-top: 6px;
+  color: var(--text);
+  font-weight: 600;
+}
+.rules-index a.current {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.rules-index-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The rules */
+/* The panels: the rules column, Card Legality, an article */
+.rules-panel {
+  padding: 16px 20px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+/* Section titles (000 Golden and Silver Rules) and topic titles (001 Golden Rule) have a line under them */
+.rules-section-title,
+.rules-panel-title {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.4rem;
+  line-height: 1.2;
+  scroll-margin-top: var(--rules-top);
+}
+.rules-section + .rules-section .rules-section-title {
+  margin-top: 28px;
+}
+/* A topic and its base rules, in a box of their own */
+.rules-topic {
+  margin-bottom: 14px;
+  padding: 12px 14px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.rules-topic-title {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--section-title-size);
+  scroll-margin-top: var(--rules-top);
+}
+.rule-card {
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  scroll-margin-top: var(--rules-top);
+}
+.rule-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.rule-card-head:disabled {
+  cursor: default;
+}
+.rule-card-head:hover:not(:disabled) {
+  background: var(--surface);
+  border-radius: 8px;
+}
+.rule-card-head .chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.rule-card-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rule-card-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.rule-card-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid var(--border);
+}
+.rule-row {
+  display: flex;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  line-height: 1.5;
+  scroll-margin-top: var(--rules-top);
+}
+.rule-row .rn {
+  min-width: 5.5em;
+  text-decoration: none;
+}
+.rule-row .rn:hover {
+  text-decoration: underline;
+}
+.rule-row.depth-1 { padding-left: 24px; }
+.rule-row.depth-2 { padding-left: 44px; }
+.rule-row.depth-3 { padding-left: 64px; }
+.rule-row.depth-4 { padding-left: 84px; }
+.rule-row.target {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.rule-text {
+  flex: 1;
+  min-width: 0;
+}
+.rule-text p {
+  margin: 0;
+}
+.rule-text p + p {
+  margin-top: 6px;
+}
+.rule-text .b {
+  font-weight: 700;
+}
+.rule-text .i {
+  font-style: italic;
+}
+.rule-text .rule-example {
+  padding: 4px 10px;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+}
+.rule-text mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text);
+}
+.rule-ref {
+  color: var(--accent);
+}
+.rules-source {
+  margin-top: 24px;
+  font-size: 0.85rem;
+}
+.rules-source a {
+  color: var(--accent);
+}
+
+/* Card Legality: a list's title, date and intro, then a gray box per banned category */
+.legality-list + .legality-list {
+  margin-top: 32px;
+}
+.legality-updated,
+.legality-intro {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.legality-updated b {
+  color: var(--text);
+}
+.legality-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.legality-group {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.legality-group h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--section-title-size);
+}
+.legality-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.legality-group ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+/* Erratas and Patch Notes: a sub-tab per set, then the article */
+.rules-articles {
+  margin-top: 16px;
+}
+.rules-subtabs {
+  margin-bottom: 14px;
+}
+.rules-article {
+  max-width: 980px;
+}
+.rules-article-head .rules-panel-title {
+  margin-bottom: 4px;
+}
+.rules-article-head .status {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+}
+.rules-article a {
+  color: var(--accent);
+}
+.rules-article-body {
+  line-height: 1.6;
+}
+.rules-article-body h2,
+.rules-article-body h3,
+.rules-article-body h4,
+.rules-article-body h5 {
+  margin: 22px 0 8px;
+  line-height: 1.3;
+}
+.rules-article-body h2 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.25rem;
+}
+.rules-article-body h3 {
+  font-size: 1.1rem;
+}
+.rules-article-body h4,
+.rules-article-body h5 {
+  font-size: 1rem;
+}
+.rules-article-body p {
+  margin: 0 0 10px;
+}
+.rules-article-body ul,
+.rules-article-body ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.rules-article-body li + li {
+  margin-top: 4px;
+}
+.rules-article-body hr {
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.rules-article-body img {
+  display: block;
+  max-width: min(100%, 480px);
+  height: auto;
+  margin: 10px 0;
+  border-radius: 8px;
+}
+.rules-article-body table {
+  border-collapse: collapse;
+  margin: 0 0 12px;
+}
+.rules-article-body td,
+.rules-article-body th {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+.rule-row.context {
+  opacity: 0.6;
+}

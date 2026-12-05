@@ -85851,6 +85851,69 @@
     "bans": []
   },
   {
+    "id": "rad-r01-promo-gift-of-the-rift",
+    "name": "Fury Rune (Promo)",
+    "riftbound_id": "rad-r01-promo-gift-of-the-rift",
+    "public_code": "RAD-R01c-P",
+    "collector_number": 1,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Fury"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://openrift.app/media/cards/01a242d5-3629-7ff8-b402-fd70c31a7b35-full.webp",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Fury Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": null,
+      "promo": true,
+      "promo_label": "Gift of the Rift Bundle",
+      "promo_kinds": [
+        "promo",
+        "gift-of-the-rift"
+      ],
+      "foil_only": true,
+      "finish": "foil",
+      "source": {
+        "name": "OpenRift",
+        "url": "https://openrift.app/cards/fury-rune",
+        "printing": "RAD-R01c-P-EN"
+      }
+    },
+    "bans": []
+  },
+  {
     "id": "rad-r01-promo-nexus-rad-altart",
     "name": "Fury Rune (Promo)",
     "riftbound_id": "rad-r01-promo-nexus-rad-altart",
@@ -85909,6 +85972,69 @@
         "name": "OpenRift",
         "url": "https://openrift.app/cards/fury-rune",
         "printing": "RAD-R01b-P-EN"
+      }
+    },
+    "bans": []
+  },
+  {
+    "id": "rad-r02-promo-gift-of-the-rift",
+    "name": "Calm Rune (Promo)",
+    "riftbound_id": "rad-r02-promo-gift-of-the-rift",
+    "public_code": "RAD-R02c-P",
+    "collector_number": 2,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Calm"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://openrift.app/media/cards/01a242d4-51e3-7065-8760-a0c452ab45b4-full.webp",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Calm Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": null,
+      "promo": true,
+      "promo_label": "Gift of the Rift Bundle",
+      "promo_kinds": [
+        "promo",
+        "gift-of-the-rift"
+      ],
+      "foil_only": true,
+      "finish": "foil",
+      "source": {
+        "name": "OpenRift",
+        "url": "https://openrift.app/cards/calm-rune",
+        "printing": "RAD-R02c-P-EN"
       }
     },
     "bans": []
@@ -85977,6 +86103,69 @@
     "bans": []
   },
   {
+    "id": "rad-r03-promo-gift-of-the-rift",
+    "name": "Mind Rune (Promo)",
+    "riftbound_id": "rad-r03-promo-gift-of-the-rift",
+    "public_code": "RAD-R03c-P",
+    "collector_number": 3,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Mind"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://openrift.app/media/cards/01a242d4-e6d9-75d9-b7c2-1083ceeef69a-full.webp",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Mind Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": null,
+      "promo": true,
+      "promo_label": "Gift of the Rift Bundle",
+      "promo_kinds": [
+        "promo",
+        "gift-of-the-rift"
+      ],
+      "foil_only": true,
+      "finish": "foil",
+      "source": {
+        "name": "OpenRift",
+        "url": "https://openrift.app/cards/mind-rune",
+        "printing": "RAD-R03c-P-EN"
+      }
+    },
+    "bans": []
+  },
+  {
     "id": "rad-r03-promo-nexus-rad-altart",
     "name": "Mind Rune (Promo)",
     "riftbound_id": "rad-r03-promo-nexus-rad-altart",
@@ -86035,6 +86224,69 @@
         "name": "OpenRift",
         "url": "https://openrift.app/cards/mind-rune",
         "printing": "RAD-R03b-P-EN"
+      }
+    },
+    "bans": []
+  },
+  {
+    "id": "rad-r04-promo-gift-of-the-rift",
+    "name": "Body Rune (Promo)",
+    "riftbound_id": "rad-r04-promo-gift-of-the-rift",
+    "public_code": "RAD-R04c-P",
+    "collector_number": 4,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Body"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://openrift.app/media/cards/01a242d2-1aef-7614-9fd4-d0887ca0c9f2-full.webp",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Body Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": null,
+      "promo": true,
+      "promo_label": "Gift of the Rift Bundle",
+      "promo_kinds": [
+        "promo",
+        "gift-of-the-rift"
+      ],
+      "foil_only": true,
+      "finish": "foil",
+      "source": {
+        "name": "OpenRift",
+        "url": "https://openrift.app/cards/body-rune",
+        "printing": "RAD-R04c-P-EN"
       }
     },
     "bans": []
@@ -86103,6 +86355,69 @@
     "bans": []
   },
   {
+    "id": "rad-r05-promo-gift-of-the-rift",
+    "name": "Chaos Rune (Promo)",
+    "riftbound_id": "rad-r05-promo-gift-of-the-rift",
+    "public_code": "RAD-R05c-P",
+    "collector_number": 5,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Chaos"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://openrift.app/media/cards/01a242d4-99f5-7657-ad4d-9e8093bfdfcc-full.webp",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Chaos Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": null,
+      "promo": true,
+      "promo_label": "Gift of the Rift Bundle",
+      "promo_kinds": [
+        "promo",
+        "gift-of-the-rift"
+      ],
+      "foil_only": true,
+      "finish": "foil",
+      "source": {
+        "name": "OpenRift",
+        "url": "https://openrift.app/cards/chaos-rune",
+        "printing": "RAD-R05c-P-EN"
+      }
+    },
+    "bans": []
+  },
+  {
     "id": "rad-r05-promo-nexus-rad-altart",
     "name": "Chaos Rune (Promo)",
     "riftbound_id": "rad-r05-promo-nexus-rad-altart",
@@ -86161,6 +86476,69 @@
         "name": "OpenRift",
         "url": "https://openrift.app/cards/chaos-rune",
         "printing": "RAD-R05b-P-EN"
+      }
+    },
+    "bans": []
+  },
+  {
+    "id": "rad-r06-promo-gift-of-the-rift",
+    "name": "Order Rune (Promo)",
+    "riftbound_id": "rad-r06-promo-gift-of-the-rift",
+    "public_code": "RAD-R06c-P",
+    "collector_number": 6,
+    "attributes": {
+      "energy": null,
+      "might": null,
+      "power": null,
+      "might_bonus": null
+    },
+    "classification": {
+      "type": "Rune",
+      "supertype": "Basic",
+      "rarity": "Common",
+      "domain": [
+        "Order"
+      ]
+    },
+    "text": {
+      "rich": "",
+      "plain": "",
+      "flavour": null
+    },
+    "set": {
+      "set_id": "RAD",
+      "label": "Radiance"
+    },
+    "media": {
+      "image_url": "https://openrift.app/media/cards/01a242d7-8613-75da-84c4-3fb9c270920d-full.webp",
+      "width": 744,
+      "height": 1039,
+      "artist": "Greg Ghielmetti & Leah Chen",
+      "artists": [
+        "Greg Ghielmetti & Leah Chen"
+      ],
+      "accessibility_text": "Riftbound Rune: Order Rune."
+    },
+    "tags": [],
+    "orientation": "portrait",
+    "metadata": {
+      "alternate_art": false,
+      "overnumbered": false,
+      "signature": false,
+      "special": false,
+      "subtitle": null,
+      "promo": true,
+      "promo_label": "Gift of the Rift Bundle",
+      "promo_kinds": [
+        "promo",
+        "gift-of-the-rift"
+      ],
+      "foil_only": true,
+      "finish": "foil",
+      "source": {
+        "name": "OpenRift",
+        "url": "https://openrift.app/cards/order-rune",
+        "printing": "RAD-R06c-P-EN"
       }
     },
     "bans": []
