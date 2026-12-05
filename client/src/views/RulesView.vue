@@ -8,13 +8,14 @@
 // The search takes a rule number ("144.3.c.1": that rule and the ones under it) or words (every
 // rule containing them all, highlighted). A number search lives in the URL (#/rules/core/144.3),
 // so "rule 318" links in the text and the Back button work.
-import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PageBar from '../components/PageBar.vue';
 import RulesArticles from '../components/rules/RulesArticles.vue';
+import RulesHeader from '../components/rules/RulesHeader.vue';
 import RulesLegality from '../components/rules/RulesLegality.vue';
 import { router } from '../tabs/router.js';
 import { loadCoreRules, loadHub, rulesStore } from '../rules/store.js';
-import { buildIndex, formatDate, labelOf, paraText, searchRules, segmentsOf } from '../rules/rules.js';
+import { buildIndex, formatDate, labelOf, paraText, pickAnchor, searchRules, segmentsOf } from '../rules/rules.js';
 
 const PAGES = [
   { id: 'core', label: 'Core Rules' },
@@ -77,9 +78,29 @@ function toggle(id) {
   open.value = next;
 }
 const allOpen = computed(() => index.value.baseById.size > 0 && open.value.size >= index.value.baseById.size);
+// Expand all / Collapse all keep the reader where they were (see pickAnchor)
+const barBottom = () => document.querySelector('.rules-bar')?.getBoundingClientRect().bottom ?? 0;
 function setAll(on) {
+  const titles = [...document.querySelectorAll('.rules-body .rules-section-title, .rules-body .rules-topic-title')].map((el) => ({ id: el.id, top: el.getBoundingClientRect().top }));
+  const anchor = pickAnchor(titles, barBottom(), window.innerHeight);
   open.value = on ? new Set(index.value.baseById.keys()) : new Set();
+  if (!anchor) return;
+  nextTick(() => {
+    const el = document.getElementById(anchor.id);
+    if (el) window.scrollBy({ top: el.getBoundingClientRect().top - anchor.top, behavior: 'instant' });
+  });
 }
+
+// The index sticks just under the page bar, whose height changes as it wraps
+const rulesTop = ref(120);
+let barObserver = null;
+onMounted(() => {
+  const bar = document.querySelector('.rules-bar');
+  if (!bar || typeof ResizeObserver === 'undefined') return;
+  barObserver = new ResizeObserver(() => (rulesTop.value = Math.round(bar.getBoundingClientRect().height) + 12));
+  barObserver.observe(bar);
+});
+onBeforeUnmount(() => barObserver?.disconnect());
 function toggleSection(id) {
   const next = new Set(openSections.value);
   if (next.has(id)) next.delete(id);
@@ -149,8 +170,13 @@ watch(
     </template>
   </PageBar>
 
-  <main class="container rules-page">
+  <main class="container rules-page" :style="{ '--rules-top': `${rulesTop}px` }">
     <template v-if="page.id === 'core'">
+      <RulesHeader title="Core Rules">
+        <span class="rules-header-note">
+          – a copy from the Rules Hub on the official <a href="https://playriftbound.com/" target="_blank" rel="noopener">PlayRiftbound</a> website
+        </span>
+      </RulesHeader>
       <p v-if="rulesStore.error && !core" class="error">Could not load the Core Rules: {{ rulesStore.error }}</p>
       <p v-else-if="!core" class="status">Loading the Core Rules…</p>
       <div v-else class="rules-layout">
@@ -229,9 +255,6 @@ watch(
               </article>
             </div>
           </section>
-          <p class="rules-source status">
-            From the official <a :href="core.source.hubUrl" target="_blank" rel="noopener">Riftbound Rules Hub</a>. Checked for updates each time the app starts.
-          </p>
         </div>
       </div>
     </template>
@@ -240,7 +263,7 @@ watch(
       <p v-if="rulesStore.hubError && !hub" class="error">Could not load the Rules Hub: {{ rulesStore.hubError }}</p>
       <p v-else-if="!hub" class="status">Loading the {{ page.label }}…</p>
       <RulesLegality v-else-if="page.id === 'legality'" :lists="hub.legality" :hub-url="hub.hubUrl" />
-      <RulesArticles v-else :key="page.id" :articles="page.id === 'errata' ? hub.errata : hub.patchNotes" :page="page.id" :current="router.activeItem.value" />
+      <RulesArticles v-else :key="page.id" :articles="page.id === 'errata' ? hub.errata : hub.patchNotes" :page="page.id" :title="page.label" :current="router.activeItem.value" />
     </template>
   </main>
 </template>

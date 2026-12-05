@@ -5,10 +5,12 @@
 // server (headings, paragraphs, lists, bold, italics, links, images), so it's shown as it is.
 import { computed } from 'vue';
 import { formatDate } from '../../rules/rules.js';
+import RulesHeader from './RulesHeader.vue';
 
 const props = defineProps({
   articles: { type: Array, required: true },
   page: { type: String, required: true }, // "errata" or "patch-notes"
+  title: { type: String, required: true }, // "Erratas" or "Patch Notes"
   current: { type: String, default: '' }, // the open article's id
 });
 const article = computed(() => props.articles.find((a) => a.id === props.current) ?? props.articles[0] ?? null);
@@ -16,6 +18,7 @@ const article = computed(() => props.articles.find((a) => a.id === props.current
 
 <template>
   <div class="rules-articles">
+    <RulesHeader :title="title">
     <nav class="segmented builder-tabs rules-subtabs" :aria-label="page === 'errata' ? 'Errata by set' : 'Patch notes by set'">
       <a
         v-for="a in articles"
@@ -26,6 +29,7 @@ const article = computed(() => props.articles.find((a) => a.id === props.current
         >{{ a.label }}</a
       >
     </nav>
+    </RulesHeader>
     <article v-if="article" class="rules-panel rules-article">
       <header class="rules-article-head">
         <h2 class="rules-panel-title">{{ article.title }}</h2>
