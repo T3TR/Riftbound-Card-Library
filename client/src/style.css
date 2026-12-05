@@ -5330,7 +5330,7 @@ a.price-label:focus-visible {
 
 /* --- Rules (#/rules): Core Rules with an index and search; Card Legality, Erratas, Patch Notes --- */
 .rules-page {
-  --rules-top: 120px; /* below the sticky page bar */
+  --rules-top: 120px; /* below the sticky page bar (RulesView measures it) */
   padding-bottom: 48px;
 }
 .rules-bar .search {
@@ -5355,7 +5355,38 @@ a.price-label:focus-visible {
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  margin-top: 16px;
+}
+/* The header over each Rules page: title, then a note or sub-tabs, and a date on the far right */
+.rules-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 16px 0;
+  padding: 12px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.rules-header-title {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.rules-header-note {
+  color: var(--muted);
+}
+.rules-header-note a {
+  color: var(--accent);
+}
+.rules-header-end {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.rules-header-end b {
+  color: var(--text);
 }
 .rules-page .rn {
   flex: none;
@@ -5638,11 +5669,8 @@ a.price-label:focus-visible {
 }
 
 /* Erratas and Patch Notes: a sub-tab per set, then the article */
-.rules-articles {
-  margin-top: 16px;
-}
 .rules-subtabs {
-  margin-bottom: 14px;
+  margin: 0;
 }
 .rules-article {
   max-width: 980px;

@@ -54,5 +54,8 @@ test('reads an article: masthead title and date, and its cleaned text', () => {
   const a = parseArticle(page([{ type: 'articleMasthead', title: 'Radiance Errata Updates', publishDate: '2026-10-09T16:00:00.000Z', description: 'Updates' }, rich('<p>Hey!</p>')]));
   assert.deepEqual(a, { title: 'Radiance Errata Updates', description: 'Updates', publishedAt: '2026-10-09T16:00:00.000Z', html: '<p>Hey!</p>' });
   assert.equal(parseArticle('<html>nothing</html>'), null);
+  // The "[Download Card Errata]" link (a PDF of the same text) is left out
+  const errata = parseArticle(page([rich('<p><a href="https://cdn/x.pdf">[Download Card Errata]</a></p><p>See <a href="https://x/">the FAQ</a>.</p>')]));
+  assert.equal(errata.html, '<p>See <a href="https://x/" target="_blank" rel="noopener noreferrer">the FAQ</a>.</p>');
   assert.equal(textOf('Reaver&rsquo;s&nbsp;Row &#8211; <b>x</b>'), 'Reaver’s Row – x');
 });

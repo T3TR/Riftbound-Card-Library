@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseOf, buildIndex, formatDate, labelOf, numberQuery, searchRules, segmentsOf, termsOf } from './rules.js';
+import { baseOf, buildIndex, formatDate, labelOf, numberQuery, pickAnchor, searchRules, segmentsOf, termsOf } from './rules.js';
 
 const rule = (id, text, extra = {}) => ({ id, depth: id.split('.').length - 1, kind: 'rule', p: text ? [{ r: [[text]] }] : [], ...extra });
 const RULES = [
@@ -78,5 +78,18 @@ describe('Core Rules index', () => {
   it('formats dates', () => {
     expect(formatDate('October 9, 2026')).toBe('October 9, 2026');
     expect(formatDate('2026-10-09')).toBe('October 9, 2026');
+  });
+
+  it('Expand all keeps the reader in place: the topmost title on screen, else the section being read', () => {
+    const titles = [
+      { id: 'rule-300', top: -900 },
+      { id: 'rule-301', top: -200 },
+      { id: 'rule-318', top: 340 },
+      { id: 'rule-325', top: 700 },
+    ];
+    expect(pickAnchor(titles, 100, 800)).toEqual({ id: 'rule-318', top: 340 });
+    // no title on screen: the one above jumps to just under the bar
+    expect(pickAnchor(titles.slice(0, 2), 100, 800)).toEqual({ id: 'rule-301', top: 100 });
+    expect(pickAnchor([{ id: 'rule-000', top: 900 }], 100, 800)).toBeNull();
   });
 });
