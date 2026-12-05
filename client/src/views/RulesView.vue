@@ -1,6 +1,7 @@
 <script setup>
 // #/rules/<page>: the official Riftbound rules. Core Rules (the default) is the rules document
-// with an index and a search; Card Legality, Erratas and Patch Notes come next.
+// with an index and a search; Card Legality, Erratas and Patch Notes are from the Rules Hub
+// (RulesLegality.vue, RulesArticles.vue), loaded the first time one of them opens.
 //
 // Core Rules: on the left an index (sections > topics > base rules), on the right the rules,
 // one card per base rule ("103"), closed until opened; opening one shows all of its sub-rules.
@@ -9,8 +10,10 @@
 // so "rule 318" links in the text and the Back button work.
 import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue';
 import PageBar from '../components/PageBar.vue';
+import RulesArticles from '../components/rules/RulesArticles.vue';
+import RulesLegality from '../components/rules/RulesLegality.vue';
 import { router } from '../tabs/router.js';
-import { loadCoreRules, rulesStore } from '../rules/store.js';
+import { loadCoreRules, loadHub, rulesStore } from '../rules/store.js';
 import { buildIndex, formatDate, labelOf, paraText, searchRules, segmentsOf } from '../rules/rules.js';
 
 const PAGES = [
@@ -22,6 +25,7 @@ const PAGES = [
 const page = computed(() => PAGES.find((p) => p.id === router.activeSub.value) ?? PAGES[0]);
 
 const core = computed(() => rulesStore.core);
+const hub = computed(() => rulesStore.hub);
 const index = computed(() => buildIndex(core.value?.rules));
 const lastUpdated = computed(() => formatDate(core.value?.source?.lastUpdated || core.value?.source?.pdfLastUpdated));
 
@@ -119,18 +123,24 @@ onMounted(() => loadCoreRules().then(scrollToTarget).catch(() => {}));
 onActivated(() => {
   if (!rulesStore.core && !rulesStore.loading) loadCoreRules().catch(() => {});
 });
+// The Rules Hub's pages load the first time one of them opens
+watch(
+  () => page.value.id,
+  (id) => id !== 'core' && !rulesStore.hub && !rulesStore.hubLoading && loadHub().catch(() => {}),
+  { immediate: true },
+);
 </script>
 
 <template>
   <PageBar title="Rules" class="rules-bar">
-    <nav class="segmented builder-tabs rules-tabs" aria-label="Rules pages">
-      <a v-for="p in PAGES" :key="p.id" :href="`#/rules/${p.id}`" :class="{ active: page.id === p.id }" :aria-current="page.id === p.id ? 'page' : undefined">{{ p.label }}</a>
-    </nav>
     <template v-if="page.id === 'core'">
       <input v-model="query" type="search" class="search" placeholder="Search a rule number (144.3.c.1) or words…" aria-label="Search the Core Rules by rule number or words" />
       <span v-if="countText" class="collection-count" role="status">{{ countText }}</span>
       <button v-if="query" type="button" class="link-button" @click="query = ''">Clear</button>
     </template>
+    <nav class="segmented builder-tabs rules-tabs" aria-label="Rules pages">
+      <a v-for="p in PAGES" :key="p.id" :href="`#/rules/${p.id}`" :class="{ active: page.id === p.id }" :aria-current="page.id === p.id ? 'page' : undefined">{{ p.label }}</a>
+    </nav>
     <template v-if="page.id === 'core' && core" #after>
       <span class="rules-updated">
         Last updated: <b>{{ lastUpdated }}</b>
@@ -178,13 +188,14 @@ onActivated(() => {
         </aside>
 
         <!-- The rules -->
-        <div class="rules-body">
+        <div class="rules-panel rules-body">
           <p v-if="searching && !result.matches.size" class="status">No rules match “{{ query }}”.</p>
           <section v-for="s in visible" :key="s.rule?.id ?? 'intro'" class="rules-section">
             <h2 v-if="s.rule" :id="`rule-${s.rule.id}`" class="rules-section-title">
               <span class="rn">{{ s.rule.id }}</span>{{ s.rule.title }}
             </h2>
-            <template v-for="t in s.topics" :key="t.rule?.id ?? t.bases[0]?.id">
+            <!-- Each topic (001 Golden Rule, 050 Silver Rule, ...) and its base rules in a box of its own -->
+            <div v-for="t in s.topics" :key="t.rule?.id ?? t.bases[0]?.id" class="rules-topic">
               <h3 v-if="t.rule" :id="`rule-${t.rule.id}`" class="rules-topic-title">
                 <span class="rn">{{ t.rule.id }}</span>{{ t.rule.title }}
               </h3>
@@ -216,7 +227,7 @@ onActivated(() => {
                   </div>
                 </div>
               </article>
-            </template>
+            </div>
           </section>
           <p class="rules-source status">
             From the official <a :href="core.source.hubUrl" target="_blank" rel="noopener">Riftbound Rules Hub</a>. Checked for updates each time the app starts.
@@ -225,9 +236,11 @@ onActivated(() => {
       </div>
     </template>
 
-    <section v-else class="rules-coming">
-      <h2>{{ page.label }}</h2>
-      <p class="status">Coming next: this page will show the {{ page.label }} from the official Rules Hub.</p>
-    </section>
+    <template v-else>
+      <p v-if="rulesStore.hubError && !hub" class="error">Could not load the Rules Hub: {{ rulesStore.hubError }}</p>
+      <p v-else-if="!hub" class="status">Loading the {{ page.label }}…</p>
+      <RulesLegality v-else-if="page.id === 'legality'" :lists="hub.legality" :hub-url="hub.hubUrl" />
+      <RulesArticles v-else :key="page.id" :articles="page.id === 'errata' ? hub.errata : hub.patchNotes" :page="page.id" :current="router.activeItem.value" />
+    </template>
   </main>
 </template>

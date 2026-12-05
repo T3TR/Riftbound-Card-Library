@@ -11,6 +11,7 @@ import { refreshUvs, uvsEnabled } from './sources/uvs.js';
 import { openriftDecksEnabled, openriftEventsEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
 import { openUvsStore } from './sources/uvsStore.js';
 import { loadCoreRules, refreshCoreRules } from './sources/rules.js';
+import { loadHub, refreshHub } from './sources/rulesHub.js';
 import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
 import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
 
@@ -180,30 +181,53 @@ app.get('/api/languages', async (req, res, next) => {
   }
 });
 
-// The Core Rules (data/rules/core-rules.json): at startup (and once a day) the Rules Hub's
-// "last updated" date is checked and the PDF downloaded and parsed only when it changed.
+// The Rules page. The Core Rules (data/rules/core-rules.json): at startup (and once a day) the
+// Rules Hub's "last updated" date is checked and the PDF downloaded and parsed only when it
+// changed. The hub's legality lists, patch notes and errata (data/rules/hub.json) are read again
+// at the same time.
 let rulesBody = null;
+let hubBody = null;
 let rulesCheck = null; // the running check, if any
 let rulesCheckedAt = null;
 function checkRules() {
-  rulesCheck ??= refreshCoreRules()
-    .then((result) => {
+  rulesCheck ??= Promise.all([
+    refreshCoreRules().then((result) => {
       if (result.status === 'error') console.error('Rules: could not check the Rules Hub (keeping the saved copy):', result.message);
       else rulesCheckedAt = result.checkedAt;
       if (result.rules) rulesBody = prepareJson({ ...result.rules, checkedAt: rulesCheckedAt });
-    })
-    .finally(() => (rulesCheck = null));
+    }),
+    refreshHub().then((result) => {
+      if (result.status === 'error') console.error('Rules Hub: could not read the legality, patch notes and errata (keeping the saved copy):', result.message);
+      if (result.hub) hubBody = prepareJson(result.hub);
+    }),
+  ]).finally(() => (rulesCheck = null));
   return rulesCheck;
+}
+// Serve the saved copy; with none yet (first run), wait for the download
+async function rulesFile(get, load) {
+  if (!get()) {
+    const saved = await load();
+    if (saved) return saved;
+    await checkRules();
+  }
+  return null;
 }
 app.get('/api/rules/core', async (req, res, next) => {
   try {
-    if (!rulesBody) {
-      const saved = await loadCoreRules();
-      if (saved) rulesBody = prepareJson({ ...saved, checkedAt: rulesCheckedAt });
-      else await checkRules(); // first run: nothing saved yet, so wait for the download
-    }
+    const saved = await rulesFile(() => rulesBody, loadCoreRules);
+    if (saved) rulesBody = prepareJson({ ...saved, checkedAt: rulesCheckedAt });
     if (!rulesBody) return res.status(503).json({ error: 'The Core Rules could not be downloaded yet' });
     sendPrepared(req, res, rulesBody);
+  } catch (err) {
+    next(err);
+  }
+});
+app.get('/api/rules/hub', async (req, res, next) => {
+  try {
+    const saved = await rulesFile(() => hubBody, loadHub);
+    if (saved) hubBody = prepareJson(saved);
+    if (!hubBody) return res.status(503).json({ error: 'The Rules Hub could not be read yet' });
+    sendPrepared(req, res, hubBody);
   } catch (err) {
     next(err);
   }
