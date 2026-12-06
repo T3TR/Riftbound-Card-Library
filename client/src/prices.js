@@ -19,7 +19,7 @@ const CARDMARKET_SEARCH = 'https://www.cardmarket.com/en/Riftbound/Products/Sear
 export const PRICE_KIND = { tcgplayer: 'market', cardmarket: 'low' };
 
 /**
- * The two market links for the detail panel: the product page when PokéWallet has
+ * The two market links for the detail panel: the product page when OpenRift or PokéWallet has
  * one, else a search for the card's name on that market.
  */
 export function marketLinks(card) {
@@ -47,7 +47,7 @@ export function marketLinks(card) {
   ];
 }
 
-/** Where to buy a card on a market: its product page when PokéWallet has one, else a search by name and set. */
+/** Where to buy a card on a market: its product page when OpenRift or PokéWallet has one, else a search by name and set. */
 export function buyUrl(card, market) {
   const p = card?.price ?? {};
   const q = encodeURIComponent([card?.name, card?.set?.label].filter(Boolean).join(' '));

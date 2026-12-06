@@ -13,7 +13,8 @@ import { openUvsStore } from './sources/uvsStore.js';
 import { loadCoreRules, refreshCoreRules } from './sources/rules.js';
 import { loadHub, refreshHub } from './sources/rulesHub.js';
 import { PAGE_LIMIT, createTournamentService, rangeOf } from './tournamentService.js';
-import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, matchStats, priceFields, refreshPrices } from './sources/prices.js';
+import { PRICE_FIELDS, buildPriceIndex, getApiKey, loadPrices, priceFields, refreshPrices } from './sources/prices.js';
+import { loadOpenriftPrices, mergePrices, needsPokewallet, openriftFields, refreshOpenriftPrices } from './sources/openriftPrices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
@@ -34,10 +35,23 @@ if (!cache) {
 }
 console.log(`Loaded ${cache.meta.cardCount} cards (synced ${cache.meta.syncedAt}).`);
 
-// Prices (optional): cached in data/prices.json and merged into the card payload.
-const PRICES_ENABLED = Boolean(getApiKey());
-if (!PRICES_ENABLED) console.log('Prices: no POKEWALLET_API_KEY set (see .env.example), so prices are off.');
-let prices = PRICES_ENABLED ? await loadPrices().catch((err) => (console.error('Could not read prices:', err.message), null)) : null;
+// Prices: OpenRift's for every printing (no key; data/openrift-prices.json, refreshed daily), and
+// PokéWallet's (optional, POKEWALLET_API_KEY; data/prices.json) only for what OpenRift has no price
+// for. PRICES_ENABLED=false turns prices off.
+const PRICES_ENABLED = !/^(0|false|off|no)$/i.test(process.env.PRICES_ENABLED ?? '');
+const POKEWALLET_ENABLED = PRICES_ENABLED && Boolean(getApiKey());
+if (PRICES_ENABLED && !POKEWALLET_ENABLED) console.log('Prices: from OpenRift; no POKEWALLET_API_KEY set (see .env.example), so no PokéWallet prices for what OpenRift lacks.');
+let prices = POKEWALLET_ENABLED ? await loadPrices().catch((err) => (console.error('Could not read prices:', err.message), null)) : null;
+let openriftPrices = PRICES_ENABLED ? await loadOpenriftPrices().catch((err) => (console.error('Could not read the OpenRift prices:', err.message), null)) : null;
+
+let priceStats = null; // the last counts, for the log
+
+/** A printing's prices: OpenRift's, PokéWallet's for what OpenRift lacks. */
+function cardPrice(card, index) {
+  const merged = mergePrices(openriftFields(card, openriftPrices), index ? priceFields(card, index) : null);
+  if (!merged || (merged.usd === null && merged.eur === null && !merged.tcgplayerUrl && !merged.cardmarketUrl)) return null;
+  return merged;
+}
 
 // Tournaments: TopDeck.gg results (needs TOPDECK_API_KEY), cached in data/tournaments.json, and
 // UVS Games results (no key; UVS_ENABLED=false turns them off), cached in data/tournaments-uvs.json.
@@ -55,16 +69,25 @@ if (!TOPDECK_ENABLED) console.log(`Tournaments: no TOPDECK_API_KEY set (see .env
 // API bodies are serialised and compressed once per (re)load, not per request.
 function buildBodies(c) {
   const index = prices ? buildPriceIndex(prices) : null;
+  const stats = { total: c.cards.length, matched: 0, priced: 0, usd: 0, eur: 0, openrift: { usd: 0, eur: 0 }, pokewallet: { usd: 0, eur: 0 } };
   const cards = c.cards.map((card) => {
     const slim = slimCard(card);
-    const price = index && priceFields(card, index);
-    if (price) slim.price = price;
+    const price = PRICES_ENABLED ? cardPrice(card, index) : null;
+    if (price) {
+      const { usdSource, eurSource, ...shown } = price;
+      slim.price = shown;
+      stats.matched++;
+      if (price.usd !== null || price.eur !== null) stats.priced++;
+      if (usdSource) (stats.usd++, stats[usdSource].usd++);
+      if (eurSource) (stats.eur++, stats[eurSource].eur++);
+    }
     return slim;
   });
+  priceStats = stats;
   const cardsBody = prepareJson(cards);
   const meta = {
     ...c.meta,
-    prices: PRICES_ENABLED ? priceMeta(c, index) : { enabled: false },
+    prices: PRICES_ENABLED ? priceMeta(stats) : { enabled: false },
     tournaments: { enabled: TOURNAMENTS_ENABLED, topdeck: TOPDECK_ENABLED, uvs: UVS_ENABLED, openriftDecks: OPENRIFT_DECKS, openriftEvents: OPENRIFT_EVENTS },
     dataVersion: cardsBody.etag, // changes whenever cards or prices change: open pages reload
     nextRefreshAt,
@@ -79,15 +102,26 @@ function buildBodies(c) {
 }
 // Before the first full refresh completes: when the newest search was made.
 const latestSearch = (p) => Object.values(p?.queries ?? {}).map((q) => q.fetchedAt).filter(Boolean).sort().pop() ?? null;
-function priceMeta(c, index) {
-  const stats = matchStats(c.cards, index);
-  return { enabled: true, fields: PRICE_FIELDS, source: 'PokéWallet', sourceUrl: 'https://pokewallet.io', fetchedAt: prices?.fetchedAt ?? latestSearch(prices), ...stats };
+function priceMeta(stats) {
+  return {
+    enabled: true,
+    fields: PRICE_FIELDS,
+    source: POKEWALLET_ENABLED ? 'OpenRift and PokéWallet' : 'OpenRift',
+    sourceUrl: 'https://openrift.app',
+    sources: [
+      { name: 'OpenRift', url: 'https://openrift.app', fetchedAt: openriftPrices?.fetchedAt ?? null },
+      ...(POKEWALLET_ENABLED ? [{ name: 'PokéWallet', url: 'https://pokewallet.io', fetchedAt: prices?.fetchedAt ?? latestSearch(prices) }] : []),
+    ],
+    fetchedAt: openriftPrices?.fetchedAt ?? prices?.fetchedAt ?? latestSearch(prices),
+    ...stats,
+  };
 }
 
 // Scheduled refresh: shortly after startup and then every REFRESH_INTERVAL_MINUTES
-// (default 180: 8 runs a day, at most 8 x 90 = 720 requests, under the Free plan's
-// 1,000/day). Each run re-syncs the card data, then fetches a batch of prices
-// (missing first, then those over a day old; at most 90 requests, 900 a day). Runs never
+// (default 180). Each run re-syncs the card data, then OpenRift's prices (once a day, one
+// request), then a batch of PokéWallet prices for the printings OpenRift has no price for
+// (missing first, then those over a day old; at most 90 requests a run, 900 a day, under the
+// Free plan's 100/hour and 1,000/day). Runs never
 // overlap or block requests; a failure is logged and retried at the next run.
 const REFRESH_INTERVAL_MS = (Number(process.env.REFRESH_INTERVAL_MINUTES) || 180) * 60 * 1000;
 const FIRST_REFRESH_DELAY_MS = 15 * 1000;
@@ -100,13 +134,17 @@ let refreshing = null;
 
 async function refreshPricesNow({ force = false } = {}) {
   if (!PRICES_ENABLED) return;
-  const result = await refreshPrices({ cards: cache.cards, force, maxAge: PRICE_MAX_AGE_MS });
-  if (result.requests) {
-    prices = await loadPrices();
-    const s = priceMeta(cache, buildPriceIndex(prices));
-    console.log(`Prices: ${s.priced} of ${s.total} printings priced, ${s.total - s.matched} unmatched`);
-  }
-  if (result.status === 'error') console.error('Price refresh failed:', result.message);
+  const or = await refreshOpenriftPrices({ force });
+  if (or.status === 'updated' || or.status === 'unchanged') openriftPrices = await loadOpenriftPrices();
+  if (!POKEWALLET_ENABLED) return;
+  // PokéWallet only for the printings OpenRift has no TCGplayer or Cardmarket price for
+  const missing = cache.cards.filter((card) => needsPokewallet(card, openriftPrices));
+  const result = await refreshPrices({ cards: missing, force, maxAge: PRICE_MAX_AGE_MS });
+  if (result.requests) prices = await loadPrices();
+  if (result.status === 'error') console.error('Price refresh (PokéWallet) failed:', result.message);
+  bodies = buildBodies(cache);
+  const m = priceStats;
+  if (m?.total) console.log(`Prices: ${m.usd} of ${m.total} printings have a TCGplayer price, ${m.eur} a Cardmarket one (PokéWallet asked about ${missing.length})`);
 }
 
 function scheduledRefresh() {

@@ -26,11 +26,44 @@ const DATA_DIR = path.resolve(__dirname, '../../../data');
 export const PROMOS_FILE = path.join(DATA_DIR, 'promos.json');
 const OPENRIFT = 'https://openrift.app';
 const USER_AGENT = 'rbdb (personal project)';
-const VERSION = 2; // bump when what counts as a promo changes: the catalog is read again in full
+const VERSION = 3; // bump when what counts as a promo changes: the catalog is read again in full
 
 export const promoImageUrl = (imageId, size = 'full') => `${OPENRIFT}/media/cards/${imageId}-${size}.webp`;
 
 const list = (v) => (Array.isArray(v) ? v : Object.values(v ?? {}));
+/** The catalog's printings with their OpenRift ids (the catalog keys them by id). */
+const printingsOf = (catalog) => {
+  const v = catalog?.printings;
+  return Array.isArray(v) ? v : Object.entries(v ?? {}).map(([id, p]) => ({ ...p, id: p.id ?? id }));
+};
+const plainCode = (code) => String(code ?? '').replace(/-EN$/i, '').toUpperCase();
+/** A group of OpenRift printings of one printing in different finishes -> { normal, foil } ids (metal counts as foil). */
+const finishIds = (printings) => ({
+  normal: printings.find((x) => (x.finish ?? 'normal') === 'normal')?.id ?? null,
+  foil: (printings.find((x) => x.finish === 'foil') ?? printings.find((x) => /^metal/.test(x.finish ?? '')))?.id ?? null,
+});
+
+/**
+ * Our standard printings' OpenRift printing ids, for their prices: { cardId: { normal, foil } }.
+ * Matched by public code ("OGN-007a/298"); OpenRift's promo-stamped, event and product
+ * printings aren't standard ones (they're promo printings of their own).
+ */
+export function openriftIds(catalog, cards) {
+  const byCode = new Map();
+  for (const p of printingsOf(catalog)) {
+    if ((p.language && p.language !== 'EN') || p.markers?.length || p.distributionChannels?.length) continue;
+    const code = plainCode(p.publicCode);
+    if (!byCode.has(code)) byCode.set(code, []);
+    byCode.get(code).push(p);
+  }
+  const out = {};
+  for (const c of cards) {
+    if (c.metadata?.promo) continue;
+    const found = byCode.get(plainCode(c.public_code));
+    if (found) out[c.id] = finishIds(found);
+  }
+  return out;
+}
 const title = (s) => String(s ?? '').replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 const slug = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const codeOf = (p) => String(p.shortCode ?? p.publicCode ?? '').split('/')[0].toUpperCase();
@@ -116,7 +149,7 @@ export function buildPromoPrintings(catalog, cards) {
   // Promo printings, finishes merged: one printing per card, art, stamps, channels and set
   const groups = new Map();
   const stats = { printings: 0, foilOnly: 0, withImage: 0, byType: {}, byKind: {}, noCard: [], noImage: [], skippedFoilTwins: 0 };
-  for (const p of list(catalog?.printings)) {
+  for (const p of printingsOf(catalog)) {
     if (p.language && p.language !== 'EN') continue;
     const set = sets.get(p.setId);
     const setSlug = set?.slug ?? '';
@@ -189,6 +222,7 @@ export function buildPromoPrintings(catalog, cards) {
         foil_only: foilOnly,
         finish: metal ? p.finish : foilOnly ? 'foil' : 'normal',
         source: { name: 'OpenRift', url: `${OPENRIFT}/cards/${card?.slug ?? ''}`, printing: p.publicCode ?? null },
+        openrift: finishIds(g.printings), // its OpenRift printings, for prices
       },
       bans: base.bans ?? [],
     });
@@ -218,12 +252,13 @@ async function readJson(file) {
 /**
  * The promo printings for this sync: from OpenRift's catalog when it has changed (or our cards
  * have), else the last ones from data/promos.json. Never throws for network problems.
- * Returns { printings, sets, status, stats }.
+ * Returns { printings, sets, ids, status, stats }: `ids` are our standard printings' OpenRift printing
+ * ids (openriftIds), for prices.
  */
 export async function syncPromos({ cards, log = console.log, fetchImpl = fetch, file = PROMOS_FILE, now = () => new Date() } = {}) {
   const prev = await readJson(file);
   const cardsKey = `${cards.length}`;
-  const kept = (status) => ({ printings: prev?.printings ?? [], sets: prev?.sets ?? [], status, stats: prev?.stats ?? null });
+  const kept = (status) => ({ printings: prev?.printings ?? [], sets: prev?.sets ?? [], ids: prev?.ids ?? {}, status, stats: prev?.stats ?? null });
   let res;
   try {
     res = await fetchImpl(`${OPENRIFT}/api/v1/catalog?langs=EN`, {
@@ -242,11 +277,13 @@ export async function syncPromos({ cards, log = console.log, fetchImpl = fetch, 
     log(`Promos: OpenRift HTTP ${res.status}; keeping the last ${prev?.printings?.length ?? 0}`);
     return kept('error');
   }
-  const { printings, sets, stats } = buildPromoPrintings(await res.json(), cards);
-  const body = { version: VERSION, source: `${OPENRIFT}/developers`, fetchedAt: now().toISOString(), etag: res.headers?.get?.('etag') ?? null, cardsKey, stats, sets, printings };
+  const catalog = await res.json();
+  const { printings, sets, stats } = buildPromoPrintings(catalog, cards);
+  const ids = openriftIds(catalog, cards);
+  const body = { version: VERSION, source: `${OPENRIFT}/developers`, fetchedAt: now().toISOString(), etag: res.headers?.get?.('etag') ?? null, cardsKey, stats, sets, ids, printings };
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(`${file}.tmp`, JSON.stringify(body, null, 2), 'utf8');
   await rename(`${file}.tmp`, file);
   log(`Promos: ${printings.length} promo printings from OpenRift (${stats.foilOnly} foil only; ${stats.noImage.length} left out until OpenRift has their image${stats.noCard.length ? `, ${stats.noCard.length} match no card` : ''})`);
-  return { printings, sets, status: 'updated', stats };
+  return { printings, sets, ids, status: 'updated', stats };
 }

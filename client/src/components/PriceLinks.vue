@@ -1,6 +1,6 @@
 <script setup>
 // A card's price badges (TCGplayer $, Cardmarket €), each a link that opens where to buy the
-// card in a new tab: the product page when PokéWallet has one, else a search by name and set.
+// card in a new tab: the product page when OpenRift or PokéWallet has one, else a search by name and set.
 // They sit over the bottom-right of the card image but outside the tile's own button, so a
 // click buys rather than opens, adds or drags the card. Foil copies show the foil price.
 import { computed } from 'vue';
