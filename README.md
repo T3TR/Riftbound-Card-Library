@@ -23,7 +23,8 @@ Settings in `.env` (git ignores it; every one is optional):
 
 | Variable | What it does |
 | --- | --- |
-| `POKEWALLET_API_KEY` | Card prices (TCGplayer, Cardmarket) from [PokéWallet](https://pokewallet.io). Without it, no prices are shown. |
+| `PRICES_ENABLED` | Card prices (TCGplayer, Cardmarket) come from [OpenRift](https://openrift.app/developers) (no key), refreshed once a day; `false` turns prices off. |
+| `POKEWALLET_API_KEY` | Prices from [PokéWallet](https://pokewallet.io) for the printings OpenRift has no price for. Without it, those show no price. |
 | `TOPDECK_API_KEY` | Tournament results from [TopDeck.gg](https://topdeck.gg/developers) (free key). Without it, Tournaments and Meta Breakdown explain how to add one. |
 | `OPENRIFT_DECKS_ENABLED` | Decklists for UVS events from OpenRift's Meta Archive (no key), on with UVS by default; `false` turns them off. `OPENRIFT_DECKS_MAX_REQUESTS` (default `300`, one every 2 s) caps one refresh. `OPENRIFT_EVENTS_ENABLED` (default on): also add OpenRift's own events with decklists. |
 | `UVS_ENABLED` | UVS Games results (public, no key) are on by default; `false` turns them off. `UVS_MIN_PLAYERS` (default `0`: any size) is the smallest event kept, `UVS_MAX_REQUESTS` (default `600`) caps one refresh. |
@@ -156,7 +157,8 @@ the UVS results (hundreds of MB once backfilled) and your own collection, decks 
 | File | What it is | In git |
 | --- | --- | --- |
 | `cards.json`, `sets.json`, `indexes.json`, `meta.json` | The card data from the last sync, and when it ran. `raw/` holds the scraper's download. | yes |
-| `prices.json` | Cached prices from PokéWallet. | yes |
+| `openrift-prices.json` | Cached prices from OpenRift (TCGplayer market and Cardmarket low, in cents, by OpenRift printing id) and each printing's TCGplayer and Cardmarket product ids. | yes |
+| `prices.json` | Cached prices from PokéWallet, for the printings OpenRift has no price for. | yes |
 | `tournaments.json` | Cached TopDeck results: every player's standing and decklist, for each tournament. | yes |
 | `uvs/` | Cached UVS Games results, a file per month (every player's standing and legend) with that month's rows for the Tournaments page, the Meta Breakdown and search, and `index.json` (how far back the sync has got). An older `tournaments-uvs.json` is moved in on first start. | no |
 | `openrift/` | OpenRift decklists for UVS events: `state.json` (which events have them, how far it has got) and an `events/<uvs id>.json` per event (its players and every deck fetched, kept for good). | no |
@@ -181,7 +183,7 @@ Open pages pick up new data by themselves.
 
 - **Cards:** Riot's public [card gallery](https://playriftbound.com/en-us/card-gallery/), downloaded by the
   [riftbound-card-data](https://github.com/Dystorted888/riftbound-card-data) scraper (a git submodule in `vendor/`).
-- **Prices:** [PokéWallet](https://pokewallet.io): TCGplayer market price (USD) and Cardmarket low price (EUR).
+- **Prices:** [OpenRift](https://openrift.app/developers): TCGplayer market price (USD) and Cardmarket low price (EUR) of each exact printing, promos and foils included. [PokéWallet](https://pokewallet.io) for the printings OpenRift has no price for. Store links are plain TCGplayer and Cardmarket product pages.
 - **Tournaments:** [TopDeck.gg](https://topdeck.gg): tournament data by TopDeck.gg; [UVS Games](https://locator.riftbound.uvsgames.com): results from the Riftbound Gaming Network; [OpenRift](https://openrift.app/meta): decklists for UVS events.
 - **Flags:** [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT).
 

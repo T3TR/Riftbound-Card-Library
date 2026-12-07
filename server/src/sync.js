@@ -63,6 +63,8 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
   let promoCount = 0;
   try {
     const promos = await syncPromos({ cards, log });
+    // Each standard printing's OpenRift printings (normal and foil), for its prices
+    for (const c of cards) if (promos.ids?.[c.id]) c.metadata = { ...(c.metadata ?? {}), openrift: promos.ids[c.id] };
     if (promos.printings.length) {
       const known = new Set(cards.map((c) => c.id));
       const added = promos.printings.filter((p) => !known.has(p.id));

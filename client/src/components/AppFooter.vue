@@ -1,6 +1,6 @@
 <script setup>
-// Footer: card data status (printings, last sync, offline note, Sync now), the
-// PokéWallet credit (required by its terms when prices are shown) and the Riot credit.
+// Footer: card data status (printings, last sync, offline note, Sync now), the price credits
+// (OpenRift, and PokéWallet: its terms require the credit when its prices are shown) and the Riot credit.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
@@ -23,6 +23,12 @@ const nextRefreshLabel = computed(() => {
   return min <= 1 ? 'Next refresh in under a minute' : `Next refresh in ${min} min`;
 });
 
+// Where prices come from: OpenRift first, PokéWallet for what OpenRift lacks (older servers: PokéWallet only)
+const priceSources = computed(() => {
+  const p = props.meta?.prices;
+  if (Array.isArray(p?.sources) && p.sources.length) return p.sources;
+  return [{ name: 'PokéWallet', url: 'https://pokewallet.io' }];
+});
 const pricesUpdated = computed(() => {
   const at = props.meta?.prices?.fetchedAt;
   return at ? new Date(at).toLocaleString() : null;
@@ -52,7 +58,7 @@ const offlineNote = computed(() => {
       </div>
       <p v-if="meta?.prices?.enabled" class="footer-credit">
         Card prices (TCGplayer and Cardmarket): Data by
-        <a href="https://pokewallet.io" target="_blank" rel="noopener noreferrer">PokéWallet</a><template v-if="pricesUpdated">, updated {{ pricesUpdated }}</template>.
+        <template v-for="(s, i) in priceSources" :key="s.name"><template v-if="i > 0"> and </template><a :href="s.url" target="_blank" rel="noopener noreferrer">{{ s.name }}</a></template><template v-if="pricesUpdated">, updated {{ pricesUpdated }}</template>.
       </p>
       <p v-if="meta?.tournaments?.enabled" class="footer-credit">
         Tournament data by

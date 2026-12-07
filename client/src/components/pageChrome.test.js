@@ -35,3 +35,12 @@ describe('the collection grid (Search)', () => {
     expect(src('style.css')).toMatch(/\.tile-ctl\.remove ~ \.tile-ctl\.info \{\s*top: 42px;/);
   });
 });
+
+describe('the footer price credit', () => {
+  it('credits each price source the server names (OpenRift, and PokéWallet when it is used), PokéWallet alone for older servers', () => {
+    const footer = src('components/AppFooter.vue');
+    expect(footer).toMatch(/if \(Array\.isArray\(p\?\.sources\) && p\.sources\.length\) return p\.sources;/);
+    expect(footer).toContain("return [{ name: 'PokéWallet', url: 'https://pokewallet.io' }];");
+    expect(footer).toContain('<template v-for="(s, i) in priceSources" :key="s.name"><template v-if="i > 0"> and </template><a :href="s.url"');
+  });
+});
