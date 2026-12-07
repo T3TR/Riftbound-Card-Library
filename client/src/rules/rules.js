@@ -198,3 +198,17 @@ export function formatDate(value) {
   }
   return value;
 }
+
+/**
+ * Where to keep the reader when everything opens or closes (Expand all / Collapse all), from the
+ * section and topic titles' tops (in page order, relative to the window) and where the sticky
+ * page bar ends: the topmost title on screen stays where it is; with none on screen, the
+ * section or topic being read (the last title above) moves to just under the bar. Returns
+ * { id, top } (keep title `id` at `top`), or null to leave the scroll alone.
+ */
+export function pickAnchor(titles, barBottom, viewHeight) {
+  const onScreen = titles.find((t) => t.top >= barBottom && t.top < viewHeight);
+  if (onScreen) return { id: onScreen.id, top: onScreen.top };
+  const above = titles.filter((t) => t.top < barBottom).pop();
+  return above ? { id: above.id, top: barBottom } : null;
+}

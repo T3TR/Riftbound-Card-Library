@@ -130,11 +130,14 @@ export function parseArticle(html) {
   const masthead = page.blades.find((b) => b.type === 'articleMasthead') ?? {};
   return {
     title: masthead.title ?? page.title ?? '',
-    description: masthead.description ?? page.description ?? '',
+    description: textOf(masthead.description?.body ?? masthead.description ?? page.description ?? ''),
     publishedAt: masthead.publishDate ?? null,
-    html: cleanHtml(body),
+    html: dropDownloadLinks(cleanHtml(body)),
   };
 }
+
+/** Without the paragraphs that are only a download link ("[Download Card Errata]", a PDF of the same text). */
+export const dropDownloadLinks = (html) => html.replace(/<p>\s*<a\b[^>]*>[^<]*\bdownload\b[^<]*<\/a>\s*<\/p>\s*/gi, '');
 
 // --- the hub ------------------------------------------------------------------------------------
 
