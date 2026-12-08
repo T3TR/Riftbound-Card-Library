@@ -15,4 +15,4 @@ export const deckRowSummary = (d) => ({
   cards: [...new Set(deckIds(d))],
   cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0),
 });
-export const groupRowSummary = (g) => ({ cards: [...new Set(g.cards ?? [])], cardCount: g.cards?.length ?? 0 });
+export const groupRowSummary = (g) => ({ tags: g.tags ?? [], cards: [...new Set(g.cards ?? [])], cardCount: g.cards?.length ?? 0 });

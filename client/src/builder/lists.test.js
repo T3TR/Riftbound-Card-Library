@@ -16,7 +16,7 @@ const data = {
   ],
   groups: [
     { id: 'burn', name: 'Burn', type: 'combo', cards: ['bolt', 'relic'] },
-    { id: 'walls', name: 'Walls', type: 'synergy', cards: ['shield', 'heal'] },
+    { id: 'walls', name: 'Walls', type: 'synergy', tags: ['Control'], cards: ['shield', 'heal'] },
   ],
 };
 
@@ -75,5 +75,15 @@ describe('Deck Builder count', () => {
     expect(countLabel('synergies', 1, 1)).toEqual({ n: '1', rest: 'synergy' });
     expect(countLabel('combos', 2, 9)).toEqual({ n: '2', rest: 'of 9 combos' });
     expect(kindOf('nope').id).toBe('decks');
+  });
+});
+
+describe('Synergy and combo tags', () => {
+  it('carries a group’s tags (none: an empty list) and filters by them as decks do', () => {
+    const synergies = listRows('synergies', data, lookup);
+    expect(synergies.map((r) => [r.id, r.tags])).toEqual([['walls', ['Control']]]);
+    expect(listRows('combos', data, lookup)[0].tags).toEqual([]);
+    expect(filterRows(synergies, { tags: ['control'] }).map((r) => r.id)).toEqual(['walls']);
+    expect(filterRows(synergies, { tags: ['Aggro'] })).toEqual([]);
   });
 });

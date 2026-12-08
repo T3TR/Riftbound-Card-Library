@@ -1,7 +1,7 @@
 // The Library: saved decks and groups, one JSON file each (git-ignored with the rest
 // of data/):
 //   data/decks/<id>.json   { "name", "tags": [], "legend", "champion", "battlefields": [], "runes": [], "main": [], "sideboard": [], "createdAt" }
-//   data/groups/<id>.json  { "name", "type": "combo" | "synergy", "cards": [], "createdAt" }
+//   data/groups/<id>.json  { "name", "type": "combo" | "synergy", "tags": [], "cards": [], "createdAt" }
 // Only a name, a deck's own tags and card ids, plus when it was created (files saved
 // before createdAt existed use the file's creation time). Copies repeat the id; ids are printing ids, so the chosen
 // printing (alternate art, overnumbered, signature) is kept. A deck groups its ids by
@@ -66,7 +66,7 @@ function checkList(v, field, limit) {
   return [...list];
 }
 
-/** A deck's own labels ("Aggro", "Testing"): trimmed, no blanks, no repeats (ignoring case). */
+/** A deck's, combo's or synergy's own labels ("Aggro", "Testing"): trimmed, no blanks, no repeats (ignoring case). */
 function checkTags(v) {
   const list = v ?? [];
   if (!Array.isArray(list)) throw new LibraryError('tags must be a list');
@@ -123,14 +123,14 @@ export function validateGroup(input) {
   const most = Math.max(0, ...counts.values());
   if (type === 'synergy' && most > 1) throw new LibraryError('A synergy holds each card once');
   if (type === 'combo' && most > MAX_COMBO_COPIES) throw new LibraryError(`A combo holds at most ${MAX_COMBO_COPIES} copies of a card`);
-  return { name, type, cards };
+  return { name, type, tags: checkTags(input.tags), cards };
 }
 
 // The lists carry each item's distinct card ids, so the Deck Builder's lists can show domains
 // and find the decks, combos and synergies that hold a card without opening each one.
 const deckIds = (d) => [d.legend, d.champion, ...(d.battlefields ?? []), ...(d.runes ?? []), ...(d.main ?? []), ...(d.sideboard ?? [])].filter(Boolean);
 const deckSummary = (d) => ({ legend: d.legend, tags: d.tags ?? [], cards: [...new Set(deckIds(d))], cardCount: (d.main?.length ?? 0) + (d.champion ? 1 : 0) });
-const groupSummary = (g) => ({ type: groupType(g.type), cards: [...new Set(g.cards)], cardCount: g.cards.length });
+const groupSummary = (g) => ({ type: groupType(g.type), tags: g.tags ?? [], cards: [...new Set(g.cards)], cardCount: g.cards.length });
 const isDate = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
 
 // --- storage ----------------------------------------------------------------------------------

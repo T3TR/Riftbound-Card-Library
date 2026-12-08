@@ -24,7 +24,7 @@ const domainsOfCards = (cards) => {
  * Table rows for one list.
  * @param kind    'decks' | 'synergies' | 'combos'
  * @param decks   the deck list from the server ({ id, name, legend, tags, cards, createdAt, updatedAt })
- * @param groups  the group list ({ id, name, type, cards, createdAt, updatedAt })
+ * @param groups  the group list ({ id, name, type, tags, cards, createdAt, updatedAt })
  * @param lookup  Map card id -> card
  */
 export function listRows(kind, { decks = [], groups = [] }, lookup) {
@@ -56,7 +56,7 @@ const fold = (s) =>
  * its cards that match the search, when its own name doesn't.
  *   query   matches a row's name, or the name of a card in it
  *   domain  { values, mode }: or (And/Or) = any selected domain; exact = only those domains
- *   tags    the deck tags picked: a row needs every one of them
+ *   tags    the tags picked: a row needs every one of them
  */
 export function filterRows(rows, { query = '', domain = { values: [], mode: 'or' }, tags = [] } = {}) {
   const q = fold(query).trim();
@@ -64,7 +64,7 @@ export function filterRows(rows, { query = '', domain = { values: [], mode: 'or'
   const wanted = (tags ?? []).map((t) => t.toLowerCase());
   const out = [];
   for (const row of rows) {
-    // Tags: every one picked (a deck's own labels; synergies and combos have none)
+    // Tags: every one picked (each deck's, synergy's or combo's own labels)
     if (wanted.length && !wanted.every((t) => (row.tags ?? []).some((x) => x.toLowerCase() === t))) continue;
     if (picked.length) {
       // Exactly: the row's domains are the selected ones; otherwise (And/Or) any selected domain
