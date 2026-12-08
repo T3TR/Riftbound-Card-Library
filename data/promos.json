@@ -1,9 +1,9 @@
 {
   "version": 3,
   "source": "https://openrift.app/developers",
-  "fetchedAt": "2026-12-06T22:33:36.249Z",
-  "etag": "W/\"5b8c389982e7d9b18f08f8e55e956c10\"",
-  "cardsKey": "1408",
+  "fetchedAt": "2026-12-08T13:21:23.378Z",
+  "etag": "W/\"0ab300556c92269ddfef3c278aa1f3d7\"",
+  "cardsKey": "1407",
   "stats": {
     "printings": 354,
     "foilOnly": 337,
@@ -142,7 +142,7 @@
       "T1S-004* Miss Fortune - Buccaneer",
       "T1S-005* Seraphine - Not Alone"
     ],
-    "skippedFoilTwins": 2005
+    "skippedFoilTwins": 2004
   },
   "sets": [
     {
@@ -2768,10 +2768,6 @@
       "normal": null,
       "foil": "019cfc3b-03d7-7c81-8375-bf3b4189308e"
     },
-    "sfd-054-221": {
-      "normal": null,
-      "foil": "019cfc3b-03d7-7c92-a86a-86a79ab03fe4"
-    },
     "sfd-054a-221": {
       "normal": null,
       "foil": "019cfc3b-03d5-7147-8e2c-253f79c8c92b"
@@ -4809,7 +4805,7 @@
       "foil": null
     },
     "unl-t02": {
-      "normal": "01a1590f-ff72-7c95-aad7-e31964cdb55d",
+      "normal": "01a1590f-ff76-7c26-b8bd-18f9fb1ae291",
       "foil": null
     },
     "unl-t03": {
@@ -4817,11 +4813,11 @@
       "foil": null
     },
     "unl-t04": {
-      "normal": "01a1590f-ff78-7ba3-ad9a-b63b7b6612f7",
+      "normal": "01a1590f-ff7c-7491-88c7-0b1742b2ec40",
       "foil": null
     },
     "unl-t05": {
-      "normal": "01a1590f-ff70-7ba3-a2f0-6324a4480a06",
+      "normal": "01a1590f-ff7e-71af-9589-339b8d2d32e1",
       "foil": null
     },
     "ven-001-166": {
@@ -17579,8 +17575,8 @@
         ]
       },
       "text": {
-        "rich": "<p>[Show Off] a card with Energy cost :rb_energy_7: or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)<br />Play two 1 :rb_might: Recruit unit tokens to your base. If you showed off, play four to your base instead.disa</p>",
-        "plain": "[Show Off] a card with Energy cost :rb_energy_7: or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)\nPlay two 1 :rb_might: Recruit unit tokens to your base. If you showed off, play four to your base instead.disa",
+        "rich": "<p>[Show Off] a card with Energy cost :rb_energy_7: or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)<br />Play two 1 :rb_might: Recruit unit tokens to your base. If you showed off, play four to your base instead.</p>",
+        "plain": "[Show Off] a card with Energy cost :rb_energy_7: or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)\nPlay two 1 :rb_might: Recruit unit tokens to your base. If you showed off, play four to your base instead.",
         "flavour": null
       },
       "set": {
@@ -17595,7 +17591,7 @@
         "artists": [
           "Kudos Productions"
         ],
-        "accessibility_text": "Riftbound Spell: Rousing Display. [Show Off] a card with Energy cost [7] or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)\nPlay two 1 [S] Recruit unit tokens to your base. If you showed off, play four to your base instead.disa"
+        "accessibility_text": "Riftbound Spell: Rousing Display. [Show Off] a card with Energy cost [7] or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)\nPlay two 1 [S] Recruit unit tokens to your base. If you showed off, play four to your base instead."
       },
       "tags": [],
       "orientation": "portrait",
@@ -27691,7 +27687,7 @@
           "printing": "SGN-T01-P-EN"
         },
         "openrift": {
-          "normal": "01a1590a-31ff-7ba1-959c-ff532c53a815",
+          "normal": "01a1590a-320f-74e4-9609-00b3df4d44ae",
           "foil": "01a1590a-320b-7b3b-9e7d-c1e581d7376a"
         }
       },
@@ -27761,7 +27757,7 @@
           "printing": "SGN-T02-P-EN"
         },
         "openrift": {
-          "normal": "01a1590a-321c-7ff9-ba16-d484340b14ae",
+          "normal": "01a1590a-3216-715a-a4da-58825b3bd67e",
           "foil": "01a1590a-3219-7bb5-8a46-758876288cb9"
         }
       },
