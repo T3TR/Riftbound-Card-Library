@@ -44,3 +44,33 @@ export function rgbToHex({ r, g, b } = {}) {
   if (![r, g, b].every(ok)) return null;
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/** { r, g, b } -> "255, 0, 0" (the New tag popup's RGB field). */
+export const formatRgb = ({ r, g, b }) => `${r}, ${g}, ${b}`;
+
+/** "255, 0, 0" (or "rgb(255 0 0)", any separators) -> { r, g, b }; null unless three values 0-255. */
+export function parseRgb(text) {
+  const parts = String(text ?? '').replace(/rgb\(|\)/gi, '').trim().split(/[\s,]+/).filter(Boolean);
+  if (parts.length !== 3 || !parts.every((p) => /^\d{1,3}$/.test(p))) return null;
+  const [r, g, b] = parts.map(Number);
+  return [r, g, b].every((v) => v <= 255) ? { r, g, b } : null;
+}
+
+/** { r, g, b } (0-255) -> { h: 0-360, s: 0-1, v: 0-1 } for the colour picker. */
+export function rgbToHsv({ r, g, b }) {
+  const [R, G, B] = [r, g, b].map((x) => x / 255);
+  const max = Math.max(R, G, B);
+  const d = max - Math.min(R, G, B);
+  let h = 0;
+  if (d) h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
+}
+
+/** { h, s, v } -> { r, g, b } (0-255, rounded). */
+export function hsvToRgb({ h, s, v }) {
+  const f = (n) => {
+    const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return { r: f(5), g: f(3), b: f(1) };
+}

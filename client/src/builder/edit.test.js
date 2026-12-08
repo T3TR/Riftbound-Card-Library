@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab, swapPrinting, tidyDeck } from './edit.js';
-import { DEFAULT_TAGS, hexToRgb, rgbToHex, tagColor, tagStyle, toggleTag } from './tags.js';
+import { DEFAULT_TAGS, formatRgb, hexToRgb, hsvToRgb, parseRgb, rgbToHex, rgbToHsv, tagColor, tagStyle, toggleTag } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
   id,
@@ -157,6 +157,18 @@ describe('deck tags', () => {
     expect(hexToRgb('#abc')).toBeNull();
     expect(rgbToHex({ r: 192, g: 57, b: 43 })).toBe('#c0392b');
     expect(rgbToHex({ r: 256, g: 0, b: 0 })).toBeNull();
+    expect(formatRgb({ r: 255, g: 0, b: 12 })).toBe('255, 0, 12');
+    expect(parseRgb('255, 0, 12')).toEqual({ r: 255, g: 0, b: 12 });
+    expect(parseRgb('rgb(1 2 3)')).toEqual({ r: 1, g: 2, b: 3 });
+    expect(parseRgb('256, 0, 0')).toBeNull();
+    expect(parseRgb('1, 2')).toBeNull();
+  });
+  it('goes round between RGB and the picker’s hue, saturation and brightness', () => {
+    for (const hex of ['#c0392b', '#3f8fd4', '#000000', '#ffffff', '#808080', '#1f9e8f']) {
+      expect(rgbToHex(hsvToRgb(rgbToHsv(hexToRgb(hex))))).toBe(hex);
+    }
+    expect(rgbToHsv({ r: 255, g: 0, b: 0 })).toEqual({ h: 0, s: 1, v: 1 });
+    expect(hsvToRgb({ h: 120, s: 1, v: 1 })).toEqual({ r: 0, g: 255, b: 0 });
   });
 });
 
