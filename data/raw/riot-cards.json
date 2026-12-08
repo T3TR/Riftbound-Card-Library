@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "locale": "en_US",
-  "fetched_at": "2026-12-08T13:21:23.080Z",
+  "fetched_at": "2026-12-08T13:51:54.093Z",
   "source": {
     "name": "Riot public card gallery",
     "page": "https://playriftbound.com/en-us/card-gallery/",
     "cards": "https://content.publishing.riotgames.com/publishing-content/v2.0/public/channel/riftbound_website/list/riftbound_gallery_cards",
     "sets": "https://content.publishing.riotgames.com/publishing-content/v2.0/public/channel/riftbound_website/list/riftbound_gallery_sets"
   },
-  "total": 1407,
+  "total": 1408,
   "sets": [
     {
       "id": "OGN",
@@ -32,7 +32,7 @@
       "id": "SFD",
       "name": "Spiritforged",
       "collector_number_max": 221,
-      "known_printings": 287
+      "known_printings": 288
     },
     {
       "id": "UNL",
@@ -29737,6 +29737,53 @@
         "width": 744,
         "height": 1039,
         "alt": "Riftbound Unit: Janna, Savior. [Reaction] (Play any time, even before spells and abilities resolve, including to a battlefield you control.)\nWhen you play me, heal your units here, then move an enemy unit from here to its base.",
+        "artists": [
+          "Envar Studio"
+        ]
+      },
+      "orientation": "portrait"
+    },
+    {
+      "id": "sfd-054-221",
+      "gallery_id": "sfd-054-221",
+      "public_code": "SFD-054/221",
+      "collector_number": 54,
+      "name": "Jax",
+      "subtitle": "Unmatched",
+      "display_name": "Jax - Unmatched",
+      "set": {
+        "id": "SFD",
+        "name": "Spiritforged"
+      },
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Rare",
+      "domains": [
+        "Calm"
+      ],
+      "attributes": {
+        "energy": 5,
+        "power": 1,
+        "might": 5
+      },
+      "text": {
+        "plain": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nEach Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)",
+        "rich": "<p>[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)<br />Each Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)</p>"
+      },
+      "tags": [
+        "Jax",
+        "Icathia"
+      ],
+      "printing": {
+        "alternate_art": false,
+        "signature": false,
+        "overnumbered": false
+      },
+      "image": {
+        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/3d425589c74dbff818fa09db134fdd8bb7136420-744x1039.png?accountingTag=RB",
+        "width": 744,
+        "height": 1039,
+        "alt": "Riftbound Unit: Jax, Unmatched. [Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\nEach Equipment in your hand has [Quick-Draw]. (It gains [Reaction]. When you play it, attach it to a unit you control.)",
         "artists": [
           "Envar Studio"
         ]

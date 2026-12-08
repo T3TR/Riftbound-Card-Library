@@ -11,6 +11,7 @@ import DeckOverview from './DeckOverview.vue';
 import DeckEdit from './DeckEdit.vue';
 import DeckOwnedMissing from './DeckOwnedMissing.vue';
 import { toggleTag } from '../builder/tags.js';
+import { tagStore } from '../stores/tags.js';
 import ItemMenu from './ItemMenu.vue';
 import ConfirmModal from './ConfirmModal.vue';
 import { deckStore, followRename } from '../stores/library.js';
@@ -161,7 +162,7 @@ onBeforeUnmount(() => {
 });
 watch(() => props.deckId, (_, old) => old && flush());
 const rename = (name) => change({ ...deck.value, name });
-const onTag = (tag) => change({ ...deck.value, tags: toggleTag(deck.value.tags, tag) });
+const onTag = (tag) => change({ ...deck.value, tags: toggleTag(deck.value.tags, tag, tagStore.listFor('decks')) });
 </script>
 
 <template>

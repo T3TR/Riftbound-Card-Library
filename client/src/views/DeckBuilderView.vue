@@ -13,7 +13,9 @@ import GlyphIcon from '../components/GlyphIcon.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import FilterSection from '../components/FilterSection.vue';
 import NewDeckModal from '../components/NewDeckModal.vue';
-import { DECK_TAGS, tagClass, toggleTag } from '../builder/tags.js';
+import { toggleTag } from '../builder/tags.js';
+import { tagStore } from '../stores/tags.js';
+import TagChip from '../components/TagChip.vue';
 import DeckQuickView from '../components/DeckQuickView.vue';
 import BuilderDeckPage from '../components/BuilderDeckPage.vue';
 import domainFilter from '../filters/domain.js';
@@ -43,6 +45,7 @@ async function load() {
   }
 }
 onMounted(load);
+onMounted(() => tagStore.load());
 onActivated(load);
 
 const allRows = computed(() => listRows(kind.value.id, { decks: deckStore.state.list, groups: groupStore.state.list }, cardStore.lookup.value));
@@ -59,12 +62,14 @@ function clearFilters() {
   current.value.domain = { values: [], mode: current.value.domain.mode };
   current.value.tags = [];
 }
-// The tags to pick from: the usual six, then any others the decks have
+// The tags to pick from: this list's own (Default, then Custom), then any others its rows have
+const kindTags = computed(() => tagStore.listFor(kind.value.id));
 const tagOptions = computed(() => {
-  const known = DECK_TAGS.map((t) => t.id);
+  const known = kindTags.value.map((t) => t.name);
   const others = [...new Set(allRows.value.flatMap((r) => r.tags ?? []))].filter((t) => !known.some((k) => k.toLowerCase() === t.toLowerCase())).sort();
   return [...known, ...others];
 });
+const colorOf = (t) => tagStore.colorOf(kind.value.id, t);
 const hasTag = (t) => current.value.tags.some((x) => x.toLowerCase() === t.toLowerCase());
 const activeCount = computed(() => (current.value.domain.values.length ? 1 : 0) + (current.value.tags.length ? 1 : 0));
 
@@ -144,16 +149,7 @@ watch(kind, () => (confirming.value = null));
       </FilterSection>
       <FilterSection label="Tags" label-id="builder-filter-tags" :active="current.tags.length > 0">
         <div class="b-tag-filter" role="group" aria-labelledby="builder-filter-tags">
-          <button
-            v-for="t in tagOptions"
-            :key="t"
-            type="button"
-            :class="['b-tag', 'b-tag-toggle', hasTag(t) ? tagClass(t) || 'on' : 'off']"
-            :aria-pressed="hasTag(t)"
-            @click="current.tags = toggleTag(current.tags, t)"
-          >
-            {{ t }}
-          </button>
+          <TagChip v-for="t in tagOptions" :key="t" :name="t" :color="colorOf(t)" toggle :on="hasTag(t)" @click="current.tags = toggleTag(current.tags, t, kindTags)" />
         </div>
       </FilterSection>
     </template>
@@ -201,7 +197,7 @@ watch(kind, () => (confirming.value = null));
             <small v-if="row.matched.length">Includes {{ row.matched.join(', ') }}</small>
           </span>
           <span role="cell" class="b-tags">
-            <span v-for="t in row.tags" :key="t" :class="['b-tag', tagClass(t)]">{{ t }}</span>
+            <TagChip v-for="t in row.tags" :key="t" :name="t" :color="colorOf(t)" />
             <span v-if="!row.tags.length" class="muted">–</span>
           </span>
           <span role="cell" class="b-date" :title="fullDate(row.updatedAt)">{{ shortDate(row.updatedAt) }}</span>

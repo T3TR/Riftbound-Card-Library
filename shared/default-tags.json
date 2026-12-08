@@ -1,0 +1,24 @@
+{
+  "DECK_TAGS": [
+    { "name": "Aggro", "color": "#c0392b" },
+    { "name": "Midrange", "color": "#3f8f3a" },
+    { "name": "Control", "color": "#2f6fb5" },
+    { "name": "Combo", "color": "#c9a400" },
+    { "name": "Tempo", "color": "#7d4fc4" },
+    { "name": "Jank", "color": "#8a5a2b" }
+  ],
+  "SYNERGY_TAGS": [
+    { "name": "Card Draw", "color": "#2f6fb5" },
+    { "name": "Combat Tricks", "color": "#c0392b" },
+    { "name": "Removal", "color": "#7d4fc4" },
+    { "name": "Value", "color": "#c9a400" }
+  ],
+  "COMBO_TAGS": [
+    { "name": "Units", "color": "#3f8f3a" },
+    { "name": "Might", "color": "#c0392b" },
+    { "name": "Moves", "color": "#2f6fb5" },
+    { "name": "Draws", "color": "#1f9e8f" },
+    { "name": "Energy", "color": "#c9a400" },
+    { "name": "Power", "color": "#7d4fc4" }
+  ]
+}

@@ -1,9 +1,9 @@
 {
   "version": 3,
   "source": "https://openrift.app/developers",
-  "fetchedAt": "2026-12-08T13:21:23.378Z",
-  "etag": "W/\"0ab300556c92269ddfef3c278aa1f3d7\"",
-  "cardsKey": "1407",
+  "fetchedAt": "2026-12-08T13:51:54.394Z",
+  "etag": "\"0ab300556c92269ddfef3c278aa1f3d7\"",
+  "cardsKey": "1408",
   "stats": {
     "printings": 354,
     "foilOnly": 337,
@@ -142,7 +142,7 @@
       "T1S-004* Miss Fortune - Buccaneer",
       "T1S-005* Seraphine - Not Alone"
     ],
-    "skippedFoilTwins": 2004
+    "skippedFoilTwins": 2005
   },
   "sets": [
     {
@@ -2767,6 +2767,10 @@
     "sfd-053-221": {
       "normal": null,
       "foil": "019cfc3b-03d7-7c81-8375-bf3b4189308e"
+    },
+    "sfd-054-221": {
+      "normal": null,
+      "foil": "019cfc3b-03d7-7c92-a86a-86a79ab03fe4"
     },
     "sfd-054a-221": {
       "normal": null,

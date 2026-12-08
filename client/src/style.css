@@ -4498,12 +4498,13 @@ a.price-label:focus-visible {
 
 /* Deck tags: grey until switched on, then their colour (Aggro red, Midrange green, Control blue,
    Combo yellow, Tempo purple, Jank brown) */
-.b-tag.tag-aggro { border-color: #c0392b; background: rgb(192 57 43 / 0.25); color: #ff8a7a; }
-.b-tag.tag-midrange { border-color: #3f8f3a; background: rgb(63 143 58 / 0.25); color: #8fdc86; }
-.b-tag.tag-control { border-color: #2f6fb5; background: rgb(47 111 181 / 0.25); color: #8dc0ff; }
-.b-tag.tag-combo { border-color: #c9a400; background: rgb(201 164 0 / 0.22); color: #f2d65c; }
-.b-tag.tag-tempo { border-color: #7d4fc4; background: rgb(125 79 196 / 0.25); color: #c3a2ff; }
-.b-tag.tag-jank { border-color: #8a5a2b; background: rgb(138 90 43 / 0.3); color: #d9a877; }
+/* A tag in its own colour (from the tag lists' data: --tag, a hex code): the border, a tint
+   behind and lighter text */
+.b-tag.tinted {
+  border-color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 25%, transparent);
+  color: color-mix(in srgb, var(--tag) 55%, #fff);
+}
 .b-tag-toggle {
   font: inherit;
   font-size: 0.75rem;
@@ -4890,6 +4891,166 @@ a.price-label:focus-visible {
 .b-tag-toggle.on {
   border-color: var(--accent);
   color: var(--accent);
+}
+.b-tag-new {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+.b-tag-new:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+/* The New tag popup, over the New deck popup: the name, preview and colour fields on the left,
+   the colour picker on the right, Save and Cancel centred below */
+.new-tag-backdrop {
+  z-index: 1100;
+}
+.new-tag-modal {
+  display: grid;
+  gap: 14px;
+  width: min(660px, 100%);
+  text-align: left;
+}
+.new-tag-modal h2 {
+  margin: 0;
+}
+.new-tag-modal .error {
+  margin: 0;
+}
+.new-tag-modal .confirm-actions {
+  justify-content: center;
+}
+.new-tag-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 560px) {
+  .new-tag-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.new-tag-left {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.new-tag-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.new-tag-preview .b-tag {
+  font-size: 0.85rem;
+}
+.new-tag-colour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.new-tag-swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.new-tag-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Only as wide as the longest value: "#ff0000" (7) and "255, 255, 255" (13) */
+.new-deck-field .new-tag-code .search {
+  flex: none;
+  box-sizing: content-box;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.new-deck-field .new-tag-code .new-tag-hex {
+  width: 7ch;
+}
+.new-deck-field .new-tag-code .new-tag-rgbtext {
+  width: 13ch;
+}
+.new-tag-copy,
+.new-tag-dropper {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+.new-tag-copy:hover,
+.new-tag-dropper:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+.new-tag-picker {
+  display: grid;
+  gap: 10px;
+}
+.new-tag-square {
+  position: relative;
+  height: 160px;
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.new-tag-square::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, rgb(255 255 255 / 0));
+}
+.new-tag-square-dot,
+.new-tag-hue-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.new-tag-hue-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.new-tag-hue {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: pointer;
+  touch-action: none;
+}
+.new-tag-hue-thumb {
+  top: 50%;
+}
+.new-tag-square:focus-visible,
+.new-tag-hue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .b-new {
   white-space: nowrap;
