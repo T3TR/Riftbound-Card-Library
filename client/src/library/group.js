@@ -1,6 +1,6 @@
 // Group rules (plain JS, unit-tested in group.test.js).
 //
-// A group is { name, type, cards: [ids] }: cards that work together. Two types:
+// A group is { name, type, tags, cards: [ids] }: cards that work together (tags as a deck's). Two types:
 //   "combo"    a Combo: cards played together; up to 3 copies of a card (any
 //              printing), added to a deck as a whole ("Add combo").
 //   "synergy"  a Synergy: cards that share a mechanic; one copy each, each card
@@ -21,11 +21,12 @@ export const TYPES = [
 export const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.id, t.label]));
 export const MAX_COMBO_COPIES = 3;
 
-export const emptyGroup = (name = 'New combo', type = 'combo') => ({ name, type, cards: [] });
+export const emptyGroup = (name = 'New combo', type = 'combo') => ({ name, type, tags: [], cards: [] });
 export const withCards = (group) => ({
   ...emptyGroup(group.name),
   ...group,
   type: group.type === 'combo' ? 'combo' : 'synergy',
+  tags: group.tags ?? [],
   cards: group.cards ?? [],
 });
 

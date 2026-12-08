@@ -236,6 +236,6 @@ export const groupStore = createCollection('groups', {
   noun: 'group',
   empty: emptyGroup,
   normalize: withCards,
-  fields: ['name', 'type', 'cards'],
+  fields: ['name', 'type', 'tags', 'cards'],
   summary: groupRowSummary,
 });

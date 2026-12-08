@@ -1,11 +1,11 @@
 <script setup>
 // The Deck Builder (#/builder/decks, /synergies, /combos): the saved decks, synergies and
-// combos as tables. Each list has its own search (a name, or a card in it) and count; the
-// Filters hover holds the domains (And/Or / Exactly) and, for decks, the tags. "+ New deck"
-// beside the search asks for a name and tags, then opens the new deck. A deck row opens the new deck page (#/builder/decks/<id>); a
-// synergy or combo row opens it in Card Groups. The eye beside a deck's name opens a quick view;
-// Delete asks "Are you sure?" first. (It will replace the Decks and Card Groups pages, which
-// stay as the legacy editors for now.)
+// combos as tables (Name with the domains before it, Tags, Updated, Created, Delete). Each list
+// has its own search (a name, or a card in it) and count; the Filters hover holds the domains
+// (And/Or / Exactly) and the tags. "+ New deck" (synergy, combo) beside the search asks for a
+// name and tags, then opens it. A deck row opens the deck page (#/builder/decks/<id>); a synergy
+// or combo row opens it in Card Groups, still its editor for now (Daniel, 2026-12-08). The eye
+// beside a deck's name opens a quick view; Delete asks "Are you sure?" first.
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue';
 import PageBar from '../components/PageBar.vue';
 import IconToggleControl from '../components/controls/IconToggleControl.vue';
@@ -21,7 +21,7 @@ import { glyphStore } from '../stores/glyphs.js';
 import { cardStore } from '../stores/cards.js';
 import { deckStore, groupStore } from '../stores/library.js';
 import { router } from '../tabs/router.js';
-import { itemHref } from '../nav/tree.js';
+import { itemHref, typeOfList } from '../nav/tree.js';
 import { hoverPreview } from '../library/hoverPreview.js';
 import { LIST_DOMAINS, LIST_KINDS, countLabel, filterRows, fullDate, kindOf, listRows, shortDate } from '../builder/lists.js';
 
@@ -68,30 +68,33 @@ const tagOptions = computed(() => {
 const hasTag = (t) => current.value.tags.some((x) => x.toLowerCase() === t.toLowerCase());
 const activeCount = computed(() => (current.value.domain.values.length ? 1 : 0) + (current.value.tags.length ? 1 : 0));
 
-// --- + New deck: a name and tags, then the new deck opens --------------------------------------
+// --- + New deck (synergy, combo): a name and tags, then it opens ------------------------------
 const newDeck = ref(false);
 const creating = ref(false);
 const createError = ref('');
-async function createDeck({ name, tags }) {
+async function createItem({ name, tags }) {
+  const k = kind.value;
   creating.value = true;
   createError.value = '';
   try {
-    const res = await fetch('/api/decks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, tags }) });
+    const isDeck = k.id === 'decks';
+    const body = isDeck ? { name, tags } : { name, tags, type: typeOfList(k.id), cards: [] };
+    const res = await fetch(isDeck ? '/api/decks' : '/api/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `${res.status}`);
-    const deck = await res.json();
-    await deckStore.refreshList().catch(() => {});
+    const made = await res.json();
+    await (isDeck ? deckStore : groupStore).refreshList().catch(() => {});
     newDeck.value = false;
-    window.location.hash = `#/builder/decks/${encodeURIComponent(deck.id)}`;
+    window.location.hash = isDeck ? `#/builder/decks/${encodeURIComponent(made.id)}` : itemHref(k.id, made.id);
   } catch (err) {
-    createError.value = `Couldn't create the deck: ${err.message}`;
+    createError.value = `Couldn't create the ${k.noun}: ${err.message}`;
   } finally {
     creating.value = false;
   }
 }
 
 // --- rows ------------------------------------------------------------------------------------
-// Decks open on the new deck page; synergies and combos in Card Groups for now
-const openRow = (row) => (hoverPreview.leave(), window.location.hash = kind.value.id === 'decks' ? `#/builder/decks/${encodeURIComponent(row.id)}` : itemHref(kind.value.id, row.id));
+// Decks open on the deck page; synergies and combos in Card Groups for now
+const openRow = (row) => (hoverPreview.leave(), (window.location.hash = kind.value.id === 'decks' ? `#/builder/decks/${encodeURIComponent(row.id)}` : itemHref(kind.value.id, row.id)));
 
 // Hovering a deck's name shows its legend (as the Meta Breakdown's legend names do)
 const at = (e) => ({ x: e.clientX, y: e.clientY });
@@ -99,6 +102,7 @@ const previewLegend = (row, e) => row.legend && hoverPreview.enter(row.legend, a
 
 const quickView = ref(null); // the deck id in the quick view
 watch(openDeckId, () => (quickView.value = null));
+watch(kind, () => (newDeck.value = false));
 
 // Delete: a small "Are you sure?" popup first
 const confirming = ref(null); // the row to delete
@@ -131,14 +135,14 @@ watch(kind, () => (confirming.value = null));
       :placeholder="`Search ${kind.plural} or a card in them…`"
       :aria-label="`Search ${kind.plural} by name, or by a card they include`"
     />
-    <button v-if="kind.id === 'decks'" type="button" class="deck-button b-new" @click="(createError = ''), (newDeck = true)">+ New deck</button>
+    <button type="button" class="deck-button b-new" @click="(createError = ''), (newDeck = true)">+ New {{ kind.noun }}</button>
     <span class="collection-count" role="status"><b>{{ count.n }}</b> {{ count.rest }}</span>
     <button v-if="filtered" type="button" class="link-button" @click="clearFilters">Clear</button>
     <template #panel>
       <FilterSection label="Domains" label-id="builder-filter-domains" :active="current.domain.values.length > 0">
         <IconToggleControl class="bar-domain" :filter="domainFilter" :value="current.domain" :options="domainOptions" @update="current.domain = $event" />
       </FilterSection>
-      <FilterSection v-if="kind.id === 'decks'" label="Tags" label-id="builder-filter-tags" :active="current.tags.length > 0">
+      <FilterSection label="Tags" label-id="builder-filter-tags" :active="current.tags.length > 0">
         <div class="b-tag-filter" role="group" aria-labelledby="builder-filter-tags">
           <button
             v-for="t in tagOptions"
@@ -159,16 +163,14 @@ watch(kind, () => (confirming.value = null));
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="loading && !allRows.length" class="status">Loading…</p>
     <p v-else-if="!allRows.length" class="status">
-      No {{ kind.plural }} yet. Make one with
-      <template v-if="kind.id === 'decks'"><b>+ New deck</b>.</template>
-      <template v-else><b>+ Add new</b> under Card Groups › {{ kind.id === 'combos' ? 'Combos' : 'Synergies' }} in the side nav.</template>
+      No {{ kind.plural }} yet. Make one with <b>+ New {{ kind.noun }}</b>.
     </p>
     <p v-else-if="!rows.length" class="status">No {{ kind.plural }} match.</p>
 
-    <div v-else :class="['t-table', 'b-table', { 'with-tags': kind.id === 'decks' }]" role="table" :aria-label="kind.label">
+    <div v-else class="t-table b-table with-tags" role="table" :aria-label="kind.label">
       <div class="t-head" role="row">
         <span role="columnheader">Name</span>
-        <span v-if="kind.id === 'decks'" role="columnheader">Tags</span>
+        <span role="columnheader">Tags</span>
         <span role="columnheader">Updated</span>
         <span role="columnheader">Created</span>
         <span role="columnheader"><span class="visually-hidden">Delete</span></span>
@@ -198,7 +200,7 @@ watch(kind, () => (confirming.value = null));
             </span>
             <small v-if="row.matched.length">Includes {{ row.matched.join(', ') }}</small>
           </span>
-          <span v-if="kind.id === 'decks'" role="cell" class="b-tags">
+          <span role="cell" class="b-tags">
             <span v-for="t in row.tags" :key="t" :class="['b-tag', tagClass(t)]">{{ t }}</span>
             <span v-if="!row.tags.length" class="muted">–</span>
           </span>
@@ -220,7 +222,7 @@ watch(kind, () => (confirming.value = null));
       </div>
     </div>
 
-    <NewDeckModal v-if="newDeck" :busy="creating" :error="createError" @create="createDeck" @close="newDeck = false" />
+    <NewDeckModal v-if="newDeck" :noun="kind.noun" :busy="creating" :error="createError" @create="createItem" @close="newDeck = false" />
     <DeckQuickView v-if="quickView" :deck-id="quickView" @close="quickView = null" @delete="confirming = $event" @renamed="quickView = $event" />
     <ConfirmModal
       v-if="confirming"

@@ -1,12 +1,13 @@
 <script setup>
-// The Deck Builder's "New deck" popup, centred: a name and the deck's tags, then Create (or
-// Enter). Escape, Cancel or a click outside closes it. Emits `create` with { name, tags }.
+// The Deck Builder's "New deck" (or synergy, combo) popup, centred: a name and its tags, then
+// Create (or Enter). Escape, Cancel or a click outside closes it. Emits `create` with { name, tags }.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { DECK_TAGS, tagClass, toggleTag } from '../builder/tags.js';
 
 defineProps({
   busy: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  noun: { type: String, default: 'deck' }, // 'deck' | 'synergy' | 'combo'
 });
 const emit = defineEmits(['create', 'close']);
 const name = ref('');
@@ -28,10 +29,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 <template>
   <div class="detail-backdrop confirm-backdrop" @click.self="emit('close')">
     <form class="confirm-modal new-deck-modal" role="dialog" aria-modal="true" aria-labelledby="new-deck-title" @submit.prevent="submit">
-      <h2 id="new-deck-title">New deck</h2>
+      <h2 id="new-deck-title">New {{ noun }}</h2>
       <label class="new-deck-field">
         <span>Name</span>
-        <input ref="input" v-model="name" type="text" class="search" maxlength="80" placeholder="Deck name" />
+        <input ref="input" v-model="name" type="text" class="search" maxlength="80" :placeholder="`${noun[0].toUpperCase()}${noun.slice(1)} name`" />
       </label>
       <div class="new-deck-field">
         <span id="new-deck-tags">Tags</span>

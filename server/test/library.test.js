@@ -47,9 +47,10 @@ test('validateDeck keeps only the name and card ids, and enforces section limits
 });
 
 test('validateGroup: a type, and copies by type', () => {
-  assert.deepEqual(validateGroup({ name: 'Burn', cards: ['a-1', 'b-2'], other: 1 }), { name: 'Burn', type: 'synergy', cards: ['a-1', 'b-2'] }); // no type: synergy
+  assert.deepEqual(validateGroup({ name: 'Burn', cards: ['a-1', 'b-2'], other: 1 }), { name: 'Burn', type: 'synergy', tags: [], cards: ['a-1', 'b-2'] }); // no type: synergy
   assert.deepEqual(validateGroup({ name: 'Old', type: 'mechanical', cards: [] }).type, 'synergy'); // the old name
-  assert.deepEqual(validateGroup({ name: 'Empty', type: 'combo' }), { name: 'Empty', type: 'combo', cards: [] });
+  assert.deepEqual(validateGroup({ name: 'Empty', type: 'combo' }), { name: 'Empty', type: 'combo', tags: [], cards: [] });
+  assert.deepEqual(validateGroup({ name: 'T', tags: [' Aggro ', 'aggro', 'Testing'] }).tags, ['Aggro', 'Testing']); // tags as a deck's
   assert.throws(() => validateGroup({ name: 'Dup', type: 'synergy', cards: ['a-1', 'a-1'] }), /each card once/);
   assert.deepEqual(validateGroup({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'b-2'] }).cards.length, 4);
   assert.throws(() => validateGroup({ name: 'C', type: 'combo', cards: ['a-1', 'a-1', 'a-1', 'a-1'] }), /at most 3 copies/);
@@ -173,11 +174,12 @@ test('HTTP routes for decks and groups', async () => {
     assert.equal((await call('DELETE', '/decks/jinx')).status, 204);
     assert.equal((await call('GET', '/decks/jinx')).status, 404);
 
-    const group = await call('POST', '/groups', { name: 'Burn', type: 'combo', cards: ['ogn-001-298', 'ogn-001-298'] });
+    const group = await call('POST', '/groups', { name: 'Burn', type: 'combo', tags: ['Aggro'], cards: ['ogn-001-298', 'ogn-001-298'] });
     assert.equal(group.status, 201);
     assert.equal(group.body.id, 'burn');
     assert.equal((await call('PUT', '/groups/burn', { name: 'Burn', type: 'synergy', cards: ['a-1', 'a-1'] })).status, 400);
     assert.deepEqual((await call('GET', '/groups')).body.map((g) => [g.id, g.type, g.cardCount]), [['burn', 'combo', 2]]);
+    assert.deepEqual((await call('GET', '/groups')).body[0].tags, ['Aggro']);
     // Older files: "mechanical" or no type read as a synergy
     writeFileSync(path.join(dir, 'groups', 'old.json'), JSON.stringify({ name: 'Old', type: 'mechanical', cards: ['a-1'] }));
     assert.equal((await call('GET', '/groups/old')).body.type, 'synergy');
