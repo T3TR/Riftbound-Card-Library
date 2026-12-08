@@ -4498,12 +4498,13 @@ a.price-label:focus-visible {
 
 /* Deck tags: grey until switched on, then their colour (Aggro red, Midrange green, Control blue,
    Combo yellow, Tempo purple, Jank brown) */
-.b-tag.tag-aggro { border-color: #c0392b; background: rgb(192 57 43 / 0.25); color: #ff8a7a; }
-.b-tag.tag-midrange { border-color: #3f8f3a; background: rgb(63 143 58 / 0.25); color: #8fdc86; }
-.b-tag.tag-control { border-color: #2f6fb5; background: rgb(47 111 181 / 0.25); color: #8dc0ff; }
-.b-tag.tag-combo { border-color: #c9a400; background: rgb(201 164 0 / 0.22); color: #f2d65c; }
-.b-tag.tag-tempo { border-color: #7d4fc4; background: rgb(125 79 196 / 0.25); color: #c3a2ff; }
-.b-tag.tag-jank { border-color: #8a5a2b; background: rgb(138 90 43 / 0.3); color: #d9a877; }
+/* A tag in its own colour (from the tag lists' data: --tag, a hex code): the border, a tint
+   behind and lighter text */
+.b-tag.tinted {
+  border-color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 25%, transparent);
+  color: color-mix(in srgb, var(--tag) 55%, #fff);
+}
 .b-tag-toggle {
   font: inherit;
   font-size: 0.75rem;
@@ -4890,6 +4891,60 @@ a.price-label:focus-visible {
 .b-tag-toggle.on {
   border-color: var(--accent);
   color: var(--accent);
+}
+.b-tag-new {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+.b-tag-new:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+/* The New tag popup: over the New deck popup */
+.new-tag-backdrop {
+  z-index: 1100;
+}
+.new-tag-preview {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.new-tag-preview .b-tag {
+  font-size: 0.85rem;
+}
+.new-tag-colour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.new-tag-picker {
+  width: 48px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.new-tag-code {
+  display: grid;
+  gap: 2px;
+}
+.new-tag-code small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.new-tag-code input {
+  width: 92px;
+  font-variant-numeric: tabular-nums;
+}
+.new-tag-rgb input {
+  width: 64px;
 }
 .b-new {
   white-space: nowrap;

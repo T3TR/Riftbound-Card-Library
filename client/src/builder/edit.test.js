@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addCombo, addTo, backTo, canAddCopy, moveRow, startTab, countIn, deckTables, powerSymbols, removeAll, removeCardFrom, removeMainCopy, removeMainRow, removeOne, searchTab, swapPrinting, tidyDeck } from './edit.js';
-import { toggleTag, tagClass } from './tags.js';
+import { DEFAULT_TAGS, hexToRgb, rgbToHex, tagColor, tagStyle, toggleTag } from './tags.js';
 
 const card = (id, name, type, { supertype = null, domains = [], energy = null, power = null, tags = [], base = true } = {}) => [
   id,
@@ -135,12 +135,28 @@ describe('deck tables', () => {
 });
 
 describe('deck tags', () => {
-  it('switch on and off, kept in the usual order; only known tags get a colour', () => {
+  it('switch on and off, kept in the list’s order; a tag’s colour comes from the list', () => {
     expect(toggleTag([], 'Control')).toEqual(['Control']);
     expect(toggleTag(['Control'], 'Aggro')).toEqual(['Aggro', 'Control']);
     expect(toggleTag(['Jank', 'Combo'], 'Tempo')).toEqual(['Combo', 'Tempo', 'Jank']);
     expect(toggleTag(['Aggro', 'Control', 'mine'], 'aggro')).toEqual(['Control', 'mine']);
-    expect([tagClass('Jank'), tagClass('combo'), tagClass('mine')]).toEqual(['tag-jank', 'tag-combo', '']);
+    expect([tagColor(DEFAULT_TAGS.DECK_TAGS, 'Jank'), tagColor(DEFAULT_TAGS.DECK_TAGS, 'combo'), tagColor(DEFAULT_TAGS.DECK_TAGS, 'mine')]).toEqual(['#8a5a2b', '#c9a400', '']);
+    expect(tagStyle('#112233')).toEqual({ '--tag': '#112233' });
+    expect(tagStyle('')).toBeUndefined();
+  });
+  it('orders by any kind’s list, custom tags included', () => {
+    const combos = [...DEFAULT_TAGS.COMBO_TAGS, { name: 'Ramp', color: '#123456' }];
+    expect(DEFAULT_TAGS.COMBO_TAGS.map((t) => t.name)).toEqual(['Units', 'Might', 'Moves', 'Draws', 'Energy', 'Power']);
+    expect(DEFAULT_TAGS.SYNERGY_TAGS.map((t) => t.name)).toEqual(['Card Draw', 'Combat Tricks', 'Removal', 'Value']);
+    expect(toggleTag(['Ramp', 'Power'], 'Units', combos)).toEqual(['Units', 'Power', 'Ramp']);
+    expect(tagColor(combos, 'ramp')).toBe('#123456');
+  });
+  it('converts between hex codes and RGB values', () => {
+    expect(hexToRgb('#c0392b')).toEqual({ r: 192, g: 57, b: 43 });
+    expect(hexToRgb('C0392B')).toEqual({ r: 192, g: 57, b: 43 });
+    expect(hexToRgb('#abc')).toBeNull();
+    expect(rgbToHex({ r: 192, g: 57, b: 43 })).toBe('#c0392b');
+    expect(rgbToHex({ r: 256, g: 0, b: 0 })).toBeNull();
   });
 });
 

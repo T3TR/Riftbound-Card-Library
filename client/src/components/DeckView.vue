@@ -21,7 +21,8 @@ import { glyphStore } from '../stores/glyphs.js';
 import { deckTotals } from '../library/deck.js';
 import { formatEur, formatUsd } from '../prices.js';
 import { deckDomains, deckSections, deckStats } from '../builder/deckView.js';
-import { DECK_TAGS, tagClass } from '../builder/tags.js';
+import { tagStore } from '../stores/tags.js';
+import TagChip from './TagChip.vue';
 import { powerPie, runeSplit } from '../builder/overview.js';
 import TypeCurve from './TypeCurve.vue';
 import DomainDonut from './DomainDonut.vue';
@@ -62,6 +63,9 @@ const previewOn = {
   mousedown: () => hoverPreview.leave(),
 };
 const tags = computed(() => props.deck.tags ?? []);
+// The deck tags to switch on (Default, then Custom), each drawn in its own colour
+const deckTags = computed(() => tagStore.listFor('decks'));
+tagStore.load();
 const sections = computed(() => deckSections(props.deck, props.lookup));
 const domains = computed(() => deckDomains(props.deck, props.lookup));
 const stats = computed(() => deckStats(props.deck, props.lookup));
@@ -131,19 +135,10 @@ defineExpose({ renaming });
           <h2 v-else><span class="dv-name" v-on="previewOn">{{ title }}</span></h2>
           <slot name="after-name" /><!-- e.g. the deck page's ☰ menu -->
           <span v-if="tagToggles" class="quick-tags" role="group" aria-label="Tags">
-            <button
-              v-for="t in DECK_TAGS"
-              :key="t.id"
-              type="button"
-              :class="['b-tag', 'b-tag-toggle', hasTag(t.id) ? tagClass(t.id) : 'off']"
-              :aria-pressed="hasTag(t.id)"
-              @click="emit('tag', t.id)"
-            >
-              {{ t.id }}
-            </button>
+            <TagChip v-for="t in deckTags" :key="t.name" :name="t.name" :color="t.color" toggle :on="hasTag(t.name)" @click="emit('tag', t.name)" />
           </span>
           <span v-else-if="tags.length || emptyTags" class="quick-tags" aria-label="Tags">
-            <span v-for="t in tags" :key="t" :class="['b-tag', tagClass(t)]">{{ t }}</span>
+            <TagChip v-for="t in tags" :key="t" :name="t" :color="tagStore.colorOf('decks', t)" />
             <span v-if="!tags.length" class="b-tag b-tag-empty">No tags</span>
           </span>
         </div>

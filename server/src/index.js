@@ -6,6 +6,7 @@ import { languagePayload } from './sources/openrift.js';
 import { GLYPH_DIR, checkGlyphs, getGlyphStatus, loadGlyphMap } from './glyphs.js';
 import { prepareJson, sendPrepared, serveClientDist, slimCard } from './http.js';
 import { collectionRouter, deckStore, groupStore, libraryRouter, migrateGroups } from './library.js';
+import { tagsRouter } from './tags.js';
 import { getTopdeckKey, refreshTournaments } from './sources/topdeck.js';
 import { refreshUvs, uvsEnabled } from './sources/uvs.js';
 import { openriftDecksEnabled, openriftEventsEnabled, openriftStatus, syncUvsWithDecks } from './sources/openriftDecks.js';
@@ -296,6 +297,7 @@ const groupsRouter = libraryRouter(groupStore());
 app.use('/api/groups', groupsRouter);
 app.use('/api/synergies', groupsRouter); // the old path, for pages opened before the update
 app.use('/api/collection', collectionRouter()); // data/collection.json
+app.use('/api/tags', tagsRouter()); // data/tags.json: deck, synergy and combo tags with their colours
 
 // Tournaments, by time range (?range=1m|6m|all): the page's list a page at a time, the Meta
 // Breakdown's legends and decklists, one tournament's standings and decks, and a manual refresh.
