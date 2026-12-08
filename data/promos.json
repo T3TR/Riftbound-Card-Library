@@ -1,9 +1,9 @@
 {
   "version": 3,
   "source": "https://openrift.app/developers",
-  "fetchedAt": "2026-12-08T13:21:23.378Z",
-  "etag": "W/\"0ab300556c92269ddfef3c278aa1f3d7\"",
-  "cardsKey": "1407",
+  "fetchedAt": "2026-12-08T13:43:42.381Z",
+  "etag": "\"0ab300556c92269ddfef3c278aa1f3d7\"",
+  "cardsKey": "1406",
   "stats": {
     "printings": 354,
     "foilOnly": 337,
@@ -142,7 +142,7 @@
       "T1S-004* Miss Fortune - Buccaneer",
       "T1S-005* Seraphine - Not Alone"
     ],
-    "skippedFoilTwins": 2004
+    "skippedFoilTwins": 2002
   },
   "sets": [
     {
@@ -935,10 +935,6 @@
     "ogn-170-298": {
       "normal": "019cfc3b-03d3-7a58-a922-8b64dd323924",
       "foil": "019cfc3b-03d3-7a6b-9628-e8260bfdb624"
-    },
-    "ogn-171-298": {
-      "normal": "019cfc3b-03d3-7a7f-8dce-25ba560bcf75",
-      "foil": "019cfc3b-03d3-7a92-b715-f9229da7b922"
     },
     "ogn-172-298": {
       "normal": "019cfc3b-03d3-7aa5-b391-2fec25a87768",
@@ -8711,75 +8707,6 @@
         "openrift": {
           "normal": null,
           "foil": "019f6535-75e3-7914-b417-d8c091262444"
-        }
-      },
-      "bans": []
-    },
-    {
-      "id": "ogn-171-298-promo-nexus-ogn",
-      "name": "Mystic Poro (Promo)",
-      "riftbound_id": "ogn-171-298-promo-nexus-ogn",
-      "public_code": "OGN-171/298",
-      "collector_number": 171,
-      "attributes": {
-        "energy": 2,
-        "might": 2,
-        "power": null,
-        "might_bonus": null
-      },
-      "classification": {
-        "type": "Unit",
-        "supertype": null,
-        "rarity": "Common",
-        "domain": [
-          "Chaos"
-        ]
-      },
-      "text": {
-        "rich": "<p>[Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)</p>",
-        "plain": "[Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)",
-        "flavour": null
-      },
-      "set": {
-        "set_id": "OGN",
-        "label": "Origins"
-      },
-      "media": {
-        "image_url": "https://openrift.app/media/cards/019d14d5-778a-7c17-9a10-f7abe04c645f-full.webp",
-        "width": 744,
-        "height": 1039,
-        "artist": "Kudos Productions",
-        "artists": [
-          "Kudos Productions"
-        ],
-        "accessibility_text": "Riftbound Unit: Mystic Poro. [Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)"
-      },
-      "tags": [
-        "Poro"
-      ],
-      "orientation": "portrait",
-      "metadata": {
-        "alternate_art": false,
-        "overnumbered": false,
-        "signature": false,
-        "special": false,
-        "subtitle": null,
-        "promo": true,
-        "promo_label": "Nexus Night · Origins",
-        "promo_kinds": [
-          "promo",
-          "nexus-ogn"
-        ],
-        "foil_only": true,
-        "finish": "foil",
-        "source": {
-          "name": "OpenRift",
-          "url": "https://openrift.app/cards/mystic-poro",
-          "printing": "OGN-171/298"
-        },
-        "openrift": {
-          "normal": null,
-          "foil": "019d14d4-e89e-7605-8a06-e5e119fc28e6"
         }
       },
       "bans": []
@@ -27550,6 +27477,75 @@
         "openrift": {
           "normal": null,
           "foil": "01a0200b-b606-7fa4-952d-7dd1c581fe5f"
+        }
+      },
+      "bans": []
+    },
+    {
+      "id": "unl-224-219-promo-nexus-ogn",
+      "name": "Mystic Poro (Promo)",
+      "riftbound_id": "unl-224-219-promo-nexus-ogn",
+      "public_code": "OGN-171/298",
+      "collector_number": 224,
+      "attributes": {
+        "energy": 2,
+        "might": 2,
+        "power": null,
+        "might_bonus": null
+      },
+      "classification": {
+        "type": "Unit",
+        "supertype": null,
+        "rarity": "Showcase",
+        "domain": [
+          "Chaos"
+        ]
+      },
+      "text": {
+        "rich": "<p>[Vision]</p>",
+        "plain": "[Vision]",
+        "flavour": null
+      },
+      "set": {
+        "set_id": "OGN",
+        "label": "Origins"
+      },
+      "media": {
+        "image_url": "https://openrift.app/media/cards/019d14d5-778a-7c17-9a10-f7abe04c645f-full.webp",
+        "width": 744,
+        "height": 1039,
+        "artist": "Kudos Productions",
+        "artists": [
+          "Kudos Productions"
+        ],
+        "accessibility_text": "Riftbound Unit: Mystic Poro. [Vision]"
+      },
+      "tags": [
+        "Poro"
+      ],
+      "orientation": "portrait",
+      "metadata": {
+        "alternate_art": false,
+        "overnumbered": false,
+        "signature": false,
+        "special": false,
+        "subtitle": null,
+        "promo": true,
+        "promo_label": "Nexus Night · Origins",
+        "promo_kinds": [
+          "promo",
+          "nexus-ogn"
+        ],
+        "foil_only": true,
+        "finish": "foil",
+        "source": {
+          "name": "OpenRift",
+          "url": "https://openrift.app/cards/mystic-poro",
+          "printing": "OGN-171/298"
+        },
+        "openrift": {
+          "normal": null,
+          "foil": "019d14d4-e89e-7605-8a06-e5e119fc28e6"
         }
       },
       "bans": []
