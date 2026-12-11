@@ -4618,7 +4618,7 @@ a.price-label:focus-visible {
   color: #fff;
   font-size: 0.72rem;
   font-weight: 700;
-  pointer-events: none;
+  cursor: pointer; /* it takes the pointer, so the hover preview doesn't cover it; a click adds, as on the card */
 }
 .ed-deck {
   display: grid;
