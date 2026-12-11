@@ -40867,63 +40867,6 @@
     "bans": []
   },
   {
-    "id": "sfd-119a-221",
-    "name": "Jax - Unrelenting",
-    "riftbound_id": "sfd-119a-221",
-    "public_code": "SFD-119a/221",
-    "collector_number": 119,
-    "attributes": {
-      "energy": 4,
-      "might": 3,
-      "power": 1,
-      "might_bonus": null
-    },
-    "classification": {
-      "type": "Unit",
-      "supertype": "Champion",
-      "rarity": "Showcase",
-      "domain": [
-        "Body"
-      ]
-    },
-    "text": {
-      "rich": "<p>[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.)<br />When you attach an Equipment to me, you may pay :rb_energy_1: to draw 1.</p>",
-      "plain": "[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.)\nWhen you attach an Equipment to me, you may pay :rb_energy_1: to draw 1.",
-      "flavour": null
-    },
-    "set": {
-      "set_id": "SFD",
-      "label": "Spiritforged"
-    },
-    "media": {
-      "image_url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a5796125bdb0af8ceb60cd0c5c273c6417e0f7da-744x1039.png?accountingTag=RB",
-      "width": 744,
-      "height": 1039,
-      "artist": "League Splash Team",
-      "artists": [
-        "League Splash Team"
-      ],
-      "accessibility_text": "Riftbound Unit: Jax, Unrelenting. [Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for [A] less, even if it's already attached.)\nWhen you attach an Equipment to me, you may pay [1] to draw 1."
-    },
-    "tags": [
-      "Jax",
-      "Icathia"
-    ],
-    "orientation": "portrait",
-    "metadata": {
-      "alternate_art": true,
-      "overnumbered": false,
-      "signature": false,
-      "special": false,
-      "subtitle": "Unrelenting",
-      "openrift": {
-        "normal": null,
-        "foil": "019cfc3b-03d5-7850-bb26-f9bb02807a92"
-      }
-    },
-    "bans": []
-  },
-  {
     "id": "sfd-120-221",
     "name": "Sivir - Ambitious",
     "riftbound_id": "sfd-120-221",
