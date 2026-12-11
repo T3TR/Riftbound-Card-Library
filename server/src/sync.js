@@ -13,7 +13,7 @@ import * as riot from './sources/riot-scraper.js';
 import * as riftcodex from './sources/riftcodex.js';
 import { syncLanguageImages } from './sources/openrift.js';
 import { applyCorrections, applyLegality, buildIndexes, loadCorrections, loadLegality } from './catalog.js';
-import { syncPromos } from './sources/promos.js';
+import { landscapeImage, syncPromos } from './sources/promos.js';
 
 const SOURCES = { riot, riftcodex };
 export const CARD_SOURCE = process.env.CARD_SOURCE?.trim().toLowerCase() || 'riot';
@@ -65,6 +65,16 @@ export async function runSync({ log = console.log, source = CARD_SOURCE } = {}) 
     const promos = await syncPromos({ cards, log });
     // Each standard printing's OpenRift printings (normal and foil), for its prices
     for (const c of cards) if (promos.ids?.[c.id]) c.metadata = { ...(c.metadata ?? {}), openrift: promos.ids[c.id] };
+    // Battlefields Riot serves turned on their side: OpenRift's landscape image of the same printing
+    const turned = [];
+    for (const c of cards) {
+      const media = landscapeImage(c, promos.ids?.[c.id]);
+      if (media) {
+        c.media = media;
+        turned.push(c.public_code);
+      }
+    }
+    if (turned.length) log(`Images: ${turned.length} landscape cards with a portrait image from Riot use OpenRift's landscape one (${turned.join(', ')})`);
     if (promos.printings.length) {
       const known = new Set(cards.map((c) => c.id));
       const added = promos.printings.filter((p) => !known.has(p.id));

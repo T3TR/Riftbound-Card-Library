@@ -146,3 +146,23 @@ test('promo printings carry their own OpenRift printing ids', () => {
   assert.deepEqual(printings[0].metadata.openrift, { normal: 'pn', foil: 'pf' });
 });
 
+
+test("openriftIds keeps OpenRift's image; landscapeImage swaps a battlefield's sideways Riot image for it", async () => {
+  const { landscapeImage } = await import('../src/sources/promos.js');
+  const catalog = { printings: { n: P('SFD-218', { images: [{ imageId: 'img-n' }] }), f: P('SFD-218', { finish: 'foil', images: [{ imageId: 'img-f' }] }), u: P('SFD-001') } };
+  const ids = openriftIds(catalog, [{ ...card('st', 'SFD-218/298'), orientation: 'landscape' }, card('unit', 'SFD-001/298')]);
+  assert.deepEqual(ids, { st: { normal: 'n', foil: 'f', image: 'img-n' }, unit: { normal: 'u', foil: null } }); // the image only for landscape cards
+  const riot = { image_url: 'https://riot/sideways-744x1039.png', width: 744, height: 1039, artist: 'Envar Studio' };
+  // A landscape card with a portrait image: OpenRift's, the size turned the right way
+  assert.deepEqual(landscapeImage({ orientation: 'landscape', media: riot }, ids.st), {
+    image_url: 'https://openrift.app/media/cards/img-n-full.webp',
+    width: 1039,
+    height: 744,
+    artist: 'Envar Studio',
+    riot_image_url: riot.image_url,
+  });
+  // Already landscape, a portrait card, or no OpenRift image: left alone
+  assert.equal(landscapeImage({ orientation: 'landscape', media: { ...riot, width: 1039, height: 744 } }, ids.st), null);
+  assert.equal(landscapeImage({ orientation: 'portrait', media: riot }, ids.st), null);
+  assert.equal(landscapeImage({ orientation: 'landscape', media: riot }, { normal: 'n' }), null);
+});
