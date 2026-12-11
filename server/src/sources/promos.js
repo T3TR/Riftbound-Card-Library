@@ -26,7 +26,7 @@ const DATA_DIR = path.resolve(__dirname, '../../../data');
 export const PROMOS_FILE = path.join(DATA_DIR, 'promos.json');
 const OPENRIFT = 'https://openrift.app';
 const USER_AGENT = 'rbdb (personal project)';
-const VERSION = 3; // bump when what counts as a promo changes: the catalog is read again in full
+const VERSION = 4; // bump when what's kept from the catalog changes: it's read again in full
 
 export const promoImageUrl = (imageId, size = 'full') => `${OPENRIFT}/media/cards/${imageId}-${size}.webp`;
 
@@ -42,9 +42,24 @@ const finishIds = (printings) => ({
   normal: printings.find((x) => (x.finish ?? 'normal') === 'normal')?.id ?? null,
   foil: (printings.find((x) => x.finish === 'foil') ?? printings.find((x) => /^metal/.test(x.finish ?? '')))?.id ?? null,
 });
+/** OpenRift's image of a printing: the normal finish's, else any (for landscapeImage). */
+const imageOf = (printings) => (printings.find((x) => (x.finish ?? 'normal') === 'normal')?.images?.[0] ?? printings.find((x) => x.images?.length)?.images[0])?.imageId ?? null;
 
 /**
- * Our standard printings' OpenRift printing ids, for their prices: { cardId: { normal, foil } }.
+ * A landscape card (a battlefield) whose image is portrait: Riot's gallery has served some
+ * battlefields (all of Spiritforged's, from December 2026) as the landscape card turned on its
+ * side. Gives the card's media with OpenRift's landscape image of the same printing instead, or
+ * null when it needn't or can't (no OpenRift image: Riot's is kept).
+ */
+export function landscapeImage(card, openrift) {
+  const m = card.media ?? {};
+  if (card.orientation !== 'landscape' || !(m.width < m.height) || !openrift?.image) return null;
+  return { ...m, image_url: promoImageUrl(openrift.image), width: m.height, height: m.width, riot_image_url: m.image_url };
+}
+
+/**
+ * Our standard printings' OpenRift printing ids, for their prices: { cardId: { normal, foil } },
+ * plus OpenRift's image id (`image`) for landscape cards (see landscapeImage).
  * Matched by public code ("OGN-007a/298"); OpenRift's promo-stamped, event and product
  * printings aren't standard ones (they're promo printings of their own).
  */
@@ -60,7 +75,9 @@ export function openriftIds(catalog, cards) {
   for (const c of cards) {
     if (c.metadata?.promo) continue;
     const found = byCode.get(plainCode(c.public_code));
-    if (found) out[c.id] = finishIds(found);
+    if (!found) continue;
+    const image = c.orientation === 'landscape' ? imageOf(found) : null; // only landscape cards may need it
+    out[c.id] = { ...finishIds(found), ...(image ? { image } : {}) };
   }
   return out;
 }

@@ -67,8 +67,12 @@ export function copiesOf(deck, card, lookup, section = 'sideboard') {
  * the deck already has, a fourth battlefield, a 13th rune or a fourth copy in the sideboard is
  * refused. The mainboard takes any number of copies.
  * @returns {{ deck, next? } | { error }} next: the tab to move to (the order Legend, Champion,
- *   Battlefields, then the mainboard once three battlefields are in; never past the mainboard)
+ *   Battlefields, then the mainboard once three battlefields are in; never past the mainboard).
+ *   A champion added back to a deck that has its three battlefields moves on to the mainboard.
  */
+// After the champion: Battlefields, or the mainboard when the deck already has all three
+const afterChampion = (deck) => ((deck.battlefields ?? []).length >= BATTLEFIELDS ? 'main' : 'battlefields');
+
 export function addTo(deck, section, card, lookup) {
   if (!card) return { error: 'Unknown card' };
   if (!fitsTab(card, section === 'sideboard' ? 'main' : section, deck, lookup)) {
@@ -77,7 +81,7 @@ export function addTo(deck, section, card, lookup) {
   if (section === 'legend') return { deck: { ...deck, legend: card.id }, next: 'champion' };
   if (section === 'champion') {
     if (!deck.legend) return { error: 'Choose a legend first' };
-    return { deck: { ...deck, champion: card.id }, next: 'battlefields' };
+    return { deck: { ...deck, champion: card.id }, next: afterChampion(deck) };
   }
   if (section === 'battlefields') {
     const ids = deck.battlefields ?? [];
