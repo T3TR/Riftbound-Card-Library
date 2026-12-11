@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PREVIEW_DELAY_MS, anchoredPosition, bindPreviewCleanup, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
+import { OVERLAY, PREVIEW_DELAY_MS, anchoredPosition, bindPreviewCleanup, createHoverPreview, previewPosition, previewSize } from './hoverPreview.js';
 
 const viewport = { width: 1200, height: 800 };
 const size = previewSize({ orientation: 'portrait' }); // 300 x 419
@@ -145,5 +145,58 @@ describe('still previews', () => {
     p.move({ x: 500, y: 600 });
     expect([p.state.x, p.state.y, p.state.over]).toEqual([50, 60, true]);
     expect(p.state.box).toEqual({ left: 10, top: 20, width: 100, height: 140 });
+  });
+});
+
+describe("no preview over a card's badges and buttons", () => {
+  // A tiny DOM: a tile with its art, a badge (ALT), a price and the bin; and something outside it
+  const el = (cls, parent = null) => {
+    const e = { cls, parent, isConnected: true, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 140 }) };
+    e.contains = (x) => { for (let n = x; n; n = n.parent) if (n === e) return true; return false; };
+    e.closest = (sel) => { for (let n = e; n; n = n.parent) if (sel.split(', ').some((s) => s === `.${n.cls}`)) return n; return null; };
+    return e;
+  };
+  const tile = el('card-face');
+  const art = el('card-img', tile);
+  const badges = el('variant-labels', tile);
+  const alt = el('variant-label', badges);
+  const price = el('price-label', el('price-labels', tile));
+  const bin = el('tile-ctl', el('tile-controls', tile));
+  const elsewhere = el('variant-labels'); // another tile's badge
+
+  it('stays hidden while the pointer is on an overlay of the hovered card, and shows again on the art', () => {
+    vi.useFakeTimers();
+    const p = createHoverPreview();
+    p.track(art);
+    p.enter({ id: 'c' }, { x: 0, y: 0 }, tile);
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    expect([p.state.visible, p.state.blocked]).toEqual([true, false]);
+    for (const over of [alt, price, bin]) {
+      p.track(over);
+      expect(p.state.blocked).toBe(true);
+      p.track(art);
+      expect(p.state.blocked).toBe(false);
+    }
+    p.track(elsewhere); // not this card's
+    expect(p.state.blocked).toBe(false);
+    vi.useRealTimers();
+  });
+  it('entered straight onto a badge: hidden from the start', () => {
+    const p = createHoverPreview();
+    p.track(alt);
+    p.enter({ id: 'c' }, { x: 0, y: 0 }, tile);
+    expect(p.state.blocked).toBe(true);
+    p.leave();
+    expect(p.state.blocked).toBe(false);
+  });
+  it('a name with no art (a legend in Tournaments) is never blocked', () => {
+    const p = createHoverPreview();
+    const name = el('legend-label');
+    p.track(name);
+    p.enter({ id: 'c' }, { x: 0, y: 0 }, name);
+    expect(p.state.blocked).toBe(false);
+  });
+  it('covers the badges, copies, prices, info and bin buttons, and tile actions', () => {
+    for (const c of ['.variant-labels', '.variant-stack', '.price-labels', '.tile-ctl', '.ed-info', '.ed-tile-count', '.deck-tile-actions', '[data-no-preview]']) expect(OVERLAY.split(', ')).toContain(c);
   });
 });

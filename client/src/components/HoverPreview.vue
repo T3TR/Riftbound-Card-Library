@@ -26,7 +26,7 @@ const src = computed(() => (failed.value ? sizedImage(s.card?.media?.image_url, 
 <template>
   <Teleport to="body">
   <div
-    v-if="s.visible && s.card?.media?.image_url"
+    v-if="s.visible && !s.blocked && s.card?.media?.image_url"
     class="hover-preview"
     :style="{ left: `${pos.left}px`, top: `${pos.top}px`, width: `${size.width}px`, height: `${size.height}px` }"
     aria-hidden="true"

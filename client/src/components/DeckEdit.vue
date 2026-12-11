@@ -289,7 +289,7 @@ function openRow(section, row) {
           <div v-for="c in visible" :key="c.id" class="ed-tile" @contextmenu.prevent="removeResult(c)">
             <DeckTile :card="c" :id="c.id" :label="`Add ${c.name}`" preview @open="addResult(c)" />
             <button type="button" class="ed-info" :aria-label="`${c.name}: details`" title="Details" @click.stop="details(c)">i</button>
-            <span v-if="countOf(c)" class="ed-tile-count" :title="`${countOf(c)} in the deck`">×{{ countOf(c) }}</span>
+            <span v-if="countOf(c)" class="ed-tile-count" :title="`${countOf(c)} in the deck`" @click="addResult(c)">×{{ countOf(c) }}</span>
           </div>
         </div>
         <p v-else class="status">No cards match.</p>

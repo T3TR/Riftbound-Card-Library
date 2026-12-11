@@ -56,14 +56,29 @@ export function anchoredPosition(box, size, viewport, over = true, gap = 12, mar
 }
 
 /**
+ * What's drawn over a card's image to be clicked or read (badges, copy counts, prices, the info
+ * and bin buttons, a tile's own actions): while the pointer is on one of these, the preview
+ * stays hidden so it doesn't cover them; back on the art, it shows again. Mark anything else
+ * like that with data-no-preview.
+ */
+export const OVERLAY = '.variant-labels, .variant-stack, .price-labels, .tile-ctl, .tile-confirm, .deck-tile-actions, .ed-info, .ed-tile-count, .card-add, .card-actions, [data-no-preview]';
+
+/**
  * A preview controller: enter() starts the delay, move() follows the pointer, leave() hides.
+ * track(target) tells it what the pointer is over (the app does, for every element entered):
+ * `blocked` while that's an overlay (OVERLAY) of the hovered element.
  * `owner` is the hovered element: the preview never shows (and leaveIf() hides it) once that
  * element is gone, e.g. when the page changes under the pointer before mouseleave can fire.
  */
 export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
-  const state = reactive({ card: null, visible: false, x: 0, y: 0, box: null, over: true });
+  const state = reactive({ card: null, visible: false, x: 0, y: 0, box: null, over: true, blocked: false });
   let timer = 0;
   let owner = null;
+  let pointerOn = null; // the element the pointer is over (track)
+  const block = () => {
+    const o = owner && pointerOn?.closest?.(OVERLAY);
+    state.blocked = Boolean(o && owner.contains?.(o));
+  };
   const cancel = () => {
     clearTimer(timer);
     timer = 0;
@@ -74,6 +89,7 @@ export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTim
     state.visible = false;
     state.card = null;
     state.box = null;
+    state.blocked = false;
   };
   return {
     state,
@@ -86,6 +102,7 @@ export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTim
       state.y = pointer.y;
       state.box = boxOf(el);
       state.over = isImage(el);
+      block(); // entered straight onto a badge or a button: hidden until the pointer is on the art
       if (card) {
         timer = setTimer(() => {
           if (owner && owner.isConnected === false) return leave(); // its tile went away meanwhile
@@ -101,6 +118,11 @@ export function createHoverPreview({ delay = PREVIEW_DELAY_MS, setTimer = setTim
       state.y = pointer.y;
     },
     leave,
+    /** The pointer is now over `target`: hidden while that's one of the hovered card's overlays. */
+    track(target) {
+      pointerOn = target ?? null;
+      block();
+    },
     /** Hide if `el` is the hovered element (a tile being unmounted), or if there's no owner left. */
     leaveIf(el) {
       if (!owner || owner === el || owner.isConnected === false) leave();
@@ -123,7 +145,11 @@ export function bindPreviewCleanup(preview = hoverPreview, target = typeof windo
   if (!target) return () => {};
   const hide = () => preview.leave();
   // Something opening over the card (the side nav) moves what's under the pointer without a mouseleave
-  const over = (e) => preview.leaveOutside?.(e.target);
+  // (and what the pointer is over: the preview stays hidden over a card's badges and buttons)
+  const over = (e) => {
+    preview.leaveOutside?.(e.target);
+    preview.track?.(e.target);
+  };
   const events = [['hashchange', false], ['popstate', false], ['blur', false], ['scroll', true], ['pointerdown', true], ['wheel', true], ['keydown', true], [NAV_OPEN, false]];
   for (const [type, capture] of events) target.addEventListener(type, hide, { capture, passive: true });
   target.addEventListener('pointerover', over, { capture: true, passive: true });
