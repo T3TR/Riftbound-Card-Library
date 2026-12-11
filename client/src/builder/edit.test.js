@@ -69,6 +69,16 @@ describe('adding moves through the tabs', () => {
       deck = r.deck;
     }
   });
+  it('a champion added back to a deck with three battlefields moves on to the mainboard', () => {
+    let deck = addTo(empty, 'legend', lookup.get('ahri'), lookup).deck;
+    deck = addTo(deck, 'champion', lookup.get('ahri-c'), lookup).deck;
+    for (const bf of ['bf1', 'bf2', 'bf3']) deck = addTo(deck, 'battlefields', lookup.get(bf), lookup).deck;
+    // Removing the champion takes you back to its tab; adding it again skips the full Battlefields
+    const back = addTo({ ...deck, champion: null }, 'champion', lookup.get('ahri-c'), lookup);
+    expect(back.next).toBe('main');
+    // With a battlefield missing, Battlefields as before
+    expect(addTo({ ...deck, champion: null, battlefields: ['bf1'] }, 'champion', lookup.get('ahri-c'), lookup).next).toBe('battlefields');
+  });
   it('never moves on from the main deck or the sideboard', () => {
     expect(addTo(empty, 'main', lookup.get('bolt'), lookup).next).toBeUndefined();
     expect(addTo(empty, 'sideboard', lookup.get('bolt'), lookup).next).toBeUndefined();
