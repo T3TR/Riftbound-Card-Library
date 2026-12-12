@@ -352,3 +352,17 @@ describe('records that aren\'t known (wins-only sources)', () => {
     expect(tournamentDeckName({ leader: 'Vex, Gloomist', wins: null, recordKnown: false })).toBe('Vex, Gloomist');
   });
 });
+
+describe('curly apostrophes in decklists', () => {
+  // Decklists write "Hunters’ Circle" and "Zhonya’s Hourglass"; our cards have straight apostrophes
+  const own = [card("Hunters' Circle", 'Battlefield', []), card("Zhonya's Hourglass", 'Gear', ['Fury'])];
+  buildPrintingGroups(own);
+  const idx = cardIndex(own);
+  const jt = [{ tid: 'q', endDate: now - day, topCut: 8, top: [s(1, 'Jinx, Loose Cannon')] }];
+  const jd = [{ tid: 'q', standing: 1, leader: 'Jinx, Loose Cannon', cards: { 'Zhonya’s Hourglass': 2 }, battlefields: ['Hunters’ Circle'] }];
+  const data = legendBreakdown('Jinx, Loose Cannon', topEntries(jt, '1m', legends, now), jd, idx);
+  it('still finds the battlefield and the card', () => {
+    expect(data.battlefields.map((b) => b.card?.name)).toEqual(["Hunters' Circle"]);
+    expect(data.sections[0].cards.map((c) => c.card.name)).toEqual(["Zhonya's Hourglass"]);
+  });
+});
