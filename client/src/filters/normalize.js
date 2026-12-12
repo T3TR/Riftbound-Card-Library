@@ -27,12 +27,14 @@ export function parseKeywordLabels(text = '') {
 
 /**
  * Key shared by every printing of the same card:
- * "Jinx - Rebel (Alternate Art)" and "Jinx, Rebel" -> "jinx rebel".
+ * "Jinx - Rebel (Alternate Art)" and "Jinx, Rebel" -> "jinx rebel". Curly apostrophes count
+ * as straight ones: decklists write "Hunters’ Circle" for our "Hunters' Circle".
  */
 export function printingKey(name = '') {
   return name
     .replace(/\s*\([^)]*\)\s*$/, '')
     .toLowerCase()
+    .replace(/[‘’ʼ`]/g, "'")
     .replace(/[,\-–—]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "locale": "en_US",
-  "fetched_at": "2026-12-11T15:14:46.846Z",
+  "fetched_at": "2026-12-12T12:20:32.408Z",
   "source": {
     "name": "Riot public card gallery",
     "page": "https://playriftbound.com/en-us/card-gallery/",
@@ -14,7 +14,7 @@
       "id": "OGN",
       "name": "Origins",
       "collector_number_max": 298,
-      "known_printings": 352
+      "known_printings": 351
     },
     {
       "id": "OGS",
@@ -32,7 +32,7 @@
       "id": "SFD",
       "name": "Spiritforged",
       "collector_number_max": 221,
-      "known_printings": 287
+      "known_printings": 288
     },
     {
       "id": "UNL",
@@ -8752,52 +8752,6 @@
         "alt": "Riftbound Spell: Morbid Return. [Action] (Play on your turn or in showdowns.)\nReturn a unit from your trash to your hand.",
         "artists": [
           "Rafael Zanchetin"
-        ]
-      },
-      "orientation": "portrait"
-    },
-    {
-      "id": "ogn-171-298",
-      "gallery_id": "ogn-171-298",
-      "public_code": "OGN-171/298",
-      "collector_number": 171,
-      "name": "Mystic Poro",
-      "subtitle": null,
-      "display_name": "Mystic Poro",
-      "set": {
-        "id": "OGN",
-        "name": "Origins"
-      },
-      "type": "Unit",
-      "supertype": null,
-      "rarity": "Common",
-      "domains": [
-        "Chaos"
-      ],
-      "attributes": {
-        "energy": 2,
-        "power": null,
-        "might": 2
-      },
-      "text": {
-        "plain": "[Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)",
-        "rich": "<p>[Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)</p>"
-      },
-      "tags": [
-        "Poro"
-      ],
-      "printing": {
-        "alternate_art": false,
-        "signature": false,
-        "overnumbered": false
-      },
-      "image": {
-        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/11af57d045768e886d05e1c0933b0d57cb1e459d-744x1039.png?accountingTag=RB",
-        "width": 744,
-        "height": 1039,
-        "alt": "Riftbound Unit: Mystic Poro. [Vision] (When you play me, look at the top card of your Main Deck. You may recycle it.)",
-        "artists": [
-          "Kudos Productions"
         ]
       },
       "orientation": "portrait"
@@ -33206,6 +33160,53 @@
         "alt": "Riftbound Unit: Jax, Unrelenting. [Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for [A] less, even if it's already attached.)\nWhen you attach an Equipment to me, you may pay [1] to draw 1.",
         "artists": [
           "Envar Studio"
+        ]
+      },
+      "orientation": "portrait"
+    },
+    {
+      "id": "sfd-119a-221",
+      "gallery_id": "sfd-119a-221",
+      "public_code": "SFD-119a/221",
+      "collector_number": 119,
+      "name": "Jax",
+      "subtitle": "Unrelenting",
+      "display_name": "Jax - Unrelenting",
+      "set": {
+        "id": "SFD",
+        "name": "Spiritforged"
+      },
+      "type": "Unit",
+      "supertype": "Champion",
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "attributes": {
+        "energy": 4,
+        "power": 1,
+        "might": 3
+      },
+      "text": {
+        "plain": "[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.)\nWhen you attach an Equipment to me, you may pay :rb_energy_1: to draw 1.",
+        "rich": "<p>[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.)<br />When you attach an Equipment to me, you may pay :rb_energy_1: to draw 1.</p>"
+      },
+      "tags": [
+        "Jax",
+        "Icathia"
+      ],
+      "printing": {
+        "alternate_art": true,
+        "signature": false,
+        "overnumbered": false
+      },
+      "image": {
+        "url": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a5796125bdb0af8ceb60cd0c5c273c6417e0f7da-744x1039.png?accountingTag=RB",
+        "width": 744,
+        "height": 1039,
+        "alt": "Riftbound Unit: Jax, Unrelenting. [Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for [A] less, even if it's already attached.)\nWhen you attach an Equipment to me, you may pay [1] to draw 1.",
+        "artists": [
+          "League Splash Team"
         ]
       },
       "orientation": "portrait"
